@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
 import { useThree } from '@react-three/fiber'
+import { PerspectiveCamera, Vector3 } from 'three'
+import { LENS_EYE, SKY_DIRECTIONS, STAR_DISTANCE } from '../../lib/skyDirections'
+import { useObservatory } from '../../store/useObservatory'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { useShrineStore } from '../../store/useShrineStore'
 import { useExperienceSettings } from '../../store/useExperienceSettings'
@@ -17,6 +20,8 @@ export function CameraRig() {
   const revision = useShrineStore((s) => s.viewRevision)
   const entered = useShrineStore((s) => s.hasEntered)
   const firstRunRef = useRef(true)
+  const viewing = useObservatory((s) => s.viewing)
+  const returnShot = useRef<{ position: Vector3; target: Vector3; fov: number } | null>(null)
   useEffect(() => () => useShrineStore.getState().setAnimating(false), [])
 
   useEffect(() => {
@@ -34,6 +39,31 @@ export function CameraRig() {
 
   useEffect(() => {
     if (!controls) return
+    if (viewing && camera instanceof PerspectiveCamera) {
+      returnShot.current ??= {
+        position: camera.position.clone(), target: controls.target.clone(), fov: camera.fov,
+      }
+      controls.enabled = false
+      camera.position.set(...LENS_EYE)
+      const aim = new Vector3(...SKY_DIRECTIONS[viewing]).multiplyScalar(STAR_DISTANCE)
+      camera.lookAt(aim)
+      // Give portrait and landscape visitors the same minimum field of view.
+      camera.fov = 2 * Math.atan(Math.tan(Math.PI / 18) / Math.min(1, aspect)) * 180 / Math.PI
+      camera.updateProjectionMatrix()
+      useShrineStore.getState().setAnimating(false)
+      return
+    }
+    if (returnShot.current && camera instanceof PerspectiveCamera) {
+      const previous = returnShot.current
+      returnShot.current = null
+      camera.position.copy(previous.position)
+      controls.target.copy(previous.target)
+      camera.fov = previous.fov
+      camera.updateProjectionMatrix()
+      controls.update()
+      controls.enabled = !selected && !clanOpen
+      return
+    }
     const inspecting = Boolean(selected) || clanOpen || Boolean(landmark)
     const shot = landmark ? LANDMARK_SHOTS[landmark] : clanOpen ? CLAN_SHOT : selected ? getShot(selected) : OVERVIEW_SHOT
     const reduced = useExperienceSettings.getState().reducedMotion
@@ -57,6 +87,6 @@ export function CameraRig() {
     tl.to(camera.position, position, 0)
     tl.to(controls.target, { x: tx, y: ty, z: tz }, 0)
     return () => { tl.kill() }
-  }, [selected, clanOpen, landmark, revision, entered, aspect, height, controls, camera])
+  }, [selected, clanOpen, landmark, revision, entered, aspect, height, controls, camera, viewing])
   return null
 }

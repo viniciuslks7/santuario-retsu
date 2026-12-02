@@ -7,6 +7,9 @@ import { duneHeight } from '../../lib/dunes'
 import { emitSandBurst } from '../../lib/sandBurst'
 import { useShrineStore } from '../../store/useShrineStore'
 import { useExperienceSettings } from '../../store/useExperienceSettings'
+import { NightConstellations } from './Observatory'
+import { LensSky } from './LensSky'
+import { useObservatory } from '../../store/useObservatory'
 
 // ── Ciclo dia/noite ──────────────────────────────────────────────────────────
 // O sol viaja num arco fixo de azimute (o mesmo do pôr do sol original) e o
@@ -79,6 +82,8 @@ function useDuneGeometry(segments: number) {
 export function DesertEnvironment() {
   const quality = useExperienceSettings((s) => s.quality)
   const timeOfDay = useExperienceSettings((s) => s.timeOfDay)
+  const skyChapter = useObservatory((s) => s.viewing)
+  const lookingAtSky = skyChapter !== null
   const reducedMotion = useExperienceSettings((s) => s.reducedMotion)
   const cinematic = quality === 'cinematic'
   const dunes = useDuneGeometry(cinematic ? 140 : 88)
@@ -129,7 +134,7 @@ export function DesertEnvironment() {
 
   useFrame(({ clock, scene }) => {
     const selectedTime = timeOfDay === 'night' ? 0.25 : timeOfDay === 'day' ? 0.75 : 0
-    const frac = todOverride ?? (timeOfDay === 'cycle' && !reducedMotion ? (clock.elapsedTime / DAY_LENGTH) % 1 : selectedTime)
+    const frac = lookingAtSky ? .25 : todOverride ?? (timeOfDay === 'cycle' && !reducedMotion ? (clock.elapsedTime / DAY_LENGTH) % 1 : selectedTime)
     sunDirectionAt(frac, sunDir)
     const y = sunDir.y
     const day = THREE.MathUtils.smoothstep(y, -0.04, 0.25) // 0 noite → 1 dia
@@ -194,7 +199,8 @@ export function DesertEnvironment() {
 
   return (
     <>
-      <Sky
+      {skyChapter && <LensSky chapter={skyChapter} />}
+      <group visible={!lookingAtSky}><Sky
         ref={skyRef}
         distance={4000}
         sunPosition={SUN_AXIS.clone().setY(0.08).normalize().multiplyScalar(180).toArray()}
@@ -202,10 +208,11 @@ export function DesertEnvironment() {
         rayleigh={5}
         mieCoefficient={0.02}
         mieDirectionalG={0.97}
-      />
+      /></group>
 
       {/* Estrelas só visíveis com o sol bem abaixo do horizonte */}
       <group ref={starsRef} visible={false}>
+        <NightConstellations />
         <Stars radius={280} depth={60} count={cinematic ? 1800 : 650} factor={3.5} saturation={0} fade speed={reducedMotion ? 0 : 0.3} />
       </group>
 

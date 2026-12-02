@@ -5,6 +5,7 @@ import { useProgress } from '@react-three/drei'
 import { Experience } from './Experience'
 import { useShrineStore } from '../../store/useShrineStore'
 import { useExperienceSettings } from '../../store/useExperienceSettings'
+import { useObservatory } from '../../store/useObservatory'
 
 interface ReadingActions {
   onJournal: () => void
@@ -15,6 +16,7 @@ function SceneFallback({ onJournal, onAtlas }: ReadingActions) {
     <h2>O deserto aguarda.</h2><p>Não foi possível iniciar a cena 3D. Você pode seguir a trilha de Lia pelo mapa ou ler as crônicas.</p>
     <button className="explore-button" onClick={onAtlas}>Explorar o mapa dos ecos</button>
     <button className="text-action mt-4" onClick={onJournal}>Ler as crônicas sem 3D</button>
+    <button className="text-action mt-4" onClick={() => useObservatory.getState().open()}>Abrir o observatório</button>
     <button className="intro-secondary" onClick={() => window.location.reload()}>Tentar o 3D novamente</button>
   </div>
 }
@@ -27,7 +29,11 @@ class SceneBoundary extends Component<ReadingActions & { children: ReactNode }, 
 }
 
 function SceneReady({ onReady }: { onReady: () => void }) {
-  useEffect(onReady, [onReady])
+  useEffect(() => {
+    onReady()
+    useObservatory.getState().setSceneReady(true)
+    return () => useObservatory.getState().setSceneReady(false)
+  }, [onReady])
   return null
 }
 
