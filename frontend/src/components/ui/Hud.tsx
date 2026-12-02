@@ -7,8 +7,9 @@ import { setSoundEnabled } from '../../lib/audioContext'
 import { WORLD_LOCATIONS } from '../../data/world'
 import { WeaponGlyph } from './WeaponGlyph'
 import { ARTIFACT_SEEDS } from '../../lib/artifacts'
+import { useEchoes } from '../../store/useEchoes'
 
-export function Hud({ onJournal }: { onJournal: () => void }) {
+export function Hud({ onJournal, onAtlas }: { onJournal: () => void; onAtlas: () => void }) {
   const [dockMode, setDockMode] = useState<'blades' | 'places'>('blades')
   const hasEntered = useShrineStore((s) => s.hasEntered)
   const visited = useShrineStore((s) => s.visitedLandmarks)
@@ -19,6 +20,7 @@ export function Hud({ onJournal }: { onJournal: () => void }) {
   const siblings = useShrineStore((s) => s.siblingIndex)
   const stormPhase = useShrineStore((s) => s.stormPhase)
   const settings = useExperienceSettings()
+  const echoCount = useEchoes((s) => s.solved.length)
   const [soundOn, setSoundOn] = useState(false)
   const [popover, setPopover] = useState<'settings' | 'help' | null>(null)
   const discoveredCount = ARTIFACT_SEEDS.filter((s) => discovered.has(s.id)).length
@@ -77,8 +79,7 @@ export function Hud({ onJournal }: { onJournal: () => void }) {
       <h1 id="shrine-title">O Santuário<br />do <em>Deserto.</em></h1>
       <p className="intro-description">Nove lâminas. Nove destinos.<br />Um segredo que a areia ainda guarda.</p>
       <button className="explore-button" onClick={() => useShrineStore.getState().enter()}>Entrar no santuário<span aria-hidden="true">↗</span></button>
-      <button className="intro-secondary" onClick={onJournal}>Antes, conheça a história <span>→</span></button>
-      <div className="intro-caption"><span className="tiny-diamond" /> UM UNIVERSO PARA DESCOBRIR EM 3D</div>
+      <button className="intro-secondary atlas-invitation" onClick={onAtlas}>Seguir a trilha de Lia</button>
     </section>}
     {!inspecting && hasEntered && <section className="expedition-card"><p className="eyebrow">SUA EXPEDIÇÃO</p><h2>{discoveredCount === 9 ? 'O juramento está completo.' : 'O deserto guarda seus nomes.'}</h2><p>{discoveredCount === 9 ? 'Há uma última história além do círculo.' : 'Aproxime-se de uma lâmina ou siga os caminhos além do santuário.'}</p><button onClick={explore}>{discoveredCount ? 'Encontrar a próxima lâmina' : 'Conhecer a primeira lâmina'} <span>↗</span></button></section>}
     {inspecting && <button className="back-button" onClick={() => useShrineStore.getState().clearSelection()}><span aria-hidden="true">←</span> Voltar ao santuário <kbd>Esc</kbd></button>}
@@ -88,7 +89,16 @@ export function Hud({ onJournal }: { onJournal: () => void }) {
       {stormPhase === 'done' && !discovered.has('chosen') && <button onClick={() => useShrineStore.getState().select('chosen')}>Algo despertou. Siga a luz na duna ↗</button>}
     </div>
     <footer className="discovery-dock">
-      <div className="dock-heading"><div><div className="dock-tabs" aria-label="Escolher catálogo"><button aria-pressed={dockMode === 'blades'} onClick={() => setDockMode('blades')}>As nove lâminas</button><button aria-pressed={dockMode === 'places'} onClick={() => setDockMode('places')}>Lugares do mundo <small>03</small></button></div><span className="dock-instruction">{inspecting ? 'Escolha outra lâmina para continuar' : 'Selecione uma lâmina e conheça sua história'}</span></div><span className="discovery-count"><strong>{String(discoveredCount).padStart(2, '0')}</strong> / 09 <span>DESCOBERTAS</span></span></div>
+      <div className="dock-heading">
+        <div className="dock-tabs" aria-label="Escolher catálogo">
+          <button aria-pressed={dockMode === 'blades'} onClick={() => setDockMode('blades')}>As nove lâminas</button>
+          <button aria-pressed={dockMode === 'places'} onClick={() => setDockMode('places')}>Lugares do mundo</button>
+          <button className="dock-map" aria-label="Mapa dos ecos" aria-haspopup="dialog" onClick={onAtlas}>Mapa dos ecos</button>
+        </div>
+        {dockMode === 'blades'
+          ? <span className="discovery-count"><strong>{String(discoveredCount).padStart(2, '0')}</strong> / 09 <span>DESCOBERTAS</span></span>
+          : <span className="discovery-count"><strong>{echoCount}</strong> / 3 <span>ECOS</span></span>}
+      </div>
       {dockMode === 'blades' ? <nav className="artifact-list" aria-label="Catálogo das nove lâminas">
         {ARTIFACT_SEEDS.map((seed) => <button key={seed.id} className={`artifact-card ${selected === seed.id ? 'selected' : ''} ${discovered.has(seed.id) ? 'discovered' : ''}`} style={{ '--artifact-color': seed.color } as React.CSSProperties} onClick={() => useShrineStore.getState().select(seed.id)} aria-pressed={selected === seed.id} aria-label={`${siblings[seed.id]?.name ?? seed.id}${discovered.has(seed.id) ? ', descoberta' : ', explorar'}`}>
           <span className="artifact-number">{String(seed.order).padStart(2, '0')}</span><span className="blade-mark"><WeaponGlyph id={seed.id} /></span><span className="artifact-name">{siblings[seed.id]?.name.split(' ')[0] ?? seed.id}<small>{siblings[seed.id]?.weapon.type ?? 'Lâmina do juramento'}</small></span><span className="artifact-status" aria-hidden="true">{discovered.has(seed.id) ? '◆' : '◇'}</span>

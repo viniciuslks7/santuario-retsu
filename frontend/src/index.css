@@ -213,6 +213,11 @@ button:disabled { cursor: wait; opacity: .6; }
 
 .motion-button { padding: 0 12px; font-size: 10px; color: #e9cc9e; white-space: nowrap; }
 .reader-toggle { display: none; }
+.place-echo { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; margin: 20px 0; text-align: left; color: #efdfbc; border: 1px solid #b9a47588; background: linear-gradient(110deg,#405043,#1b2a25); font: 1.1rem var(--font-display); }
+.place-echo > span:first-child { font-size: 2rem; line-height: 1; color: #d9bc83; }
+.place-echo small { display: block; font: .8rem Arial,sans-serif; margin-bottom: 4px; color: #ddd7ba; }
+.dock-tabs .dock-map { color: #e4d4b7; }
+.atlas-invitation { text-decoration: underline; text-underline-offset: 5px; }
 .motion-button[aria-pressed=false] { border-color: #d8bc90; background: #70513466; }
 .motion-button[aria-pressed=true] svg { color: #b8ccaa; }
 .scene-viewport canvas { touch-action: none; }

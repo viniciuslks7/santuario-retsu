@@ -1,11 +1,14 @@
 import { useEffect, useRef } from 'react'
 import { WORLD_LOCATIONS } from '../../data/world'
+import { ECHOES } from '../../data/echoes'
+import { useEchoes } from '../../store/useEchoes'
 import { useShrineStore } from '../../store/useShrineStore'
 
 export function LocationOverlay({ onJournal }: { onJournal: () => void }) {
   const active = useShrineStore((s) => s.activeLandmark)
   const animating = useShrineStore((s) => s.isAnimating)
   const place = WORLD_LOCATIONS.find((item) => item.id === active)
+  const solved = useEchoes((s) => s.solved)
   const title = useRef<HTMLHeadingElement>(null)
   const body = useRef<HTMLDivElement>(null)
   const open = Boolean(place) && !animating
@@ -20,7 +23,10 @@ export function LocationOverlay({ onJournal }: { onJournal: () => void }) {
     <button className="panel-close" aria-label="Fechar lugar" onClick={() => useShrineStore.getState().clearSelection()}>×</button>
     {place && <div className="location-content" ref={body}>
       <p className="eyebrow">UM VESTÍGIO DO MUNDO ANTIGO</p><h2 ref={title} tabIndex={-1}>{place.name}</h2><p className="location-subtitle">{place.subtitle}</p>
-      <span className="location-illustration" aria-hidden="true">{place.id === 'gate' ? '門' : place.id === 'archive' ? '書' : '水'}</span>
+      <button className="place-echo" data-echo={place.id} onClick={() => useEchoes.getState().open(place.id)}>
+        <span aria-hidden="true">{place.id === 'gate' ? '門' : place.id === 'archive' ? '書' : '水'}</span>
+        <span><small>{solved.includes(place.id) ? 'Reler o eco recuperado' : 'Investigar o eco'}</small>{ECHOES[place.id].title}</span>
+      </button>
       {place.description.map((paragraph, i) => <p className="location-paragraph" key={i}>{paragraph}</p>)}
       <blockquote><small>O QUE ESTE LUGAR SUSSURRA</small>{place.clue}</blockquote>
       <button className="text-action" onClick={onJournal}>Abrir as crônicas ↗</button>

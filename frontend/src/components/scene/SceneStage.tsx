@@ -6,15 +6,24 @@ import { Experience } from './Experience'
 import { useShrineStore } from '../../store/useShrineStore'
 import { useExperienceSettings } from '../../store/useExperienceSettings'
 
-function SceneFallback({ onJournal }: { onJournal?: () => void }) {
-  return <div className="scene-status"><span className="clan-seal" aria-hidden="true">烈</span><h2>O deserto aguarda.</h2><p>Não foi possível iniciar a cena 3D. Recarregue a página ou tente um navegador com aceleração gráfica ativada.</p><button className="explore-button" onClick={() => window.location.reload()}>Tentar novamente ↗</button>{onJournal && <button className="text-action mt-4" onClick={onJournal}>Ler as crônicas sem 3D</button>}</div>
+interface ReadingActions {
+  onJournal: () => void
+  onAtlas: () => void
+}
+function SceneFallback({ onJournal, onAtlas }: ReadingActions) {
+  return <div className="scene-status"><span className="clan-seal" aria-hidden="true">烈</span>
+    <h2>O deserto aguarda.</h2><p>Não foi possível iniciar a cena 3D. Você pode seguir a trilha de Lia pelo mapa ou ler as crônicas.</p>
+    <button className="explore-button" onClick={onAtlas}>Explorar o mapa dos ecos</button>
+    <button className="text-action mt-4" onClick={onJournal}>Ler as crônicas sem 3D</button>
+    <button className="intro-secondary" onClick={() => window.location.reload()}>Tentar o 3D novamente</button>
+  </div>
 }
 
-class SceneBoundary extends Component<{ children: ReactNode; onJournal: () => void }, { failed: boolean }> {
+class SceneBoundary extends Component<ReadingActions & { children: ReactNode }, { failed: boolean }> {
   state = { failed: false }
   static getDerivedStateFromError() { return { failed: true } }
   componentDidCatch() { useShrineStore.getState().setAnimating(false) }
-  render() { return this.state.failed ? <SceneFallback onJournal={this.props.onJournal} /> : this.props.children }
+  render() { return this.state.failed ? <SceneFallback onJournal={this.props.onJournal} onAtlas={this.props.onAtlas} /> : this.props.children }
 }
 
 function SceneReady({ onReady }: { onReady: () => void }) {
@@ -28,7 +37,7 @@ function LoadingScene() {
 }
 
 
-export default function SceneStage({ onJournal }: { onJournal: () => void }) {
+export default function SceneStage({ onJournal, onAtlas, reading }: ReadingActions & { reading: boolean }) {
   const quality = useExperienceSettings((s) => s.quality)
   const [ready, setReady] = useState(false)
   const [contextLost, setContextLost] = useState(false)
@@ -46,9 +55,9 @@ export default function SceneStage({ onJournal }: { onJournal: () => void }) {
     document.addEventListener('visibilitychange', update)
     return () => document.removeEventListener('visibilitychange', update)
   }, [])
-  return <SceneBoundary onJournal={onJournal}>
-    {!supported || contextLost ? <SceneFallback onJournal={onJournal} /> : <Canvas
-      shadows={quality === 'cinematic'} frameloop={visible ? 'always' : 'never'}
+  return <SceneBoundary onJournal={onJournal} onAtlas={onAtlas}>
+    {!supported || contextLost ? <SceneFallback onJournal={onJournal} onAtlas={onAtlas} /> : <Canvas
+      shadows={quality === 'cinematic'} frameloop={visible && !(ready && reading) ? 'always' : 'never'}
       camera={{ position: [0, 11, 28], fov: 45, near: 0.1, far: 600 }}
       dpr={quality === 'cinematic' ? [1, 1.5] : 1}
       fallback={<p>O navegador precisa de WebGL 2 para exibir a cena.</p>}

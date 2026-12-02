@@ -4,7 +4,6 @@ import { useThree } from '@react-three/fiber'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { useShrineStore } from '../../store/useShrineStore'
 import { useExperienceSettings } from '../../store/useExperienceSettings'
-import { ARTIFACT_SEEDS, CHOSEN_SEED } from '../../lib/artifacts'
 import { CLAN_SHOT, LANDMARK_SHOTS, getShot, OVERVIEW_SHOT } from '../../lib/cameraShots'
 
 export function CameraRig() {
@@ -19,14 +18,6 @@ export function CameraRig() {
   const entered = useShrineStore((s) => s.hasEntered)
   const firstRunRef = useRef(true)
   useEffect(() => () => useShrineStore.getState().setAnimating(false), [])
-
-  useEffect(() => {
-    const query = new URLSearchParams(window.location.search)
-    const id = query.get('focus')
-    if (id && [...ARTIFACT_SEEDS, CHOSEN_SEED].some((seed) => seed.id === id)) useShrineStore.getState().select(id)
-    const place = query.get('place')
-    if (place === 'gate' || place === 'archive' || place === 'oasis') useShrineStore.getState().visitLandmark(place)
-  }, [])
 
   useEffect(() => {
     if (!import.meta.env.DEV) return

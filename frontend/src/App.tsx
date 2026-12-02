@@ -4,20 +4,28 @@ import { LoreOverlay } from './components/ui/LoreOverlay'
 import { ClanOverlay } from './components/ui/ClanOverlay'
 import { LocationOverlay } from './components/ui/LocationOverlay'
 import { Journal } from './components/ui/Journal'
+import { EchoJournal } from './components/ui/EchoJournal'
 import { fetchSiblingIndex } from './lib/api'
+import { openSharedDestination } from './lib/openSharedDestination'
 import { startTheme, stopTheme } from './lib/themeMusic'
 import { isSoundEnabled } from './lib/audioContext'
 import { useExperienceSettings } from './store/useExperienceSettings'
 import { useShrineStore } from './store/useShrineStore'
+import { useEchoes } from './store/useEchoes'
 
 const SceneStage = lazy(() => import('./components/scene/SceneStage'))
+const EchoAtlas = lazy(() => import('./components/ui/EchoAtlas').then((m) => ({ default: m.EchoAtlas })))
 
 function App() {
   const reducedMotion = useExperienceSettings((s) => s.reducedMotion)
   const inspecting = useShrineStore((s) => s.currentView === 'inspecting')
   const [journalOpen, setJournalOpen] = useState(false)
+  const [atlasOpen, setAtlasOpen] = useState(false)
+  const echoOpen = useEchoes((s) => s.active !== null)
   const [readingExpanded, setReadingExpanded] = useState(false)
   const openJournal = useCallback(() => setJournalOpen(true), [])
+  const openAtlas = useCallback(() => setAtlasOpen(true), [])
+  useEffect(openSharedDestination, [])
   useEffect(() => {
     fetchSiblingIndex().then((siblings) => useShrineStore.getState().setSiblingIndex(siblings)).catch((err) => console.warn('Índice indisponível:', err))
   }, [])
@@ -38,15 +46,19 @@ function App() {
   }, [])
   return <main className="experience-shell" data-inspecting={inspecting} data-reduced={reducedMotion} data-reading-expanded={readingExpanded}>
     <div className="scene-viewport" aria-label="Santuário 3D interativo">
-      <Suspense fallback={<div className="scene-status scene-loading"><span className="clan-seal">烈</span><h2>Além das dunas, uma história.</h2><p>Preparando sua expedição…</p></div>}><SceneStage onJournal={openJournal} /></Suspense>
+      <Suspense fallback={<div className="scene-status scene-loading"><span className="clan-seal">烈</span><h2>Além das dunas, uma história.</h2><p>Preparando sua expedição…</p></div>}>
+        <SceneStage onJournal={openJournal} onAtlas={openAtlas} reading={atlasOpen || echoOpen || journalOpen} />
+      </Suspense>
     </div>
     <div className="scene-shade" />
-    <Hud onJournal={openJournal} />
+    <Hud onJournal={openJournal} onAtlas={openAtlas} />
     {inspecting && <button className="reader-toggle" aria-pressed={readingExpanded} onClick={() => setReadingExpanded(!readingExpanded)}>{readingExpanded ? 'Ver cena 3D ↗' : 'Ampliar leitura ↗'}</button>}
     <LoreOverlay onJournal={openJournal} />
     <ClanOverlay onJournal={openJournal} />
     <LocationOverlay onJournal={openJournal} />
     <Journal open={journalOpen} onClose={() => setJournalOpen(false)} />
+    {atlasOpen && <Suspense fallback={null}><EchoAtlas onClose={() => setAtlasOpen(false)} /></Suspense>}
+    <EchoJournal />
   </main>
 }
 export default App
