@@ -11,6 +11,7 @@ Quando o juramento está completo, o deserto revela uma décima história.
 - Na inspeção, arraste a arma para girá-la; `Esc` retorna ao santuário.
 - Use **Lugares do mundo** para viajar ao portal, ao arquivo e ao oásis.
 - Em **Mapa dos ecos**, siga a travessia de Lia. Toque no sino, no livro ou na gota no cenário, ou abra **Investigar o eco** no painel do lugar. Cada relato traz pistas para recuperar uma lembrança.
+- No **Observatório**, siga as pistas para traçar a Garça, o Cântaro e o Tear. Com o som ligado, cada sequência forma uma melodia. Use **Ver no céu 3D** para observar um desenho concluído. Ao terminar os três, você pode baixar a carta celeste ilustrada.
 - Abra **As crônicas** para ler quatro capítulos, consultar o léxico e acompanhar a expedição.
 - O progresso é salvo localmente no navegador. Nenhuma conta é necessária.
 - Configure hora dourada, noite, dia, ciclo contínuo, qualidade e movimento reduzido.
@@ -38,7 +39,7 @@ npm run lint
 ```
 
 Para uma publicação em subdiretório, defina `VITE_BASE_PATH=/santuario-retsu/` durante o build.
-Todos os modelos usam esse prefixo. Links diretos aceitam `?focus=lara`, `?place=oasis` ou `?eco=gate`. O endereço de um eco abre o relato com o progresso de quem recebe o link.
+Todos os modelos usam esse prefixo. Links diretos aceitam `?focus=lara`, `?place=oasis`, `?eco=gate` ou `?ceu=heron`. Cada visitante vê o próprio progresso.
 
 ## Publicação gratuita
 
@@ -49,7 +50,9 @@ Não requer chave de API, banco de dados, servidor pago ou domínio próprio.
 ## Verificação
 
 `npm run check:experience` executa a revisão de navegador com Chrome no Windows.
-`npm run check:echoes` percorre os três enigmas por teclado e toque, testa o retorno à expedição e abre um link de eco com WebGL desabilitado. Os dois testes usam o endereço local do Vite ou a URL fornecida em `RETSU_URL`.
+`npm run check:echoes` percorre os três enigmas por teclado e toque, testa o retorno à expedição e abre um link de eco com WebGL desabilitado.
+`npm run check:observatory` abre o astrolábio pelo cenário, traça as constelações, visita o céu em 3D e verifica a carta SVG baixada. Também abre a carta por link direto com WebGL desabilitado.
+Os testes usam o endereço local do Vite ou a URL fornecida em `RETSU_URL`.
 As capturas locais ficam em `frontend/artifacts/review`, fora do Git.
 O teste de publicação também verifica o build sob o prefixo `/santuario-retsu/`, com a API desligada.
 

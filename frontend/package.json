@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "check:experience": "node scripts/experience-check.mjs",
-    "check:echoes": "node scripts/echoes-check.mjs"
+    "check:echoes": "node scripts/echoes-check.mjs",
+    "check:observatory": "node scripts/observatory-check.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.7",
