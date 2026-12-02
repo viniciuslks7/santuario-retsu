@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "check:experience": "node scripts/experience-check.mjs"
+    "check:experience": "node scripts/experience-check.mjs",
+    "check:echoes": "node scripts/echoes-check.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.7",
