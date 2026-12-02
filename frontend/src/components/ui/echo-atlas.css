@@ -15,6 +15,8 @@
 .atlas-pin b { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid #e0bd80; color: #f9e4ac; background: #273d35; border-radius: 50%; font: 19px Georgia,serif; }
 .atlas-pin span { position: absolute; top: calc(50% + 19px); padding: 1px 6px; font: 14px Georgia,serif; color: #fff1d3; background: #253930; }
 .atlas-pin[data-solved=true] b { background: #dac093; color: #2e3829; }
+.atlas-sky-pin { left: 47.12%; top: 22.37%; }
+.atlas-sky-pin b { background: #223341; border-color: #a8d0e7; color: #dceafb; }
 .atlas-pin:hover b, .atlas-pin:focus-visible b { box-shadow: 0 0 0 4px #f0d3a23a; }
 .atlas-log { display: grid; align-content: start; gap: 18px; padding: 22px 24px; background: #e8ddc5; color: #2e392f; }
 .atlas-log h3 { font-size: 1.65rem; } .atlas-log p { color: #4d5346; }

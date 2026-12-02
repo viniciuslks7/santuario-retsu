@@ -3,6 +3,7 @@ import { ECHOES } from '../../data/echoes'
 import { WORLD_LOCATIONS } from '../../data/world'
 import { duneHeight } from '../../lib/dunes'
 import { useEchoes } from '../../store/useEchoes'
+import { useObservatory } from '../../store/useObservatory'
 import { useShrineStore, type LandmarkId } from '../../store/useShrineStore'
 import './echo-atlas.css'
 
@@ -64,6 +65,9 @@ export function EchoAtlas({ onClose }: { onClose: () => void }) {
         </svg>
         <span className="atlas-north" aria-hidden="true">N<i/></span>
         <span className="atlas-shrine">Santuário</span>
+        <button className="atlas-pin atlas-sky-pin" aria-label="Abrir observatório no mapa" onClick={() => { onClose(); useObservatory.getState().open() }}>
+          <b aria-hidden="true">✦</b><span>Observatório</span>
+        </button>
         {WORLD_LOCATIONS.map(({ id, name }) => <button key={id} className="atlas-pin" data-solved={solved.includes(id)} style={{ left: (pins[id].x + 52) / 104 * 100 + '%', top: (pins[id].z + 38) / 76 * 100 + '%' }} aria-label={'Viajar para ' + name} onClick={() => travel(id)}>
           <b aria-hidden="true">{pins[id].symbol}</b><span>{pins[id].label}</span>
         </button>)}

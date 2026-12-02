@@ -8,6 +8,8 @@ import { WORLD_LOCATIONS } from '../../data/world'
 import { WeaponGlyph } from './WeaponGlyph'
 import { ARTIFACT_SEEDS } from '../../lib/artifacts'
 import { useEchoes } from '../../store/useEchoes'
+import { useObservatory } from '../../store/useObservatory'
+import './observatory-nav.css'
 
 export function Hud({ onJournal, onAtlas }: { onJournal: () => void; onAtlas: () => void }) {
   const [dockMode, setDockMode] = useState<'blades' | 'places'>('blades')
@@ -21,6 +23,7 @@ export function Hud({ onJournal, onAtlas }: { onJournal: () => void; onAtlas: ()
   const stormPhase = useShrineStore((s) => s.stormPhase)
   const settings = useExperienceSettings()
   const echoCount = useEchoes((s) => s.solved.length)
+  const stars = useObservatory((s) => s.completed.length)
   const [soundOn, setSoundOn] = useState(false)
   const [popover, setPopover] = useState<'settings' | 'help' | null>(null)
   const discoveredCount = ARTIFACT_SEEDS.filter((s) => discovered.has(s.id)).length
@@ -83,7 +86,10 @@ export function Hud({ onJournal, onAtlas }: { onJournal: () => void; onAtlas: ()
     </section>}
     {!inspecting && hasEntered && <section className="expedition-card"><p className="eyebrow">SUA EXPEDIÇÃO</p><h2>{discoveredCount === 9 ? 'O juramento está completo.' : 'O deserto guarda seus nomes.'}</h2><p>{discoveredCount === 9 ? 'Há uma última história além do círculo.' : 'Aproxime-se de uma lâmina ou siga os caminhos além do santuário.'}</p><button onClick={explore}>{discoveredCount ? 'Encontrar a próxima lâmina' : 'Conhecer a primeira lâmina'} <span>↗</span></button></section>}
     {inspecting && <button className="back-button" onClick={() => useShrineStore.getState().clearSelection()}><span aria-hidden="true">←</span> Voltar ao santuário <kbd>Esc</kbd></button>}
-    <div className="scene-caption" aria-hidden="true"><span>砂漠の聖域</span><small>O SILÊNCIO TAMBÉM CONTA HISTÓRIAS</small></div>
+    {!inspecting && <button className="sky-launch" aria-label="Observatório" aria-haspopup="dialog" onClick={() => useObservatory.getState().open()}>
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="24" cy="24" r="16" /><ellipse cx="24" cy="24" rx="9" ry="20" transform="rotate(36 24 24)" /><path d="M5 32 40 14M11 40l23-33M24 20v8m-4-4h8"/><circle cx="35" cy="12" r="2.5" fill="currentColor"/></svg>
+      <span><strong>Observatório</strong><small>{stars ? stars + ' de 3 constelações' : 'Traçar constelações'}</small></span>
+    </button>}
     <div className="storm-notice" role="status">
       {stormPhase === 'raging' && 'O deserto responde ao juramento…'}
       {stormPhase === 'done' && !discovered.has('chosen') && <button onClick={() => useShrineStore.getState().select('chosen')}>Algo despertou. Siga a luz na duna ↗</button>}
