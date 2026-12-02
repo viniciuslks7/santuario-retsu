@@ -4,6 +4,7 @@ import { CameraRig } from './CameraRig'
 import { DesertEnvironment } from './DesertEnvironment'
 import { DustParticles } from './DustParticles'
 import { Landmarks } from './Landmarks'
+import { EchoRelics } from './EchoRelics'
 import { RaptorBirds } from './RaptorBirds'
 import { SandBursts } from './SandBursts'
 import { SandStorm } from './SandStorm'
@@ -25,6 +26,7 @@ export function Experience() {
       <CameraRig />
       <DesertEnvironment />
       <Landmarks />
+      <EchoRelics />
       {!reducedMotion && <DustParticles key={cinematic ? 'cinematic' : 'balanced'} count={cinematic ? 260 : 90} />}
       {/* montada depois do DesertEnvironment: o useFrame dela roda depois e
           fecha o fog por cima da cor do ciclo dia/noite */}
