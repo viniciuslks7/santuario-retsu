@@ -58,7 +58,7 @@ async function meet(page, id) {
   await page.waitForSelector(chapter + ' .quest-scroll')
   await page.waitForFunction((selector, name) => {
     const portrait = document.querySelector(selector + ' .quest-portrait img')
-    return portrait?.currentSrc.endsWith('/' + name + '.webp') && portrait.complete && portrait.naturalWidth > 0
+    return portrait?.complete && portrait.naturalWidth > 0 && new URL(portrait.currentSrc).pathname.endsWith('/' + name + '.webp')
   }, {}, chapter, id)
 }
 
