@@ -15,6 +15,15 @@ import { useEchoes } from './store/useEchoes'
 import { useObservatory } from './store/useObservatory'
 import { SkyView } from './components/ui/SkyView'
 import { useExpedition } from './store/useExpedition'
+import { useInvestigations } from './store/useInvestigations'
+import { useTrail } from './store/useTrail'
+import { useLiaEpilogue } from './store/useLiaEpilogue'
+import { useScenery } from './store/useScenery'
+import { SceneryView } from './components/ui/SceneryView'
+import { useFreeWalk } from './store/useFreeWalk'
+import { FreeWalkView } from './components/ui/FreeWalkView'
+import { SceneBoundary, SceneFallback, SceneLoading } from './components/ui/SceneFallback'
+import { supportsScene } from './lib/webgl'
 import './components/ui/gamebook.css'
 
 const SceneStage = lazy(() => import('./components/scene/SceneStage'))
@@ -24,14 +33,23 @@ const EchoAtlas = lazy(() => import('./components/ui/EchoAtlas').then((m) => ({ 
 
 function App() {
   const free = useExpedition((s) => s.free)
+  const started = useExpedition((s) => s.started)
+  const studying = useExpedition((s) => s.studying)
+  const panorama = useScenery((s) => s.active)
+  const freeWalk = useFreeWalk((s) => s.active)
+  const field = useInvestigations((s) => s.active)
   const reducedMotion = useExperienceSettings((s) => s.reducedMotion)
+  const largeText = useExperienceSettings((s) => s.largeText)
   const inspecting = useShrineStore((s) => s.currentView === 'inspecting')
   const [journalOpen, setJournalOpen] = useState(false)
   const [atlasOpen, setAtlasOpen] = useState(false)
+  const [storyReading, setStoryReading] = useState(false)
   const echoOpen = useEchoes((s) => s.active !== null)
   const chartOpen = useObservatory((s) => s.active)
   const viewing = useObservatory((s) => s.viewing)
+  const tracing = useObservatory((s) => s.tracing)
   const [readingExpanded, setReadingExpanded] = useState(false)
+  const [sceneSupported] = useState(supportsScene)
   const openJournal = useCallback(() => setJournalOpen(true), [])
   const openAtlas = useCallback(() => setAtlasOpen(true), [])
   useEffect(openSharedDestination, [])
@@ -48,24 +66,58 @@ function App() {
   }, [])
   useEffect(() => {
     const escape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && useObservatory.getState().viewing) {
+      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('dialog[open]')) return
+      if (useScenery.getState().active) {
+        useScenery.getState().close()
+        return
+      }
+      if (useFreeWalk.getState().active) {
+        useFreeWalk.getState().close()
+        return
+      }
+      if (!useExpedition.getState().free && useLiaEpilogue.getState().active) {
+        useLiaEpilogue.getState().leave()
+        return
+      }
+      if (useTrail.getState().leg) {
+        const trail = useTrail.getState()
+        if (trail.inspecting) {
+          trail.hideMark()
+          document.querySelector<HTMLButtonElement>('.trail-next [aria-expanded]')?.focus({ preventScroll: true })
+        } else trail.cancel()
+        return
+      }
+      if (useObservatory.getState().viewing) {
         useObservatory.getState().open()
         return
       }
-      if (e.key === 'Escape' && useExpedition.getState().studying && !document.querySelector('dialog[open]')) {
+      if (useObservatory.getState().active) {
+        useObservatory.getState().close()
+        return
+      }
+      if (useExpedition.getState().studying) {
         useExpedition.getState().study(false)
         return
       }
-      if (e.key === 'Escape' && !document.querySelector('dialog[open]')) useShrineStore.getState().clearSelection()
+      if (!useExpedition.getState().free && useInvestigations.getState().active) {
+        useInvestigations.getState().leave()
+        return
+      }
+      useShrineStore.getState().clearSelection()
     }
     window.addEventListener('keydown', escape)
     return () => window.removeEventListener('keydown', escape)
   }, [])
-  return <main className="experience-shell" data-gamebook={!free} data-inspecting={free && inspecting && !viewing} data-reduced={reducedMotion} data-reading-expanded={readingExpanded} data-sky-view={Boolean(viewing)}>
+  return <main className="experience-shell" data-gamebook={!free} data-field-site={started && !free ? field ?? undefined : undefined}
+    data-weapon-study={studying && !free && !viewing} data-panorama={panorama} data-free-walk={freeWalk}
+    data-inspecting={free && inspecting && !viewing} data-reduced={reducedMotion} data-large-text={largeText}
+    data-reading-expanded={readingExpanded} data-sky-view={Boolean(viewing)} data-sky-tracing={tracing}>
     <div className="scene-viewport" aria-label="Santuário 3D interativo">
-      <Suspense fallback={<div className="scene-status scene-loading"><span className="clan-seal">烈</span><h2>Além das dunas, uma história.</h2><p>Preparando sua expedição…</p></div>}>
-        <SceneStage onJournal={openJournal} onAtlas={openAtlas} reading={atlasOpen || echoOpen || journalOpen || chartOpen} />
-      </Suspense>
+      {sceneSupported ? <SceneBoundary onJournal={openJournal} onAtlas={openAtlas}>
+        <Suspense fallback={<SceneLoading onJournal={openJournal} onAtlas={openAtlas} />}>
+          <SceneStage onJournal={openJournal} onAtlas={openAtlas} reading={atlasOpen || echoOpen || journalOpen || chartOpen || storyReading} />
+        </Suspense>
+      </SceneBoundary> : <SceneFallback onJournal={openJournal} onAtlas={openAtlas} />}
     </div>
     {free ? <>
       <div className="scene-shade" />
@@ -78,12 +130,14 @@ function App() {
         useShrineStore.getState().clearSelection()
         useExpedition.getState().returnToStory()
       }}>Voltar à travessia</button>
-    </> : <Suspense fallback={null}><Gamebook onJournal={openJournal} skyDestination={sharedSky} /></Suspense>}
+    </> : <Suspense fallback={null}><Gamebook onJournal={openJournal} onReading={setStoryReading} skyDestination={sharedSky} /></Suspense>}
     <Journal open={journalOpen} onClose={() => setJournalOpen(false)} />
     {atlasOpen && <Suspense fallback={null}><EchoAtlas onClose={() => setAtlasOpen(false)} /></Suspense>}
     <EchoJournal />
     {chartOpen && <Suspense fallback={null}><StarChart /></Suspense>}
     {viewing && <SkyView id={viewing} />}
+    {panorama && <SceneryView />}
+    {freeWalk && <FreeWalkView />}
   </main>
 }
 export default App

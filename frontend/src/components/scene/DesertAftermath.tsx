@@ -49,8 +49,8 @@ function GateSignals() {
       <circleGeometry args={[.122, 16]} /><meshBasicMaterial color="#ffda94" toneMapped={false} />
     </SceneryInstances>
     {lightEdges.map(({ position, rotation, length }, index) => <group key={index}>
-      <sprite position={signalOrigins[index].position} scale={[1.5, 1.5, 1]}>
-        <spriteMaterial map={texture} color="#ffd58f" opacity={.61} depthWrite={false} />
+      <sprite position={signalLenses[index].position} scale={[1.7, 1.7, 1]}>
+        <spriteMaterial map={texture} color="#ffd58f" opacity={.74} depthWrite={false} />
       </sprite>
       <mesh position={position} quaternion={rotation}>
         <cylinderGeometry args={[.15, .87, length, 24, 1, true]} />

@@ -1,0 +1,37 @@
+.experience-shell[data-panorama=true] > :not(.scene-viewport):not(.scenery-view) { display: none !important; }
+.experience-shell[data-panorama=true][data-gamebook] .scene-viewport { inset: 0; pointer-events: auto; }
+.scenery-view {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  background: linear-gradient(180deg,#0d17179e,transparent 16%,transparent 70%,#0c1515bc);
+}
+.scenery-view button {
+  pointer-events: auto;
+  min-height: 44px;
+  padding: .6rem .9rem;
+  border: 1px solid #b99d72;
+  color: #f4dfb7;
+  background: #172629e8;
+}
+.scenery-view button:hover { background: #3c4d44; }
+.scenery-back {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+}
+.scenery-actions {
+  position: absolute;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  right: max(12px, env(safe-area-inset-right));
+  display: grid;
+  justify-items: end;
+  gap: .35rem;
+  max-width: calc(100% - 24px);
+  text-align: right;
+  color: #eee0c4;
+}
+.scenery-actions p { color: #ffe2ae; font: 1.3rem/1.2 var(--font-display); text-shadow: 0 2px 6px #000; }
+.scenery-actions span { font-size: .76rem; }
+.scenery-actions [role="status"]:empty { display: none; }

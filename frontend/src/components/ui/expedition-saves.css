@@ -1,0 +1,331 @@
+.expedition-saves {
+  width: min(49rem, calc(100vw - 20px));
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #b69865;
+  color: #302218;
+  background: #e5cfaa;
+  box-shadow: 0 30px 90px #000b;
+  pointer-events: auto;
+}
+
+.expedition-saves::backdrop {
+  background: #101815cd;
+}
+
+.save-shelf {
+  display: flex;
+  max-height: calc(100dvh - max(10px, env(safe-area-inset-bottom)) - max(10px, env(safe-area-inset-top)));
+  flex-direction: column;
+}
+
+.save-shelf-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: clamp(14px, 4vw, 26px);
+  border-bottom: 1px solid #b29766;
+  color: #efdfbd;
+  background: linear-gradient(125deg, #314236, #1e2e28 66%, #192923);
+}
+
+.save-shelf-header h2 {
+  margin: 0;
+  font: 500 clamp(1.48rem, 4.5vw, 2.8rem)/1.18 var(--font-display, Georgia, serif);
+  letter-spacing: -.035em;
+}
+
+.save-shelf-header p,
+.save-shelf-footer p {
+  margin: .38rem 0 0;
+  font-size: .85rem;
+  line-height: 1.45;
+}
+
+.save-shelf-header p {
+  color: #ded1b3;
+}
+
+.save-close {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  border: 1px solid #b8a27d;
+  color: #eed9b1;
+  background: #26392e;
+  font: 1.7rem/1 Arial, sans-serif;
+}
+
+.save-close:hover {
+  background: #425345;
+  border-color: #eee0c6;
+}
+
+.save-volumes {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  gap: 9px;
+  margin: 0;
+  padding: clamp(12px, 3vw, 21px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  scrollbar-color: #987249 #e9d3a8;
+  background: radial-gradient(ellipse at 28% 0, #fff1d3, #ecd8b2 66%, #dfc297);
+}
+
+.save-volume {
+  --save-cover: #687465;
+  --save-cover-shadow: #35453b;
+  --save-cover-rim: #a2a180;
+  --save-seal: #e4c698;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .82rem;
+  padding: .75rem;
+  border: 1px solid #be9d6c;
+  background: #fff2d691;
+}
+
+.save-volume[data-cover='travelled'] {
+  --save-cover: #7e543d;
+  --save-cover-shadow: #4d3027;
+  --save-cover-rim: #bd8a60;
+  --save-seal: #edc78b;
+}
+
+.save-volume[data-cover='complete'] {
+  --save-cover: #365d5a;
+  --save-cover-shadow: #203d3f;
+  --save-cover-rim: #947749;
+  --save-seal: #efd29c;
+}
+
+.save-volume[aria-current='true'] {
+  border-color: #885f37;
+  background: #f9e9c9;
+  box-shadow: inset 3px 0 #96643c;
+}
+
+.save-book {
+  width: 100%;
+  aspect-ratio: 3 / 4.15;
+  display: grid;
+  place-items: center;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--save-cover-rim);
+  border-radius: 1px 4px 4px 1px;
+  box-shadow: 1px 3px 7px #63421f4d, inset 3px 0 #0005;
+  color: var(--save-seal);
+  background:
+    linear-gradient(90deg, #1314127c, #1314123b 8px, transparent 11px),
+    repeating-linear-gradient(115deg, transparent 0 3px, #fff1 4px, transparent 5px),
+    linear-gradient(140deg, var(--save-cover), var(--save-cover-shadow));
+}
+
+.save-book::after {
+  content: '';
+  position: absolute;
+  inset: 5px 4px 5px 10px;
+  border: 1px solid var(--save-cover-rim);
+  opacity: .75;
+}
+
+.save-book span {
+  z-index: 1;
+  width: 26px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  margin-left: 5px;
+  border: 1px solid currentColor;
+  background: #251a1470;
+  font: 1.08rem/1 var(--font-display, Georgia, serif);
+}
+
+.save-volume-copy {
+  min-width: 0;
+}
+
+.save-volume-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: .7rem;
+  row-gap: .2rem;
+}
+
+.save-volume-heading h3 {
+  margin: 0;
+  color: #342319;
+  overflow-wrap: anywhere;
+  font: 600 clamp(1.13rem, 3vw, 1.55rem)/1.23 var(--font-display, Georgia, serif);
+}
+
+.save-volume-heading time {
+  color: #75573b;
+  font-size: .72rem;
+}
+
+.save-volume-state {
+  margin: .33rem 0 0;
+  color: #694b2d;
+  font-size: .83rem;
+  line-height: 1.4;
+}
+
+.experience-shell[data-large-text=true] :is(.save-volume-state, .save-counts, .save-volume-heading time) {
+  font-size: .98rem;
+  line-height: 1.45;
+}
+
+.save-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .28rem .58rem;
+  margin: .45rem 0 0;
+  padding: 0;
+  color: #5f4629;
+  list-style: none;
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+.save-counts li + li::before {
+  content: '·';
+  margin-right: .58rem;
+  color: #99653b;
+}
+
+.save-current {
+  justify-self: start;
+  padding: .32rem .53rem;
+  border: 1px solid #a88a56;
+  color: #513b25;
+  background: #e8cfa3;
+  font-size: .74rem;
+  font-weight: 600;
+}
+
+.save-open,
+.save-new {
+  min-height: 44px;
+  display: inline-flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .75rem;
+  padding: .55rem .7rem;
+  font-size: .83rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.save-open {
+  border: 1px solid #9a7649;
+  color: #4c3625;
+  background: #f7e8ca;
+}
+
+.save-open:hover {
+  color: #2f2116;
+  background: #fff4dc;
+}
+
+.save-shelf-footer {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .6rem .9rem;
+  padding: .8rem clamp(12px, 3vw, 21px);
+  border-top: 1px solid #b4996a;
+  background: #e1c89f;
+}
+
+.save-shelf-footer p {
+  margin: 0;
+  color: #503820;
+}
+
+.save-shelf-footer .save-error {
+  grid-column: 1 / -1;
+  color: #792b24;
+  font-weight: 600;
+}
+
+.save-new {
+  border: 1px solid #846338;
+  color: #fff0ce;
+  background: #2e463b;
+}
+
+.save-new:hover {
+  background: #40594a;
+}
+
+.save-volume :focus-visible,
+.save-shelf-footer :focus-visible {
+  outline: 2px solid #6e4522;
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  .expedition-saves {
+    width: calc(100vw - 14px);
+  }
+
+  .save-shelf-header {
+    padding: 12px;
+  }
+
+  .save-shelf-header p {
+    font-size: .74rem;
+  }
+
+  .save-volumes {
+    padding: 9px;
+  }
+
+  .save-volume {
+    grid-template-columns: 40px minmax(0, 1fr);
+    align-items: start;
+    gap: .42rem .58rem;
+    padding: .62rem;
+  }
+
+  .save-volume-copy {
+    grid-column: 2;
+  }
+
+  .save-current,
+  .save-open {
+    grid-column: 2;
+  }
+
+  .save-open {
+    justify-self: start;
+  }
+
+  .save-counts {
+    gap: .25rem .48rem;
+  }
+
+  .save-counts li + li::before {
+    margin-right: .48rem;
+  }
+
+  .save-shelf-footer {
+    grid-template-columns: 1fr;
+    gap: .5rem;
+  }
+}

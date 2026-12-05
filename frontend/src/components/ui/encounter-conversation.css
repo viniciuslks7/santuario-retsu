@@ -1,0 +1,39 @@
+.encounter-talk > header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .35rem 1rem;
+  margin-bottom: .5rem;
+}
+.encounter-talk h3 { color: #2d463f; font: 600 clamp(1.05rem,2.3vw,1.5rem)/1.3 var(--font-display); }
+.encounter-talk > header button, .encounter-topics-back {
+  color: #634a34;
+  text-decoration: underline;
+  text-underline-offset: .23em;
+  font-size: .85rem;
+}
+.encounter-topics { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .42rem; padding: 0; margin: 0; list-style: none; }
+.encounter-topics button {
+  width: 100%;
+  padding: .55rem .65rem;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  border: 1px solid #ad9572;
+  background: #fff5df85;
+  color: #392f23;
+  text-align: left;
+  font-size: .87rem;
+}
+.encounter-topics button:hover { background: #fff8e7; }
+.encounter-topics button > span:first-child { color: #705933; }
+.encounter-topics small { display: block; color: #5a604a; font-size: .72rem; }
+.encounter-answered { border-left: 2px solid #9a7c53; margin-top: .8rem; padding-left: .8rem; }
+.encounter-question { font-size: .83rem; color: #604b35; margin: 0 0 .35rem; }
+.encounter-topics-back { margin-top: .4rem; }
+.encounter-answered .quest-speech { scroll-margin-block-start: .55rem; }
+.encounter-answered .quest-speech:focus-visible { outline: 2px solid #79572f; outline-offset: 3px; }
+@media (max-width:640px) {
+  .encounter-topics { grid-template-columns: 1fr; }
+}

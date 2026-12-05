@@ -1,0 +1,278 @@
+.sky-view[data-tracing='true'] {
+  background: linear-gradient(180deg, #080f1a90, transparent 22%, transparent 65%, #060e19a0);
+}
+
+.sky-trace {
+  position: absolute;
+  inset: auto max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  max-width: 56rem;
+  max-height: 48dvh;
+  margin-inline: auto;
+  padding: .65rem .85rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #c1a9829c;
+  color: #f3e7cf;
+  background: linear-gradient(115deg, #1a2b35f5, #101e2bf7 71%, #15232bf6);
+  box-shadow: 0 16px 42px #060d16a0;
+  pointer-events: auto;
+  scrollbar-color: #aa9472 #192935;
+}
+
+.sky-trace-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .35rem 1rem;
+}
+
+.sky-trace-header h2 {
+  margin: 0;
+  font: 500 clamp(1.08rem, 3vw, 1.85rem)/1.24 var(--font-display, Georgia, serif);
+}
+
+.sky-trace-header p {
+  flex-shrink: 0;
+  margin: 0;
+  color: var(--trace-gold);
+  font-size: .78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.sky-trace-progress {
+  display: block;
+  width: 100%;
+  height: 2px;
+  margin: .46rem 0 .52rem;
+  appearance: none;
+  border: 0;
+  background: #d6c6a12c;
+}
+
+.sky-trace-progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+.sky-trace-progress::-webkit-progress-value {
+  background: var(--trace-gold);
+}
+
+.sky-trace-progress::-moz-progress-bar {
+  background: var(--trace-gold);
+}
+
+.sky-trace-body {
+  display: grid;
+  grid-template-columns: minmax(0, .77fr) minmax(0, 1.23fr);
+  gap: .55rem 1rem;
+  align-items: start;
+}
+
+.sky-trace-context,
+.sky-trace-controls {
+  min-width: 0;
+}
+
+.sky-trace-clue,
+.sky-trace-feedback {
+  margin: 0;
+  font-size: .85rem;
+  line-height: 1.45;
+}
+
+.sky-trace-feedback:not(:empty) {
+  margin-top: .35rem;
+  padding-left: .5rem;
+  border-left: 1px solid #dec18d;
+  color: #ffe1ac;
+}
+
+.sky-trace-rail {
+  display: flex;
+  width: 100%;
+  gap: .35rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #aa9472 #1c2b38;
+}
+
+.sky-trace-rail button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: .45rem;
+  min-height: 44px;
+  padding: .3rem .56rem;
+  color: #f8ecd3;
+  background: #33455478;
+  border-color: #ad9c7e9e;
+  font-size: .81rem;
+  white-space: nowrap;
+}
+
+.sky-trace-rail button[aria-pressed='true'] {
+  border-color: var(--trace-gold);
+  color: #fff2d4;
+  background: #85938b40;
+}
+
+.sky-trace-spark {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  transform: rotate(45deg);
+  border: 1px solid var(--trace-gold);
+}
+
+.sky-trace-rail [aria-pressed='true'] .sky-trace-spark {
+  background: var(--trace-gold);
+  box-shadow: 0 0 6px var(--trace-gold);
+}
+
+.sky-trace-rail button:hover,
+.sky-trace-actions button:not(:disabled):hover {
+  color: #fff5df;
+  background: #40586b95;
+}
+
+.sky-trace-rail button:focus-visible {
+  outline-offset: -4px;
+}
+
+.sky-trace-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: .4rem;
+  margin-top: .38rem;
+}
+
+.sky-trace-actions button {
+  min-height: 44px;
+  padding: .3rem .68rem;
+  font-size: .79rem;
+}
+
+.sky-trace-actions button:disabled {
+  cursor: default;
+  opacity: .58;
+}
+
+.sky-trace-complete {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.sky-trace-complete p {
+  margin: 0;
+  color: #d6cdb8;
+  font-size: .84rem;
+}
+
+.sky-trace button.sky-trace-memory {
+  display: inline-flex;
+  align-items: center;
+  gap: .8rem;
+  border-color: var(--trace-gold);
+  color: #182632;
+  background: var(--trace-gold);
+  font-weight: 600;
+}
+
+.sky-trace-memory:hover {
+  filter: brightness(1.08);
+}
+
+.experience-shell[data-large-text='true'] :is(.sky-trace-clue, .sky-trace-feedback) {
+  font-size: 1rem;
+}
+
+@media (max-width: 650px) and (orientation: portrait) {
+  .sky-trace {
+    inset-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
+    bottom: max(8px, env(safe-area-inset-bottom));
+    padding: .55rem .65rem;
+  }
+
+  .sky-trace-body {
+    display: block;
+  }
+
+  .sky-trace-controls {
+    margin-top: .46rem;
+  }
+
+  .sky-trace-header {
+    gap: .35rem;
+  }
+
+  .sky-trace-header p {
+    font-size: .72rem;
+  }
+
+  .sky-trace-clue,
+  .sky-trace-feedback {
+    font-size: .81rem;
+  }
+
+  .sky-view[data-tracing='true'] .sky-back {
+    top: max(8px, env(safe-area-inset-top));
+    left: max(8px, env(safe-area-inset-left));
+    padding-inline: .65rem;
+  }
+
+  .sky-view[data-tracing='true'] .sky-bearing {
+    top: max(8px, env(safe-area-inset-top));
+    right: max(8px, env(safe-area-inset-right));
+    padding-inline: .4rem;
+    gap: .6rem;
+  }
+}
+
+@media (max-height: 470px) and (orientation: landscape) {
+  .sky-trace {
+    bottom: max(6px, env(safe-area-inset-bottom));
+    max-height: 52dvh;
+    padding: .4rem .65rem;
+  }
+
+  .sky-trace-header h2 {
+    font-size: 1.15rem;
+  }
+
+  .sky-trace[data-complete='false'] .sky-trace-header {
+    align-items: center;
+    min-height: 44px;
+    margin-right: 11.15rem;
+  }
+
+  .sky-trace-progress {
+    margin: .3rem 0 .35rem;
+  }
+
+  .sky-trace-clue,
+  .sky-trace-feedback {
+    font-size: .8rem;
+  }
+
+  .sky-trace-context {
+    max-height: 3.6rem;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #aa9472 #1c2b38;
+  }
+
+  .sky-trace-actions {
+    position: absolute;
+    top: .4rem;
+    right: .65rem;
+    margin: 0;
+  }
+
+  .sky-view[data-tracing='true'] :is(.sky-back, .sky-bearing) {
+    top: max(8px, env(safe-area-inset-top));
+  }
+}

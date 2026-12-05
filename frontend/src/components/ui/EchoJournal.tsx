@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ECHOES, ECHO_ORDER } from '../../data/echoes'
 import { WORLD_LOCATIONS } from '../../data/world'
 import { useEchoes } from '../../store/useEchoes'
@@ -20,7 +20,7 @@ function EchoPage({ id }: { id: LandmarkId }) {
   const recovered = solved.includes(id)
   const next = ECHO_ORDER.find((place) => !solved.includes(place))
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = dialog.current
     const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null
     element?.showModal()

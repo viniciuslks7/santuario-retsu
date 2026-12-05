@@ -3,7 +3,7 @@ import { useShrineStore } from '../../store/useShrineStore'
 import { useExperienceSettings } from '../../store/useExperienceSettings'
 import { setWindEnabled } from '../../lib/windAudio'
 import { startTheme, stopTheme } from '../../lib/themeMusic'
-import { setSoundEnabled } from '../../lib/audioContext'
+import { isSoundEnabled, setSoundEnabled } from '../../lib/audioContext'
 import { WORLD_LOCATIONS } from '../../data/world'
 import { WeaponGlyph } from './WeaponGlyph'
 import { ARTIFACT_SEEDS } from '../../lib/artifacts'
@@ -11,6 +11,7 @@ import { useEchoes } from '../../store/useEchoes'
 import { useObservatory } from '../../store/useObservatory'
 import { CONSTELLATION_ORDER } from '../../data/constellations'
 import { observatoryUnlocked, useExpedition } from '../../store/useExpedition'
+import { useFreeWalk } from '../../store/useFreeWalk'
 import './observatory-nav.css'
 
 export function Hud({ onJournal, onAtlas }: { onJournal: () => void; onAtlas: () => void }) {
@@ -27,7 +28,9 @@ export function Hud({ onJournal, onAtlas }: { onJournal: () => void; onAtlas: ()
   const echoCount = useEchoes((s) => s.solved.length)
   const stars = useObservatory((s) => s.completed.length)
   const skyOpen = useExpedition((s) => observatoryUnlocked(s.answers))
-  const [soundOn, setSoundOn] = useState(false)
+  const concluded = useExpedition((s) => s.answers.chosen !== undefined)
+  const sceneReady = useObservatory((s) => s.sceneReady)
+  const [soundOn, setSoundOn] = useState(isSoundEnabled)
   const [popover, setPopover] = useState<'settings' | 'help' | null>(null)
   const discoveredCount = ARTIFACT_SEEDS.filter((s) => discovered.has(s.id)).length
   const toggleSound = () => {
@@ -77,6 +80,10 @@ export function Hud({ onJournal, onAtlas }: { onJournal: () => void; onAtlas: ()
           <label className="check-label"><input type="checkbox" checked={settings.reducedMotion} onChange={(e) => settings.setReducedMotion(e.target.checked)} />Reduzir movimento</label>
           <label className="check-label"><input type="checkbox" checked={settings.autoTour} onChange={(e) => settings.setAutoTour(e.target.checked)} />Passeio automático da câmera</label>
           <p>Arrastar assume o controle da câmera. Sua escolha de animações fica salva neste navegador.</p>
+          {sceneReady && concluded && <button className="nav-link" onClick={() => {
+            setPopover(null)
+            useFreeWalk.getState().start()
+          }}>Caminhar pelo santuário ↗</button>}
         </> : <><p>Arraste o cenário para olhar ao redor. Use a roda do mouse ou dois dedos para aproximar.</p><p>Escolha uma lâmina no cenário ou no catálogo abaixo. Durante a inspeção, arraste para girá-la.</p><p>Descubra as nove lâminas e observe o que o deserto revela.</p><p><kbd>Esc</kbd> Voltar ao santuário</p><button className="nav-link" onClick={() => { setPopover(null); useShrineStore.getState().openClan() }}>Conhecer a história do clã ↗</button></>}
       </section>}
     </header>

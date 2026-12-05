@@ -1,5 +1,21 @@
 .experience-shell[data-gamebook=true] .scene-viewport { pointer-events: none; }
+.experience-shell[data-weapon-study=true] .scene-viewport { pointer-events: auto; cursor: grab; }
+.experience-shell[data-weapon-study=true] .scene-viewport:active { cursor: grabbing; }
 .quest-scene-fallback { position: absolute; inset: 0; background-size: cover; background-position: center; }
+.quest-scene-fallback[data-stage=true] { background-position: center 40%; }
+.scene-load-hint {
+  position: absolute;
+  left: max(.85rem, env(safe-area-inset-left));
+  top: max(4.25rem, calc(env(safe-area-inset-top) + 3.5rem));
+  width: max-content;
+  padding: .42rem .62rem;
+  border: 1px solid #b89b6d75;
+  background: #152225e8;
+  color: #f3dfb5;
+  font-size: .78rem;
+  pointer-events: none;
+}
+.scene-load-hint .loading-track { margin-top: .4rem; width: 100%; }
 .quest-return { position: absolute; z-index: 9; left: max(24px, env(safe-area-inset-left)); bottom: calc(168px + env(safe-area-inset-bottom)); min-height: 44px; padding: .55rem .85rem; border: 1px solid #d8ba877d; color: #f1dfbe; background: #17282eeb; font-size: .84rem; }
 .experience-shell[data-inspecting=true] .quest-return { display: none; }
 
@@ -18,38 +34,45 @@
 }
 .quest button, .quest select, .quest-settings, .quest-scroll, .quest-opening, .quest .expedition-map { pointer-events: auto; }
 .quest button { min-height: 44px; }
+.quest-loading-branch { align-self: center; margin: auto 0 1rem; padding: .65rem .95rem; background: #142628eb; border: 1px solid #b89e72; color: #f3dfb2; }
 .quest-bar { display: flex; align-items: center; gap: .85rem; flex: none; color: #f5e7ce; }
 .quest-mark { display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid #c9a976; background: #151e20e0; font: 1.65rem var(--font-display); }
 .quest-location { flex: 1; font: 1.13rem/1.22 var(--font-display); text-shadow: 0 1px 5px #000; }
 .quest-location span { display: block; font: .75rem/1.35 Arial,sans-serif; color: #ded3be; margin-top: .35rem; }
 .quest-controls { display: flex; gap: .4rem; }
-.quest-controls button, .quest-weapon-view button {
+.quest-controls button {
   padding: .55rem .9rem;
   border: 1px solid var(--quest-border);
   background: #152226e8;
   color: #f2dfb9;
   font-size: .86rem;
 }
-.quest-controls button:hover, .quest-weapon-view button:hover { background: #2e3c3c; }
+.quest-controls button:hover { background: #2e3c3c; }
 .quest-settings {
   position: absolute;
   top: max(70px, calc(env(safe-area-inset-top) + 55px));
   right: max(24px, env(safe-area-inset-right));
   z-index: 4;
   display: grid;
+  max-height: calc(100dvh - max(70px, calc(env(safe-area-inset-top) + 55px)) - max(8px, env(safe-area-inset-bottom)));
+  overflow: auto;
+  overscroll-behavior: contain;
   gap: .8rem;
   padding: .9rem;
   background: #17282ef7;
   border: 1px solid var(--quest-border);
   box-shadow: 0 10px 40px #0e1013aa;
 }
-.quest-settings label { display: flex; align-items: center; gap: .65rem; min-height: 32px; }
+.quest-settings label { display: flex; align-items: center; gap: .65rem; min-height: 44px; }
 .quest-settings select { padding: .6rem; border: 1px solid var(--quest-border); }
 
 .quest-opening {
   align-self: start;
   margin: auto 0 auto clamp(0px, 5vw, 110px);
   width: min(34rem, 100%);
+  max-height: calc(100% - 54px);
+  overflow: auto;
+  overscroll-behavior: contain;
   padding: clamp(1rem, 4vw, 2.4rem);
   background: linear-gradient(105deg,#142226f7,#172226df 75%,#172226ba);
   border: 1px solid #d8b98d8a;
@@ -88,10 +111,11 @@
 .quest-portrait figcaption span { display: block; font: .7rem/1.35 Arial,sans-serif; color: #e1d8c6; }
 @keyframes quest-arrive { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes quest-portrait-drift { from { transform: scale(1.025); } to { transform: scale(1.075) translate3d(0,-.6%,0); } }
-.quest-sky-entry, .quest-weapon-view { position: absolute; bottom: 12px; left: 0; }
+.quest-sky-entry { position: absolute; bottom: 12px; left: 0; }
 .quest-sky-entry { padding-inline: .85rem; background: #15262ae8; color: #eed7ad; border: 1px solid var(--quest-border); }
 .quest-sky-entry:hover { background: #2c3f42; }
-.quest-weapon-view p { font: 1.4rem/1.25 var(--font-display); margin: 0 0 .5rem; color: #f3d8ab; text-shadow: 0 2px 6px #000; }
+.quest-weapon-view h3 { color: #335045; font: 600 1.45rem/1.2 var(--font-display); margin: 0 0 .35rem; }
+.weapon-study-hint { margin-top: .45rem; font-size: .8rem; color: #614d36; }
 
 .quest-scroll {
   position: relative;
@@ -115,6 +139,7 @@
 .quest-speech { margin: 0; font: 500 clamp(1rem, 1.7vw, 1.29rem)/1.57 var(--font-display); }
 .quest-keepsake { margin: .65rem 0 0; color: #45534a; font-size: .83rem; }
 .quest-keepsake span { color: #895945; margin-right: .25rem; }
+.quest-direction { margin: .6rem 0 0; color: #4e4536; font-size: .87rem; line-height: 1.45; }
 .quest-choices { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .85rem; }
 .quest-choices button { display: flex; align-items: center; gap: .6rem; padding: .55rem .85rem; border: 1px solid #7966469c; background: #fff4d856; color: #342d22; font-size: .9rem; text-align: left; }
 .quest-choices button > span:first-child { color: #65482d; font-weight: bold; }
@@ -123,11 +148,33 @@
 .quest-choices button.quest-primary span { color: #ffebc8; }
 .quest-choices button.quest-primary:hover { background: #425855; }
 .quest-scroll :focus-visible { outline-color: #72542e; }
+.quest-speech[tabindex="-1"]:focus-visible, .quest-speaker h2[tabindex="-1"]:focus-visible { outline: none; }
+.quest-narration { display: flex; align-items: center; gap: .45rem; color: #5b4a35; font-size: .79rem; }
+.quest-narration button { text-decoration: underline; text-underline-offset: .22em; }
+.quest-narration button[aria-pressed=true] { color: #2b5549; }
+.experience-shell[data-large-text=true] :is(.quest-speech,.field-clue > p,.field-recovered p,.field-chamber p,.lia-speech,.star-chart-clue,.star-discovery p,.notebook-sheet p) {
+  font-size: clamp(1.12rem, 2.1vw, 1.47rem);
+  line-height: 1.6;
+}
+.experience-shell[data-large-text=true] .expedition-map :is(.atlas-log p, .atlas-log small, .atlas-region-select, .atlas-walk-mode) {
+  font-size: .98rem;
+  line-height: 1.45;
+}
 
 .expedition-map .atlas-terrain [aria-pressed=true] b { background: #dcc094; color: #213032; }
 .expedition-map .atlas-pin[data-locked=true], .expedition-map .atlas-pin[aria-disabled=true] { opacity: .6; }
 .quest-map-sky { padding: .55rem .8rem; border: 1px solid #ae946a; color: #f1d8aa; background: #263a3f; text-align: left; }
 .quest-map-sky:disabled { cursor: default; }
+.atlas-field { display: flex; align-items: center; gap: .55rem; padding: .6rem .65rem; border: 1px solid #9f8863; background: #f5e9cf; text-align: left; color: #2d453c; font: 600 1rem/1.25 var(--font-display); }
+.atlas-field:enabled:hover { background: #fff6de; }
+.atlas-field:disabled { opacity: .77; cursor: default; }
+.atlas-field > span:first-child { color: #765738; }
+.atlas-view-toggle { display: flex; gap: .4rem; padding: .45rem clamp(.75rem, 3vw, 1.75rem); border-bottom: 1px solid #ac98736d; background: #192a29; }
+.atlas-view-toggle button { padding-inline: .85rem; border: 1px solid #958460; color: #f0dfbe; font-size: .83rem; }
+.atlas-view-toggle button[aria-pressed=true] { background: #dec19a; color: #2f2c20; }
+.atlas-plan-fallback { padding: .55rem .9rem; color: #f5e4bc; background: #21322d; font-size: .86rem; }
+.atlas-region-select { display: grid; gap: .35rem; font-size: .82rem; }
+.atlas-region-select select { min-height: 44px; padding: .4rem .6rem; border: 1px solid #a5926c; background: #fbedd1; color: #293b36; }
 
 @media (max-width: 700px) {
   .quest-return { left: 12px; bottom: calc(178px + env(safe-area-inset-bottom)); font-size: .73rem; }
@@ -137,13 +184,20 @@
   .quest-location { font-size: .9rem; }
   .quest-location span { font-size: .69rem; }
   .quest-controls button { padding-inline: .65rem; }
-  .quest-opening { margin-block: auto 12vh; }
+  .quest-opening { margin: auto auto min(9dvh, 3.8rem); }
   .quest-portrait { right: 3%; width: min(58%, 255px); height: 92%; }
   .quest-portrait figcaption { font-size: .8rem; }
   .quest-portrait figcaption span { display: none; }
   .quest-scroll { max-height: 58%; }
   .quest-choices { display: grid; }
   .quest-sky-entry { font-size: .74rem; padding-inline: .55rem; }
+}
+@media (max-width: 360px) {
+  .quest-bar { gap: .38rem; }
+  .quest-mark { width: 30px; height: 34px; flex: none; }
+  .quest-location { min-width: 0; }
+  .quest-controls { gap: .26rem; }
+  .quest-controls button { padding-inline: .46rem; font-size: .78rem; }
 }
 @media (max-height: 475px) and (orientation: landscape) {
   .quest { padding-block: 6px; }

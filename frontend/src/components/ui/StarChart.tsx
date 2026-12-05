@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { CONSTELLATIONS, CONSTELLATION_ORDER } from '../../data/constellations'
-import { useObservatory, type ConstellationId } from '../../store/useObservatory'
+import { traceCount, useObservatory, type ConstellationId } from '../../store/useObservatory'
 import { LyanaInscription } from './LyanaInscription'
-import { playStarNote } from '../../lib/starNotes'
 import './star-chart.css'
 
 // Fixed coordinates keep faint background stars in place while the visitor
@@ -44,19 +43,17 @@ function Plate({ chapter, count, onStar }: {
   </div>
 }
 
-function ChartReading({ chapter, count, setCount, finished, next, choose, reveal }: {
+function ChartReading({ chapter, count, finished, next, choose, reveal }: {
   chapter: ConstellationId
   count: number
-  setCount: (n: number) => void
   finished: boolean
   next?: ConstellationId
   choose: (id: ConstellationId) => void
   reveal: () => void
 }) {
   const chart = CONSTELLATIONS[chapter]
-  const complete = useObservatory((s) => s.complete)
   const sceneReady = useObservatory((s) => s.sceneReady)
-  const [message, setMessage] = useState('')
+  const message = useObservatory((s) => s.traceFeedback)
   const revealHeading = useRef<HTMLHeadingElement>(null)
   const justTraced = useRef(false)
   const total = chart.stars.length
@@ -70,23 +67,8 @@ function ChartReading({ chapter, count, setCount, finished, next, choose, reveal
   }, [revealed])
 
   function pick(index: number) {
-    if (revealed || index < count) return
-    if (index !== count) {
-      setMessage('Procure a estrela ' + chart.stars[count].name + ' antes de ligar ' + chart.stars[index].name + '.')
-      return
-    }
-    setMessage('')
-    playStarNote(chapter, index)
-    if (count + 1 === total) {
-      justTraced.current = true
-      complete(chapter)
-    }
-    setCount(count + 1)
-  }
-
-  function redraw(n: number) {
-    setMessage('')
-    setCount(n)
+    if (index === count && count + 1 === total) justTraced.current = true
+    useObservatory.getState().traceStar(index)
   }
 
   return <section className="star-reading" data-trace-length={count}
@@ -99,10 +81,11 @@ function ChartReading({ chapter, count, setCount, finished, next, choose, reveal
       <Plate chapter={chapter} count={count} onStar={pick}/>
       <p className="star-hint" role="status">{message}</p>
       <div className="star-tools">
-        {revealed ? <button onClick={() => redraw(0)}>Traçar novamente</button> : <>
-          <button disabled={count === 0} onClick={() => redraw(count - 1)}>Desfazer</button>
-          <button disabled={count === 0} onClick={() => redraw(0)}>Recomeçar</button>
+        {revealed ? <button onClick={() => useObservatory.getState().rewindTrace(0)}>Traçar novamente</button> : <>
+          <button disabled={count === 0} onClick={() => useObservatory.getState().rewindTrace(count - 1)}>Desfazer</button>
+          <button disabled={count === 0} onClick={() => useObservatory.getState().rewindTrace(0)}>Recomeçar</button>
         </>}
+        {sceneReady && !revealed && <button className="star-trace-at-night" onClick={() => useObservatory.getState().openTrace(chapter)}>Traçar no céu 3D</button>}
       </div>
     </div>
     <div className="star-folio">
@@ -136,8 +119,7 @@ export function StarChart() {
   const completed = useObservatory((s) => s.completed)
   const inscription = useObservatory((s) => s.inscription)
   const [aligned, setAligned] = useState(inscription)
-  const [traces, setTraces] = useState<Partial<Record<ConstellationId, number>>>({})
-  const count = traces[chapter] ?? (completed.includes(chapter) ? CONSTELLATIONS[chapter].stars.length : 0)
+  const count = useObservatory((s) => traceCount(s, chapter))
   useEffect(() => {
     const element = dialog.current
     const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -183,7 +165,6 @@ export function StarChart() {
         {!aligned && <button className="star-align-tab" onClick={showAlignment}>Sobrepor cartas</button>}
       </div>
       {!aligned && <ChartReading key={chapter} chapter={chapter} count={count}
-        setCount={(n) => setTraces((prev) => ({ ...prev, [chapter]: n }))}
         finished={completed.length === CONSTELLATION_ORDER.length}
         next={CONSTELLATION_ORDER.find((id) => id !== chapter && !completed.includes(id))}
         choose={choose}

@@ -3,13 +3,19 @@ import { CONSTELLATIONS, CONSTELLATION_ORDER, type ConstellationId } from '../..
 import { INSCRIPTION_DUST, INSCRIPTION_HEIGHT, INSCRIPTION_WIDTH, LYANA_FRAGMENTS } from '../../data/lyana'
 import { useObservatory } from '../../store/useObservatory'
 import { StarKeepsake } from './StarKeepsake'
+import { useExpedition } from '../../store/useExpedition'
+import { chamberRequirements, useInvestigations } from '../../store/useInvestigations'
 
 export function LyanaInscription({ completed, backToChart }: {
   completed: readonly ConstellationId[]
   backToChart: () => void
 }) {
   const sceneReady = useObservatory((s) => s.sceneReady)
+  const answers = useExpedition((s) => s.answers)
+  const pieces = useInvestigations((s) => s.solved)
   const finished = completed.length === CONSTELLATION_ORDER.length
+  const passage = chamberRequirements(pieces, answers, completed.length)
+  const chamberOpen = passage.parts === 0 && passage.stars === 0 && !passage.chosen
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => { heading.current?.focus({ preventScroll: true }) }, [])
 
@@ -46,7 +52,14 @@ export function LyanaInscription({ completed, backToChart }: {
       <div className="star-coda-actions">
         {sceneReady && <button type="button" className="star-sky-action" onClick={() => useObservatory.getState().viewInscription()}>Ver LYANA no céu 3D</button>}
         <StarKeepsake />
+        {chamberOpen && <button type="button" className="star-sky-action" onClick={() => {
+          if (!useInvestigations.getState().open('chamber')) return
+          useObservatory.getState().close()
+          useExpedition.getState().start()
+          useExpedition.getState().visitObservatory(false)
+        }}>Ir à Câmara da Cartógrafa</button>}
       </div>
+      {!chamberOpen && pieces.length > 0 && <p>A Câmara da Cartógrafa abre com as três peças investigadas e a lembrança de Chosen.</p>}
     </div>}
   </section>
 }

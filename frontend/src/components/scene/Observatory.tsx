@@ -8,7 +8,8 @@ import { duneHeight } from '../../lib/dunes'
 import { getGlowTexture, getSparkTexture } from '../../lib/particleTextures'
 import { LENS_EYE, SKY_DIRECTIONS, STAR_DISTANCE } from '../../lib/skyDirections'
 import { useExperienceSettings } from '../../store/useExperienceSettings'
-import { useObservatory, type ConstellationId } from '../../store/useObservatory'
+import { traceCount, useObservatory, type ConstellationId } from '../../store/useObservatory'
+import { SkyTracePoint } from './SkyTracePoint'
 
 const SITE: [number, number, number] = [-3, duneHeight(-3, -21), -21]
 const BRONZE = '#b08953'
@@ -114,9 +115,10 @@ export function Observatory() {
   </group>
 }
 
-function SkyDrawing({ id }: { id: ConstellationId }) {
+function SkyDrawing({ id, tracing = false }: { id: ConstellationId; tracing?: boolean }) {
   const constellation = CONSTELLATIONS[id]
-  const focused = useObservatory((s) => s.viewing === id ? s.starIndex : -1)
+  const focused = useObservatory((s) => !tracing && s.viewing === id ? s.starIndex : -1)
+  const count = useObservatory((s) => tracing ? traceCount(s, id) : constellation.stars.length)
   const stars = useMemo(() => {
     const dir = new THREE.Vector3(...SKY_DIRECTIONS[id]).normalize()
     const right = dir.clone().cross(new THREE.Vector3(0, 1, 0)).normalize()
@@ -134,6 +136,9 @@ function SkyDrawing({ id }: { id: ConstellationId }) {
   const pairs = useMemo(() => new Float32Array(stars.slice(1).flatMap((p, i) => [...stars[i].toArray(), ...p.toArray()])), [stars])
   const sprite = useMemo(() => getSparkTexture(), [])
   return <group name={constellation.name}>
+    {tracing && stars.map((position, index) => <SkyTracePoint key={constellation.stars[index].name} position={position}
+      name={constellation.stars[index].name} index={index} lit={index < count}
+      finished={count === stars.length} color={constellation.color} />)}
     {stars[focused] && <Billboard position={stars[focused]}>
       <mesh>
         <ringGeometry args={[1.12, 1.25, 56]} />
@@ -141,7 +146,9 @@ function SkyDrawing({ id }: { id: ConstellationId }) {
       </mesh>
     </Billboard>}
     <lineSegments>
-      <bufferGeometry><bufferAttribute attach="attributes-position" args={[pairs, 3]} /></bufferGeometry>
+      <bufferGeometry drawRange={{ start: 0, count: Math.max(0, 2 * (count - 1)) }}>
+        <bufferAttribute attach="attributes-position" args={[pairs, 3]} />
+      </bufferGeometry>
       <lineBasicMaterial color={constellation.color} transparent opacity={.78} fog={false} depthWrite={false} toneMapped={false} />
     </lineSegments>
     <points>
@@ -156,9 +163,10 @@ export function NightConstellations() {
   const completed = useObservatory((s) => s.completed)
   const viewing = useObservatory((s) => s.viewing)
   const inscription = useObservatory((s) => s.inscription)
-  return viewing && inscription
-    ? <InscriptionProjection key={viewing} id={viewing} />
-    : completed.map((id) => <SkyDrawing key={id} id={id} />)
+  const tracing = useObservatory((s) => s.tracing)
+  if (viewing && inscription) return <InscriptionProjection key={viewing} id={viewing} />
+  if (viewing && tracing) return <SkyDrawing key={viewing + '-trace'} id={viewing} tracing />
+  return completed.map((id) => <SkyDrawing key={id} id={id} />)
 }
 
 function InscriptionProjection({ id }: { id: ConstellationId }) {

@@ -112,7 +112,8 @@
 .experience-shell[data-reduced=true] .star-ripple { animation: none; }
 @media (prefers-reduced-motion: reduce) { .star-ripple { animation: none; } }
 .star-label { position: absolute; top: calc(50% + 10px); padding: 2px 4px; border-radius: 2px; font: 500 .88rem/1.05 Arial,sans-serif; background: #122029e6; }
-.star-tools { display: flex; gap: .5rem; padding-top: .7rem; }
+.star-tools { display: flex; flex-wrap: wrap; gap: .5rem; padding-top: .7rem; }
+.star-tools .star-trace-at-night { background: #334d54; border-color: #77948c; color: #fff1ce; }
 .star-tools button { min-height: 44px; padding: .4rem .85rem; font-size: .91rem; border: 1px solid #91816a88; }
 .star-folio {
   position: relative;
@@ -181,3 +182,4 @@
   .star-heading h2 { font-size: 1.55rem; }
   .star-heading p { margin: .15rem 0 0; font-size: .85rem; }
 }
+.experience-shell[data-sky-view=true][data-sky-tracing=true] .scene-viewport { pointer-events: auto; cursor: crosshair; }

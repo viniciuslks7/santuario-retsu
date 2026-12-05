@@ -6,6 +6,8 @@ import {
 } from './artifacts'
 import { duneHeight } from './dunes'
 import type { EncounterId } from '../data/expedition'
+import type { ChapterSite } from '../data/investigations'
+import type { LiaStage } from '../data/liaEpilogue'
 
 export interface CameraShot {
   position: [number, number, number]
@@ -96,6 +98,11 @@ export const OBSERVATORY_SHOT: CameraShot = {
   target: [-3, 3.2, -21],
 }
 
+export const SPRING_CHANNEL_SHOT: CameraShot = {
+  position: [19.6, 10.5, 22.7],
+  target: [26.8, 1.2, 12.6],
+}
+
 export const ENCOUNTER_SHOTS: Record<EncounterId, CameraShot> = {
   iwao: { position: [6, 7, 34], target: [0, 4.3, 22] },
   setsuna: { position: [-9, 7.1, 31], target: [0, 5.2, 22] },
@@ -107,4 +114,17 @@ export const ENCOUNTER_SHOTS: Record<EncounterId, CameraShot> = {
   haruki: { position: [32, 6.5, 20], target: [31, 2.25, 9] },
   ranmaru: { position: [36, 7, 15], target: [31, 3.9, 9] },
   chosen: { position: [17, 6.5, -7], target: [26, CHOSEN_POSITION[1] + 2.2, -17] },
+}
+
+export const FIELD_SHOTS: Record<ChapterSite, CameraShot> = {
+  belfry: { position: [0, 3.35, 10.6], target: [0, 2.35, -1.2] },
+  palimpsest: { position: [0, 4.4, 10.8], target: [0, 2.3, -1.3] },
+  cistern: { position: [0, 5.4, 11.6], target: [0, 1.9, -1.6] },
+  chamber: { position: [2.6, 4.45, 12.2], target: [0, 3.25, -1.7] },
+}
+
+export const LIA_SHOTS: Record<LiaStage, CameraShot> = {
+  watch: { position: [-1.15, 3.4, 8.8], target: [-4.6, 1.44, -2.25] },
+  rest: { position: [8.9, 3.9, 5.6], target: [4.15, 1.38, -1.45] },
+  map: { position: [1.92, 4.12, 7.65], target: [.35, 1.52, 1.85] },
 }

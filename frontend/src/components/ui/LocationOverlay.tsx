@@ -23,7 +23,10 @@ export function LocationOverlay({ onJournal }: { onJournal: () => void }) {
     <button className="panel-close" aria-label="Fechar lugar" onClick={() => useShrineStore.getState().clearSelection()}>×</button>
     {place && <div className="location-content" ref={body}>
       <p className="eyebrow">UM VESTÍGIO DO MUNDO ANTIGO</p><h2 ref={title} tabIndex={-1}>{place.name}</h2><p className="location-subtitle">{place.subtitle}</p>
-      <button className="place-echo" data-echo={place.id} onClick={() => useEchoes.getState().open(place.id)}>
+      <button className="place-echo" data-echo={place.id} onClick={(event) => {
+        event.currentTarget.focus({ preventScroll: true })
+        useEchoes.getState().open(place.id)
+      }}>
         <span aria-hidden="true">{place.id === 'gate' ? '門' : place.id === 'archive' ? '書' : '水'}</span>
         <span><small>{solved.includes(place.id) ? 'Reler o eco recuperado' : 'Investigar o eco'}</small>{ECHOES[place.id].title}</span>
       </button>

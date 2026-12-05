@@ -1,12 +1,13 @@
-import { useEffect } from 'react'
+import { useEffect, type RefObject } from 'react'
 import { useThree } from '@react-three/fiber'
+import type { EffectComposer } from 'postprocessing'
 import { useScenery } from '../../store/useScenery'
 
 function fileName(title: string) {
   return 'retsu-' + title.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.png'
 }
 
-export function SceneryCapture() {
+export function SceneryCapture({ composer }: { composer: RefObject<EffectComposer | null> }) {
   const pending = useScenery((s) => s.active && s.capture === 'saving')
   const { gl, scene, camera, invalidate } = useThree()
 
@@ -20,7 +21,8 @@ export function SceneryCapture() {
         const previous = gl.getRenderTarget()
         gl.setRenderTarget(null)
         try {
-          gl.render(scene, camera)
+          if (composer.current) composer.current.render(0)
+          else gl.render(scene, camera)
           gl.domElement.toBlob((blob) => {
             if (cancelled) return
             if (!blob) { useScenery.getState().finish(false); return }
@@ -43,6 +45,6 @@ export function SceneryCapture() {
       }
     })
     return () => { cancelled = true; cancelAnimationFrame(frame) }
-  }, [pending, gl, scene, camera, invalidate])
+  }, [pending, gl, scene, camera, invalidate, composer])
   return null
 }

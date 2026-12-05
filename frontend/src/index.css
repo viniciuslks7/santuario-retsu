@@ -206,7 +206,7 @@ button:disabled { cursor: wait; opacity: .6; }
 @media (max-height: 650px) { .journal { height: calc(100dvh - 24px); } .journal-sidebar .clan-seal { display: none; } .journal-progress { margin-top: 5px; } .journal-tabs { margin: 20px 0; } }
 
 .lore-journal-link { margin-top: 20px; font-size: 10px; color: #d1ba94; padding-bottom: 5px; border-bottom: 1px solid #bba37a66; }
-.experience-shell[data-reduced=true] *, .experience-shell[data-reduced=true] *::before, .experience-shell[data-reduced=true] *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+.experience-shell[data-reduced=true] *, .experience-shell[data-reduced=true] *::before, .experience-shell[data-reduced=true] *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 
 .scene-viewport { overflow: hidden; }
 .scene-viewport canvas { width: 100% !important; height: 100% !important; }
