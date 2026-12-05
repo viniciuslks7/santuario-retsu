@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react'
+import { ENCOUNTERS } from '../../data/expedition'
 import { assetUrl } from '../../lib/assetUrl'
 import { observatoryUnlocked, useExpedition } from '../../store/useExpedition'
 import { useInvestigations } from '../../store/useInvestigations'
@@ -26,6 +27,12 @@ export function SceneLoading({ onJournal, onAtlas, progress }: ReadingActions & 
 export function SceneFallback({ onJournal, onAtlas }: ReadingActions) {
   const gamebook = useExpedition((s) => !s.free)
   const started = useExpedition((s) => s.started)
+  const region = useExpedition((s) => {
+    if (!s.started) return null
+    if (s.overlook) return 'observatory'
+    if (!s.active) return null
+    return s.active === 'chosen' && s.answers.chosen === 1 ? 'gate' : ENCOUNTERS[s.active].region
+  })
   const skyOpen = useExpedition((s) => observatoryUnlocked(s.answers))
   const active = useInvestigations((s) => s.active)
   const solved = useInvestigations((s) => active !== null && active !== 'chamber' && s.solved.includes(active))
@@ -37,8 +44,8 @@ export function SceneFallback({ onJournal, onAtlas }: ReadingActions) {
     const backdrop = lia && started ? 'stages/lia-' + lia + '.webp'
       : site === 'chamber' ? 'chamber' + (verdict ? '-' + verdict : assembled ? '-assembled' : '') + '.webp'
       : site ? 'stages/' + site + (solved ? '-solved' : '') + '.webp'
-      : 'sanctuary-fallback.webp'
-    return <div className="quest-scene-fallback" data-stage={Boolean(site || (lia && started))} aria-hidden="true" style={{
+      : region ? 'stages/region-' + region + '.webp' : 'sanctuary-fallback.webp'
+    return <div className="quest-scene-fallback" data-stage={Boolean(site || (lia && started))} data-region={region ?? undefined} aria-hidden="true" style={{
       backgroundImage: 'linear-gradient(#141c2025,#121b2070),url("' + assetUrl(backdrop) + '")',
     }} />
   }
