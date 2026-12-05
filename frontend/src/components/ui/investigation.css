@@ -83,7 +83,8 @@
 .field-chamber h2 { color: #2c524d; font: 600 clamp(1.3rem, 3vw, 1.95rem)/1.1 var(--font-display); margin-bottom: .5rem; }
 .field-chamber blockquote { padding-inline-start: .75rem; border-left: 2px solid #a78b63; font-family: var(--font-display); }
 .chamber-letter { display: grid; grid-template-columns: minmax(65px,.28fr) 1fr; align-items: start; gap: .75rem; margin: .35rem 0 .65rem; }
-.chamber-letter img { border: 1px solid #a78b63; aspect-ratio: 3/4; object-fit: cover; width: 100%; max-width: 148px; }
+.chamber-letter .animated-portrait { border: 1px solid #a78b63; aspect-ratio: 3/4; height: auto; max-width: 148px; overflow: hidden; }
+.chamber-letter .animated-portrait img { height: auto; }
 .chamber-assembly { margin: .65rem 0 .4rem; }
 .chamber-assembly button:disabled { cursor: default; background: #cbd1ad; opacity: 1; }
 .chamber-progress { color: #5b583d; font-size: .8rem; }

@@ -6,7 +6,7 @@ import { INVESTIGATION_IDS, INVESTIGATIONS, type ChapterSite } from '../../data/
 import { CONSTELLATION_ORDER } from '../../data/constellations'
 import type { TrailDestination } from '../../data/trails'
 import { siblings } from '../../data/catalog'
-import { portraitUrl } from '../../lib/assetUrl'
+import { AnimatedPortrait } from './AnimatedPortrait'
 import { isSoundEnabled, setSoundEnabled } from '../../lib/audioContext'
 import { setWindEnabled } from '../../lib/windAudio'
 import { playStarNote } from '../../lib/starNotes'
@@ -35,10 +35,10 @@ const LiaChapter = lazy(() => import('./LiaChapter').then((m) => ({ default: m.L
 
 const character = Object.fromEntries(siblings.map((sibling) => [sibling.id, sibling]))
 
-function Portrait({ id, studying }: { id: EncounterId; studying: boolean }) {
+function Portrait({ id, studying, animate }: { id: EncounterId; studying: boolean; animate: boolean }) {
   const info = character[id]
   return <figure className="quest-portrait" data-character={id} data-studying={studying}>
-    <img src={portraitUrl(id)} alt={'Retrato de ' + info.name} width="648" height="864" fetchPriority="high" />
+    <AnimatedPortrait id={id} alt={'Retrato de ' + info.name} active={animate && !studying} />
     <figcaption>{info.weapon.name}<span>{info.weapon.type}</span></figcaption>
   </figure>
 }
@@ -58,8 +58,9 @@ function WeaponStudy({ encounter }: { encounter: EncounterId }) {
   </section>
 }
 
-export function Gamebook({ skyDestination, onJournal, onReading }: {
+export function Gamebook({ skyDestination, obscured, onJournal, onReading }: {
   skyDestination?: ConstellationId
+  obscured: boolean
   onJournal: () => void
   onReading: (reading: boolean) => void
 }) {
@@ -100,6 +101,7 @@ export function Gamebook({ skyDestination, onJournal, onReading }: {
   const chamberOpen = !requirements.chosen && requirements.parts === 0 && stars === CONSTELLATION_ORDER.length
   const nextInvestigation = finale ? INVESTIGATION_IDS.find((id) => !solved.includes(id)) : undefined
   const talking = display !== null && conversation === display
+  const animatePortrait = visible && !reducedMotion && !obscured && !map && !notebook && !saves && !settings
   const sceneTitle = useRef<HTMLHeadingElement>(null)
   const settingsButton = useRef<HTMLButtonElement>(null)
   const platformTitle = useRef<HTMLHeadingElement>(null)
@@ -279,8 +281,8 @@ export function Gamebook({ skyDestination, onJournal, onReading }: {
       <button className="quest-text-action" onClick={(event) => openSaves(event.currentTarget)} aria-haspopup="dialog">Partidas salvas</button>
     </div>}
     <Suspense fallback={<p className="quest-loading-branch" role="status">Abrindo o encontro…</p>}>
-    {epilogue ? <LiaChapter verdict={epilogue} leave={() => useLiaEpilogue.getState().leave()} />
-      : field ? <InvestigationChapter key={field} site={field} onLeave={() => useInvestigations.getState().leave()} onEpilogue={beginEpilogue}
+    {epilogue ? <LiaChapter verdict={epilogue} animatePortrait={animatePortrait} leave={() => useLiaEpilogue.getState().leave()} />
+      : field ? <InvestigationChapter key={field} site={field} animatePortrait={animatePortrait} onLeave={() => useInvestigations.getState().leave()} onEpilogue={beginEpilogue}
         onOutside={() => { if (field !== 'chamber') travel(INVESTIGATIONS[field].witnesses[0]) }} />
       : overlook ? <section className="quest-opening quest-platform">
       <h1 ref={platformTitle} tabIndex={-1}>Observatório</h1>
@@ -302,7 +304,7 @@ export function Gamebook({ skyDestination, onJournal, onReading }: {
       {answers.chosen !== undefined && <button className="quest-text-action" onClick={enterFree}>Exploração livre</button>}
     </section> : <div className="quest-stage">
       <div className="quest-vista" key={display}>
-        <Portrait id={display} studying={studying} />
+        <Portrait id={display} studying={studying} animate={animatePortrait} />
         {skyOpen && !studying && <button className="quest-sky-entry" onClick={() => headToSky()}>✦ <span>Observatório</span></button>}
       </div>
       <section className="quest-scroll" aria-labelledby="quest-scene-title">

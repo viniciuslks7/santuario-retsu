@@ -142,7 +142,8 @@ function App() {
         useShrineStore.getState().clearSelection()
         useExpedition.getState().returnToStory()
       }}>Voltar à travessia</button>
-    </> : <Suspense fallback={null}><Gamebook onJournal={openJournal} onReading={setStoryReading} skyDestination={sharedSky} /></Suspense>}
+    </> : <Suspense fallback={null}><Gamebook onJournal={openJournal} onReading={setStoryReading} skyDestination={sharedSky}
+      obscured={atlasOpen || echoOpen || journalOpen || chartOpen || Boolean(viewing) || panorama || freeWalk} /></Suspense>}
     <Journal open={journalOpen} onClose={() => setJournalOpen(false)} />
     {atlasOpen && <Suspense fallback={null}><EchoAtlas onClose={() => setAtlasOpen(false)} /></Suspense>}
     <EchoJournal />

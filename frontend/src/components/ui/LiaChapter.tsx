@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { LIA_EPILOGUE_TITLE, LIA_SCENES, LIA_STAGES, liaLastLine, liaOpening, type LiaChoice } from '../../data/liaEpilogue'
 import { type Verdict } from '../../data/investigations'
-import { portraitUrl } from '../../lib/assetUrl'
+import { AnimatedPortrait } from './AnimatedPortrait'
 import { playExpeditionCue } from '../../lib/expeditionAudio'
 import { liaStage, useLiaEpilogue } from '../../store/useLiaEpilogue'
 import { NarrationButton } from './NarrationButton'
@@ -9,7 +9,7 @@ import './lia-chapter.css'
 
 const CHOICES: readonly LiaChoice[] = [0, 1]
 
-export function LiaChapter({ verdict, leave }: { verdict: Verdict; leave: () => void }) {
+export function LiaChapter({ verdict, animatePortrait, leave }: { verdict: Verdict; animatePortrait: boolean; leave: () => void }) {
   const stageIndex = useLiaEpilogue((state) => state.stageIndex)
   const choices = useLiaEpilogue((state) => state.choices)
   const finished = useLiaEpilogue((state) => state.finished)
@@ -38,7 +38,7 @@ export function LiaChapter({ verdict, leave }: { verdict: Verdict; leave: () => 
     </header>
     <div className="lia-vista">
       <figure className="lia-portrait">
-        <img src={portraitUrl('lia')} alt="Lia sorri e ergue uma caneca de latão, com o mapa dobrado junto ao peito" width="648" height="864" />
+        <AnimatedPortrait id="lia" active={animatePortrait} alt="Lia sorri e ergue uma caneca de latão, com o mapa dobrado junto ao peito" />
         <figcaption>Lia</figcaption>
       </figure>
     </div>

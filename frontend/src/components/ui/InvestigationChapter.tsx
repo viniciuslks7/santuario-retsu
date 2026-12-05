@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { CHAMBER_INTRO, CHAMBER_LETTER, CHAMBER_TITLE, CHAMBER_VERDICTS, endingMemory } from '../../data/cartographer'
 import { CONTROL_INDICES, INVESTIGATION_IDS, INVESTIGATIONS, type ChapterSite, type InvestigationId } from '../../data/investigations'
 import { playExpeditionCue } from '../../lib/expeditionAudio'
-import { portraitUrl } from '../../lib/assetUrl'
+import { AnimatedPortrait } from './AnimatedPortrait'
 import { useInvestigations } from '../../store/useInvestigations'
 import { useExpedition } from '../../store/useExpedition'
 import { useObservatory } from '../../store/useObservatory'
@@ -81,7 +81,7 @@ function TrialChapter({ id, onLeave, onOutside }: { id: InvestigationId; onLeave
   </section>
 }
 
-function ChamberChapter({ onLeave, onEpilogue }: { onLeave: () => void; onEpilogue: () => void }) {
+function ChamberChapter({ animatePortrait, onLeave, onEpilogue }: { animatePortrait: boolean; onLeave: () => void; onEpilogue: () => void }) {
   const verdict = useInvestigations((s) => s.verdict)
   const assembly = useInvestigations((s) => s.assembly)
   const mapReady = assembly.length === INVESTIGATION_IDS.length
@@ -125,7 +125,7 @@ function ChamberChapter({ onLeave, onEpilogue }: { onLeave: () => void; onEpilog
         <p>{CHAMBER_INTRO}</p>
         <details><summary>Ler o bilhete de Lyana</summary>
           <div className="chamber-letter">
-            <img src={portraitUrl('lyana')} alt="Lyana diante da bancada da cartógrafa" width="648" height="864" loading="lazy" />
+            <AnimatedPortrait id="lyana" active={animatePortrait} alt="Lyana diante da bancada da cartógrafa" lazy />
             <blockquote>{CHAMBER_LETTER.map((line) => <p key={line}>{line}</p>)}</blockquote>
           </div>
         </details>
@@ -141,11 +141,12 @@ function ChamberChapter({ onLeave, onEpilogue }: { onLeave: () => void; onEpilog
   </section>
 }
 
-export function InvestigationChapter({ site, onLeave, onEpilogue, onOutside }: {
+export function InvestigationChapter({ site, animatePortrait, onLeave, onEpilogue, onOutside }: {
   site: ChapterSite
+  animatePortrait: boolean
   onLeave: () => void
   onEpilogue: () => void
   onOutside: () => void
 }) {
-  return site === 'chamber' ? <ChamberChapter onLeave={onLeave} onEpilogue={onEpilogue} /> : <TrialChapter key={site} id={site} onLeave={onLeave} onOutside={onOutside} />
+  return site === 'chamber' ? <ChamberChapter animatePortrait={animatePortrait} onLeave={onLeave} onEpilogue={onEpilogue} /> : <TrialChapter key={site} id={site} onLeave={onLeave} onOutside={onOutside} />
 }

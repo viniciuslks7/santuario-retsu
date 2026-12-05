@@ -110,15 +110,16 @@
 .quest-portrait[data-studying=true] { visibility: hidden; }
 .quest-portrait[data-character="haruki"] { --portrait-origin: 44%; }
 .quest-portrait[data-character="iwao"], .quest-portrait[data-character="raizo"] { --portrait-origin: 25%; }
-.quest-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% var(--portrait-origin); transform-origin: 50% var(--portrait-origin); }
+.animated-portrait { position: relative; display: block; width: 100%; height: 100%; }
+.animated-portrait :is(img, video) { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% var(--portrait-origin, 50%); }
+.animated-portrait video { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+.animated-portrait video[data-playing="true"] { opacity: 1; }
 .quest-portrait::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 4px #271f1666, inset 0 0 1.7rem #14171439; pointer-events: none; }
 .quest-portrait figcaption { position: absolute; inset: auto 0 0; z-index: 1; padding: 1.5rem .9rem .65rem; background: linear-gradient(transparent,#11191af5); color: #f5dfb3; font: 1rem var(--font-display); text-shadow: 0 1px 6px #040706; }
 .quest-portrait figcaption span { display: block; font: .7rem/1.35 Arial,sans-serif; color: #e1d8c6; }
 @keyframes quest-arrive { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes quest-portrait-drift { from { transform: scale(1); } to { transform: scale(1.023) translate3d(-.3%,-.18%,0); } }
 @media (prefers-reduced-motion: no-preference) {
-  [data-reduced="false"] .quest-portrait { animation: quest-arrive .55s ease-out both; }
-  [data-reduced="false"] :is(.quest-portrait,.lia-portrait) img { animation: quest-portrait-drift 13s ease-in-out infinite alternate; }
+  [data-reduced="false"] :is(.quest-portrait, .lia-portrait) { animation: quest-arrive .55s ease-out both; }
 }
 .quest-sky-entry { position: absolute; bottom: 12px; left: 0; }
 .quest-sky-entry { padding-inline: .85rem; background: #15262ae8; color: #eed7ad; border: 1px solid var(--quest-border); }
