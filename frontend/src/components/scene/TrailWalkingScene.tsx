@@ -1,3 +1,4 @@
+import { useWaypoint } from '../../store/useWaypoint'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { CatmullRomCurve3, InstancedMesh, MathUtils, Object3D, Vector3 } from 'three'
@@ -115,6 +116,11 @@ export function TrailWalkingScene({ leg }: { leg: TrailLeg }) {
       aim.lerp(arrival, motion.focus)
     }
     camera.lookAt(aim)
+    const waypoint = useWaypoint.getState()
+    if (waypoint.site === leg.to) {
+      const bearing = Math.atan2(tangent.x, -tangent.z) - Math.atan2(view.x, -view.z)
+      waypoint.report(length - motion.distance, bearing, progress >= .92)
+    }
     useTrail.getState().report(Math.floor(progress * 100))
   })
 

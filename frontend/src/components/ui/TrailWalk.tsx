@@ -1,3 +1,5 @@
+import { WaypointGuide } from './WaypointGuide'
+import { useWaypoint } from '../../store/useWaypoint'
 import { useEffect, useRef } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { ENCOUNTERS } from '../../data/expedition'
@@ -9,6 +11,7 @@ import './trail-walk.css'
 const movements = new Set(['w', 's', 'a', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'])
 
 export function TrailWalk({ leg, arrive, cancel }: { leg: TrailLeg; arrive: () => void; cancel: () => void }) {
+  const pinned = useWaypoint((s) => s.site === leg.to)
   const progress = useTrail((s) => s.progress)
   const savedMark = useTrail((s) => s.marks.includes(leg.to))
   const reading = useTrail((s) => s.inspecting)
@@ -88,6 +91,7 @@ export function TrailWalk({ leg, arrive, cancel }: { leg: TrailLeg; arrive: () =
   return <section className="trail-stage" aria-labelledby="trail-title">
     <div className="trail-banner">
       <div><p>Caminho pelo deserto</p><h1 id="trail-title" ref={title} tabIndex={-1}>{goal}</h1></div>
+      {pinned && !reading && <WaypointGuide />}
       <button onClick={cancel}>Voltar</button>
     </div>
     <div className="trail-dock" data-inspecting={reading}>

@@ -19,6 +19,9 @@ interface FreeWalkState {
   visit: RoamSite | null
   target: RoamSite | null
   compass: Compass
+  cruising: boolean
+  blocked: boolean
+  setCruising: (enabled: boolean, blocked?: boolean) => void
   forward: Axis
   side: Axis
   turn: Axis
@@ -32,7 +35,8 @@ interface FreeWalkState {
 }
 
 export const useFreeWalk = create<FreeWalkState>((set, get) => ({
-  active: false, visit: null, target: null, compass: 'N', forward: 0, side: 0, turn: 0,
+  active: false, visit: null, target: null, compass: 'N', cruising: false, blocked: false, forward: 0, side: 0, turn: 0,
+  setCruising: (cruising, blocked = false) => set({ cruising, blocked }),
   start: (from) => {
     if (!useObservatory.getState().sceneReady) return
     const story = useExpedition.getState()
@@ -44,12 +48,12 @@ export const useFreeWalk = create<FreeWalkState>((set, get) => ({
     }
     useShrineStore.getState().clearSelection()
     story.enterFree()
-    set({ active: true, visit: null, forward: 0, side: 0, turn: 0 })
+    set({ active: true, visit: null, cruising: false, blocked: false, forward: 0, side: 0, turn: 0 })
   },
-  close: () => set({ active: false, visit: null, target: null, forward: 0, side: 0, turn: 0 }),
+  close: () => set({ active: false, visit: null, target: null, cruising: false, blocked: false, forward: 0, side: 0, turn: 0 }),
   resume: () => {
     if (!get().visit) return
-    set({ active: useObservatory.getState().sceneReady, visit: null, target: null, forward: 0, side: 0, turn: 0 })
+    set({ active: useObservatory.getState().sceneReady, visit: null, target: null, cruising: false, blocked: false, forward: 0, side: 0, turn: 0 })
     useObservatory.getState().close()
     useShrineStore.getState().clearSelection()
   },
@@ -58,8 +62,12 @@ export const useFreeWalk = create<FreeWalkState>((set, get) => ({
     freeWalkPose.yaw += Math.max(-.3, Math.min(.3, dx))
     freeWalkPose.pitch = Math.max(-.68, Math.min(.55, freeWalkPose.pitch + dy))
   },
-  input: (forward, side, turn) => set((state) => state.forward === forward && state.side === side && state.turn === turn
-    ? state : { forward, side, turn }),
+  input: (forward, side, turn) => set((state) => {
+    const cruising = state.cruising && !forward && !side
+    const blocked = state.blocked && !forward && !side && !turn
+    if (forward === state.forward && side === state.side && turn === state.turn && cruising === state.cruising && blocked === state.blocked) return state
+    return { forward, side, turn, cruising, blocked }
+  }),
   report: (target, yaw) => {
     const compass = cardinals[(Math.round(yaw / (Math.PI / 4)) % 8 + 8) % 8]
     set((state) => state.target === target && state.compass === compass ? state : { target, compass })
@@ -68,7 +76,7 @@ export const useFreeWalk = create<FreeWalkState>((set, get) => ({
     const { target, active } = get()
     if (!active || !target) return
     if (target.kind === 'observatory' && !observatoryUnlocked(useExpedition.getState().answers)) return
-    set({ active: false, visit: target, target: null, forward: 0, side: 0, turn: 0 })
+    set({ active: false, visit: target, target: null, cruising: false, blocked: false, forward: 0, side: 0, turn: 0 })
     const shrine = useShrineStore.getState()
     switch (target.kind) {
       case 'artifact': shrine.select(target.id); break

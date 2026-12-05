@@ -1,3 +1,5 @@
+import { useWaypoint } from '../../store/useWaypoint'
+import { MAP_POSITIONS } from '../../lib/mapPosition'
 import { useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { MathUtils, Vector3 } from 'three'
@@ -41,6 +43,7 @@ export function FreeWalkScene() {
   const gaze = useMemo(() => new Vector3(), [])
   const distance = useRef({ total: 0, sinceStep: 0, foot: 1 as 1 | -1 })
   const ready = useRef(false)
+  const blockedTime = useRef(0)
 
   useFrame((_, elapsed) => {
     const keys = useFreeWalk.getState()
@@ -50,9 +53,10 @@ export function FreeWalkScene() {
     pose.yaw += keys.turn * 1.45 * delta
     const forwardX = Math.sin(pose.yaw)
     const forwardZ = -Math.cos(pose.yaw)
-    const stride = WALK_SPEED * delta / Math.max(1, Math.hypot(keys.forward, keys.side))
-    const dx = (forwardX * keys.forward - forwardZ * keys.side) * stride
-    const dz = (forwardZ * keys.forward + forwardX * keys.side) * stride
+    const forward = keys.cruising ? 1 : keys.forward
+    const stride = WALK_SPEED * delta / Math.max(1, Math.hypot(forward, keys.side))
+    const dx = (forwardX * forward - forwardZ * keys.side) * stride
+    const dz = (forwardZ * forward + forwardX * keys.side) * stride
     const [x, z] = walkOnSand(pose.x, pose.z, dx, dz)
     const step = Math.hypot(x - pose.x, z - pose.z)
     pose.x = x
@@ -71,7 +75,18 @@ export function FreeWalkScene() {
     ready.current = true
     gaze.set(x + forwardX * 10, y + Math.tan(pose.pitch) * 10, z + forwardZ * 10)
     camera.lookAt(gaze)
-    keys.report(reachableSite(x, z, forwardX, forwardZ), pose.yaw)
+    const nearby = reachableSite(x, z, forwardX, forwardZ)
+    keys.report(nearby, pose.yaw)
+    const waypoint = useWaypoint.getState()
+    let arrived = false
+    if (waypoint.site) {
+      const [gx, gz] = MAP_POSITIONS[waypoint.site]
+      const bearing = Math.atan2(gx - x, z - gz) - pose.yaw
+      arrived = nearby?.id === (waypoint.site === 'dune' ? 'chosen' : waypoint.site)
+      waypoint.report(Math.hypot(gx - x, gz - z), bearing, arrived)
+    }
+    blockedTime.current = keys.cruising && step < stride * .1 ? blockedTime.current + delta : 0
+    if (keys.cruising && (arrived || blockedTime.current > .4)) keys.setCruising(false, !arrived)
   })
 
   return target ? <group position={[target.x, duneSurfaceHeight(target.x, target.z, segments) + .12, target.z]}>

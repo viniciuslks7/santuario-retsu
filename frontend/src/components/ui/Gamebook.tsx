@@ -152,9 +152,9 @@ export function Gamebook({ skyDestination, obscured, onJournal, onReading }: {
     }
   }, [field, display, sound, visible, chartsOpen, leg, epilogue])
 
+  const trailOrigin = overlook ? 'observatory' : field && field !== 'chamber' ? INVESTIGATIONS[field].region : setting
   function beginWalk(destination: TrailDestination) {
-    const origin = overlook ? 'observatory' : field && field !== 'chamber' ? INVESTIGATIONS[field].region : setting
-    if (!sceneReady || !origin || !useTrail.getState().begin(origin, destination)) return false
+    if (!sceneReady || !trailOrigin || !useTrail.getState().begin(trailOrigin, destination)) return false
     setMap(false)
     setNotebook(false)
     setConversation(null)
@@ -427,7 +427,7 @@ export function Gamebook({ skyDestination, obscured, onJournal, onReading }: {
     </div>}
     </Suspense>
     <Suspense fallback={<p className="quest-loading-branch" role="status">Abrindo a página…</p>}>
-      {map && <ExpeditionMap initialRegion={field && field !== 'chamber' ? INVESTIGATIONS[field].region : setting || 'gate'}
+      {map && <ExpeditionMap origin={trailOrigin || 'gate'} initialRegion={field && field !== 'chamber' ? INVESTIGATIONS[field].region : setting || 'gate'}
         currentEncounter={field || overlook || epilogue ? null : display}
         location={epilogue ? LIA_EPILOGUE_TITLE : field === 'chamber' ? CHAMBER_TITLE : field ? INVESTIGATIONS[field].title : overlook ? 'Observatório' : region?.name}
         story={storyStep} onStory={followStory} onEcho={(id) => {

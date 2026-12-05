@@ -210,10 +210,11 @@ function labelTexture(site: AtlasSiteId, state: SiteStatus) {
   return texture
 }
 
-function Miniature({ site, main, optional, state, selected, showLabel, onPick, largeText }: {
+function Miniature({ site, main, optional, pinned, state, selected, showLabel, onPick, largeText }: {
   site: AtlasSiteId
   main: boolean
   optional: boolean
+  pinned: boolean
   state: SiteStatus
   selected: boolean
   showLabel: boolean
@@ -259,9 +260,9 @@ function Miniature({ site, main, optional, state, selected, showLabel, onPick, l
       <meshStandardMaterial vertexColors color={stoneTint} roughness={.79} metalness={.17} />
     </mesh>
     <mesh position={[0, 4.4, 0]} visible={false}><boxGeometry args={[hitWidth, 10.5, hitWidth]} /></mesh>
-    {(main || optional) && <Html center portal={portal} position={[0, 1.1, 0]} zIndexRange={[6, 2]}>
+    {(main || optional || pinned) && <Html center portal={portal} position={[0, 1.1, 0]} zIndexRange={[6, 2]}>
       <button type="button" className="relief-mark" data-site={site} aria-label={SITE_LABELS[site]}
-        aria-description={[main && 'Próximo objetivo', optional && 'Descoberta opcional'].filter(Boolean).join('. ')}
+        aria-description={[pinned && 'Seu destino', main && 'Próximo objetivo', optional && 'Descoberta opcional'].filter(Boolean).join('. ')}
         onPointerDown={(event) => {
           press.current = event.isPrimary && event.button === 0
             ? { id: event.pointerId, x: event.clientX, y: event.clientY, dragged: false, touch: event.pointerType === 'touch' }
@@ -283,7 +284,7 @@ function Miniature({ site, main, optional, state, selected, showLabel, onPick, l
           press.current = null
           if (!event.detail || (start && !start.touch && !start.dragged && Math.hypot(event.clientX - start.x, event.clientY - start.y) < 5)) onPick(site)
         }}>
-        <AtlasMarks main={main} optional={optional} />
+        <AtlasMarks main={main} optional={optional} pinned={pinned} />
       </button>
     </Html>}
     {(showLabel || hovered) && <sprite position={[0, 9.4 + 4.8 * labelScale, 0]} scale={[119 * labelScale, 26 * labelScale, 1]} renderOrder={12}>
@@ -302,7 +303,7 @@ export function AtlasMiniatures({ guidance, selected, locked, completed, onPick,
   showFortress: boolean
 }) {
   const sites = showFortress ? [...ATLAS_SITE_IDS, 'fortress' as const] : ATLAS_SITE_IDS
-  return <>{sites.map((site) => <Miniature key={site} site={site} main={site === guidance.objective} optional={guidance.optional.includes(site)}
+  return <>{sites.map((site) => <Miniature key={site} site={site} main={site === guidance.objective} optional={guidance.optional.includes(site)} pinned={site === guidance.waypoint}
     showLabel={site === (guidance.objective ?? selected)} selected={selected === site} largeText={largeText}
     state={locked.includes(site) ? 'locked' : completed.includes(site) ? 'completed' : 'ready'} onPick={onPick} />)}</>
 }

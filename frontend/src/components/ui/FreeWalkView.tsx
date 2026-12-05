@@ -1,5 +1,8 @@
-import { useCallback, useEffect, useRef } from 'react'
-import type { MouseEvent as MouseInput, PointerEvent as PointerInput } from 'react'
+import { useWaypoint } from '../../store/useWaypoint'
+import { WalkChart } from './WalkChart'
+import { WaypointGuide } from './WaypointGuide'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { ComponentProps, MouseEvent as MouseInput, PointerEvent as PointerInput } from 'react'
 import { useFreeWalk } from '../../store/useFreeWalk'
 import './free-walk.css'
 
@@ -22,7 +25,28 @@ function turnByPixels(dx: number, dy: number) {
   useFreeWalk.getState().face(dx * .0049, -dy * .0035)
 }
 
+// A quick tap after dragging the camera may end without a synthesized click.
+function WalkAction({ activate, ...props }: Omit<ComponentProps<'button'>, 'onClick'> & { activate: () => void }) {
+  const touch = useRef<{ identifier: number; clientX: number; clientY: number } | null>(null)
+  return <button type="button" {...props} onClick={activate}
+    onTouchStart={(event) => { touch.current = event.touches.length === 1 ? event.touches[0] : null }}
+    onTouchCancel={() => { touch.current = null }}
+    onTouchEnd={(event) => {
+      // Consume the tap before switching views, so its click cannot hit the next screen.
+      event.preventDefault()
+      const start = touch.current
+      touch.current = null
+      const end = event.changedTouches[0]
+      if (start && start.identifier === end.identifier && Math.hypot(end.clientX - start.clientX, end.clientY - start.clientY) < 8) activate()
+    }} />
+}
+
 export function FreeWalkView() {
+  const [mapOpen, setMapOpen] = useState(false)
+  const mapButton = useRef<HTMLButtonElement>(null)
+  const cruising = useFreeWalk((s) => s.cruising)
+  const pinned = useWaypoint((s) => s.site)
+  const blocked = useFreeWalk((s) => s.blocked)
   const site = useFreeWalk((s) => s.target)
   const compass = useFreeWalk((s) => s.compass)
   const exitButton = useRef<HTMLButtonElement>(null)
@@ -46,10 +70,17 @@ export function FreeWalkView() {
   }, [])
 
   useEffect(() => {
-    exitButton.current?.focus({ preventScroll: true })
+    if (mapOpen) return
+    if (document.activeElement !== mapButton.current) exitButton.current?.focus({ preventScroll: true })
     const down = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey) return
       const key = event.key.toLowerCase()
+      if (key === 'm' && !event.repeat) {
+        event.preventDefault()
+        mapButton.current?.focus({ preventScroll: true })
+        setMapOpen(true)
+        return
+      }
       if (key === 'f' || key === 'e') {
         event.preventDefault()
         if (!event.repeat) useFreeWalk.getState().interact()
@@ -63,6 +94,7 @@ export function FreeWalkView() {
       if (keys.current.delete(event.key.toLowerCase())) sync()
     }
     const release = () => {
+      useFreeWalk.getState().setCruising(false)
       keys.current.clear()
       hands.current.clear()
       for (const timeout of keyboardPulses.current.values()) clearTimeout(timeout)
@@ -103,7 +135,7 @@ export function FreeWalkView() {
       document.removeEventListener('mousemove', lockedLook)
       if (surface && document.pointerLockElement === surface) document.exitPointerLock()
     }
-  }, [sync])
+  }, [mapOpen, sync])
 
   function hold(event: PointerInput<HTMLButtonElement>, direction: Move) {
     event.preventDefault()
@@ -160,24 +192,29 @@ export function FreeWalkView() {
     onMouseMove={mouseLook} onMouseLeave={() => { mouse.current = null }} onPointerMove={touchLook}
     onLostPointerCapture={(event) => { if (cameraDrag.current?.pointer === event.pointerId) cameraDrag.current = null }} />
     <header className="free-walk-heading">
-      <button ref={exitButton} onClick={() => useFreeWalk.getState().close()}>Voltar à vista geral</button>
+      <WalkAction ref={exitButton} activate={() => useFreeWalk.getState().close()}>Voltar à vista geral</WalkAction>
+      <WalkAction ref={mapButton} aria-keyshortcuts="M" aria-haspopup="dialog" activate={() => setMapOpen(true)}>Mapa</WalkAction>
       <output aria-label="Direção" className="free-walk-compass">{compass}</output>
     </header>
+    {mapOpen && <WalkChart showPosition onClose={() => setMapOpen(false)} onPick={() => setMapOpen(false)} />}
+    <div className="free-guide-position"><WaypointGuide /></div>
     <div className="free-walk-marker" aria-hidden="true">◇</div>
     <div className="free-walk-dock">
-      <div className="free-walk-target">
-        <p role="status">{site?.name ?? 'Aproxime-se de um lugar ou de uma lâmina.'}</p>
-        {site && <button aria-label="Interagir" aria-keyshortcuts="F" onClick={() => useFreeWalk.getState().interact()}>
+      {(site || blocked || !pinned) && <div className="free-walk-target">
+        <p role="status">{blocked && 'Contorne o obstáculo. '}{site?.name ?? (!blocked && 'Aproxime-se de um lugar ou de uma lâmina.')}</p>
+        {site && <WalkAction aria-label="Interagir" aria-keyshortcuts="F" activate={() => useFreeWalk.getState().interact()}>
           Interagir <kbd>F</kbd>
-        </button>}
-      </div>
+        </WalkAction>}
+      </div>}
       <div className="free-walk-pad" role="group" aria-label="Mover no santuário">
+        <WalkAction className="walk-cruise" aria-pressed={cruising} aria-label="Passo contínuo"
+          activate={() => useFreeWalk.getState().setCruising(!cruising)}>{cruising ? 'Parar' : 'Passo contínuo'}</WalkAction>
         {pad.map(({ direction, label, symbol }) => <button key={direction} data-move={direction}
           aria-label={label} onPointerDown={(event) => hold(event, direction)} onPointerUp={release}
           onPointerCancel={release} onLostPointerCapture={release}
           onClick={(event) => { if (event.detail === 0) step(direction) }}>{symbol}</button>)}
       </div>
-      <p className="free-walk-help">WASD para andar. Mova o mouse ou use ←/→ para olhar. F para interagir. Clique no cenário para girar sem limite. Esc para sair.</p>
+      <p className="free-walk-help">WASD para andar. Mova o mouse ou use ←/→ para olhar. F para interagir. M abre o mapa. Clique no cenário para girar sem limite. Esc para sair.</p>
       <p className="free-walk-touch-help">Segure uma seta para andar. Arraste o cenário para olhar.</p>
     </div>
   </section>

@@ -5,14 +5,7 @@ import { MAP_POSITIONS } from '../../../lib/mapPosition'
 export type AtlasSiteId = keyof typeof MAP_POSITIONS
 export const ATLAS_SITE_IDS: readonly AtlasSiteId[] = ['gate', 'archive', 'observatory', 'dune', 'oasis']
 
-export const SITE_LABELS: Record<AtlasSiteId, string> = {
-  gate: 'Portões',
-  archive: 'Arquivo',
-  observatory: 'Observatório',
-  dune: 'Duna',
-  oasis: 'Jardins',
-  fortress: 'Biblioteca do Fim',
-}
+export { SITE_LABELS } from '../../../lib/mapPosition'
 
 const SCALE_Y = 1.62
 const LEVEL_Y = 5.45
