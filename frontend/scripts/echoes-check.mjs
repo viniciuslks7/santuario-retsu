@@ -78,9 +78,21 @@ try {
   console.log('OK · viagem pelo mapa e retorno do foco ao acionador do enigma.')
   // The gate shot centers the arch. Its suspended bell hangs just above center.
   const canvas = await page.$('canvas')
-  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  // The place panel can accept keyboard input before the canvas shrinks beside it.
+  // Measure the bell only after both the layout and the renderer use the new frame.
+  await page.waitForFunction(() => {
+    const el = document.querySelector('main[data-inspecting=true] .scene-viewport canvas')
+    const panel = document.querySelector('.location-panel[aria-hidden=false]')
+    if (!el || !panel) return false
+    const rect = el.getBoundingClientRect()
+    return rect.height > 0 && rect.right <= panel.getBoundingClientRect().left + 1 &&
+      Math.abs(el.width / el.height - rect.width / rect.height) < .005
+  })
   const box = await canvas.boundingBox()
-  await page.mouse.click(box.x + box.width * .5, box.y + box.height * .44)
+  const bell = { x: box.x + box.width * .5, y: box.y + box.height * .44 }
+  await page.mouse.move(bell.x, bell.y)
+  await page.waitForSelector('::-p-text(Ouvir o sino do portão)', { visible: true })
+  await page.mouse.click(bell.x, bell.y)
   await page.waitForSelector(`${dialog}[data-place="gate"]`, { visible: true })
 
   const wrong = await page.waitForSelector(answers)
