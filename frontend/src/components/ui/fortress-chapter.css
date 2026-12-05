@@ -130,7 +130,7 @@
   scrollbar-color: #926f41 transparent;
 }
 .fortress-copy blockquote {
-  margin: .55rem .1rem .05rem;
+  margin: .05rem .1rem;
   padding-left: .65rem;
   border-left: 2px solid #a47532;
   font-family: var(--font-display, Georgia, serif);
@@ -177,6 +177,7 @@
   .fortress-heading { inset-inline-end: .7rem; }
   .fortress-notes { inset-inline-start: auto; max-width: min(22rem, 45vw); }
   .fortress-copy { max-height: 37dvh; }
+  .fortress-chapter[data-room="heart"][data-activated="true"] .fortress-copy { max-height: 51dvh; }
 }
 
 .fortress-scene-fallback {

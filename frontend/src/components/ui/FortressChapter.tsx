@@ -76,12 +76,11 @@ export function FortressChapter({ room }: { room: FortressRoom }) {
           disabled={position > opened} onClick={() => go(id)}>{FORTRESS_STORY[id].title}</button>)}
       </nav>
       <div className="fortress-copy" aria-live="polite" tabIndex={finished ? 0 : undefined}>
-        <p>{copy}</p>
-        {finished && <blockquote>
+        {finished ? <blockquote>
           <strong>{SOLEIRA_LETTER.title}</strong>
           <p>{SOLEIRA_LETTER.quote}</p>
           <cite>– {SOLEIRA_LETTER.signature}</cite>
-        </blockquote>}
+        </blockquote> : <p>{copy}</p>}
       </div>
       <div className="fortress-actions">
         <NarrationButton key={copy} text={finished ? copy + ' ' + SOLEIRA_LETTER.quote : copy} pace={.88} />

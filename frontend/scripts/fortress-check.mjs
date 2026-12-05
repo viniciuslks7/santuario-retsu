@@ -31,10 +31,11 @@ async function prepare(page, mobile) {
   page.on('response', (response) => {
     if (response.status() >= 400 && new URL(response.url()).origin === site.origin) errors.add(response.status() + ' ' + response.url())
   })
-  await page.evaluateOnNewDocument(() => {
+  await page.evaluateOnNewDocument((useLargeText) => {
     const answers = { iwao: 0, setsuna: 0, lara: 0, tsumugi: 0, raizo: 0, kyoya: 0, mizuki: 0, haruki: 0, ranmaru: 0, chosen: 1 }
     localStorage.setItem('retsu-gamebook-v1', JSON.stringify({ active: 'chosen', answers }))
     localStorage.setItem('retsu-quality-v1', 'balanced')
+    if (useLargeText) localStorage.setItem('retsu-text-v1', 'large')
 
     // Read the view matrix the renderer uses. Movement and
     // interaction are delivered as browser input against the production page.
@@ -61,7 +62,7 @@ async function prepare(page, mobile) {
       }
       return update.call(this, location, transpose, values, ...rest)
     }
-  })
+  }, mobile)
   await page.goto(site.href, { waitUntil: 'domcontentloaded' })
   await page.waitForSelector(canvas, { visible: true })
   await page.waitForFunction(() => !document.querySelector('.scene-loading') && window.retsuFortressView.pose)
@@ -178,6 +179,8 @@ try {
         if (room !== 'heart') await press(page, '.fortress-action', mobile)
       }
       assert.match(await page.$eval(panel, (element) => element.textContent), /Carta da Soleira.*Lyana/)
+      assert.ok(await page.$eval('.fortress-copy', (copy) => copy.scrollHeight <= copy.clientHeight + 1),
+        'A carta ficou abaixo da dobra mesmo com o texto maior.')
       await press(page, '.fortress-action', mobile)
       await locate(page)
       for (const [index, axis] of (await pose(page)).entries()) {
