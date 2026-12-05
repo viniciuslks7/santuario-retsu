@@ -38,7 +38,7 @@ export function LiaChapter({ verdict, leave }: { verdict: Verdict; leave: () => 
     </header>
     <div className="lia-vista">
       <figure className="lia-portrait">
-        <img src={portraitUrl('lia')} alt="Lia segura uma caneca e o mapa dobrado à beira da estrada" width="648" height="864" />
+        <img src={portraitUrl('lia')} alt="Lia sorri e ergue uma caneca de latão, com o mapa dobrado junto ao peito" width="648" height="864" />
         <figcaption>Lia</figcaption>
       </figure>
     </div>

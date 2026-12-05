@@ -4,5 +4,5 @@ export function assetUrl(path: string): string {
 }
 
 export function portraitUrl(id: string): string {
-  return assetUrl('portraits/' + id + '.webp?v=2')
+  return assetUrl(`portraits/${id}.webp?v=manga-1`)
 }
