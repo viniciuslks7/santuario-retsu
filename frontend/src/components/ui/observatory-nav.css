@@ -14,7 +14,8 @@
 .sky-legend { position: absolute; bottom: max(20px,env(safe-area-inset-bottom)); width: 100%; text-align: center; color: #f2e1c0; }
 .sky-legend p { font-size: .8rem; color: #cdc7b6; }
 .sky-legend h2 { font: clamp(1.6rem,4vw,2.7rem)/1.2 var(--font-display); margin: 6px 0; }
-.sky-legend nav { display: flex; justify-content: center; gap: 6px; margin-top: 10px; }
+.sky-legend nav { display: flex; width: max-content; max-width: 100%; gap: 6px; padding: 3px 10px; margin: 7px auto 0; overflow-x: auto; pointer-events: auto; scrollbar-width: thin; scrollbar-color: #a08b68 #162433; }
+.sky-legend nav button { flex: none; white-space: nowrap; }
 .sky-legend [aria-pressed=true] { background: #ccb68d; color: #1f2e32; }
 .sky-stars { display: flex; justify-content: center; align-items: center; gap: .5rem; }
 .sky-stars button { width: 44px; border: 0; background: transparent; padding: 0; font: 1.8rem/1 var(--font-display); }
@@ -28,5 +29,5 @@
 @media(max-height:500px) and (max-width:1000px) {
   .sky-launch { right: max(14px,env(safe-area-inset-right)); bottom: 118px; }
   .sky-legend { bottom: 6px; } .sky-legend h2 { font-size: 1.25rem; } .sky-legend > p { display:none; }
-  .sky-legend nav { position: absolute; right: 1rem; bottom: 0; flex-direction: column; } .sky-legend nav button { min-height: 36px; padding-block: 4px; }
+  .sky-legend nav button { min-height: 36px; padding-block: 4px; }
 }

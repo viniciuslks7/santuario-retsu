@@ -1,32 +1,50 @@
 import { useMemo } from 'react'
 import { CONSTELLATIONS, CONSTELLATION_ORDER } from '../../data/constellations'
+import { INSCRIPTION_DUST, INSCRIPTION_HEIGHT, INSCRIPTION_WIDTH, LYANA_FRAGMENTS } from '../../data/lyana'
 
 const escapeXml = (value: string) => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 
 function makePlate() {
   const panels = CONSTELLATION_ORDER.map((id, index) => {
-    const { stars, color, name, source } = CONSTELLATIONS[id]
-    const points = stars.map(({ x, y }) => [x * 2.8 + 24, y * 2.38 + 30])
+    const { stars, color, name } = CONSTELLATIONS[id]
+    const points = stars.map(({ x, y }) => [x * 1.95 + 32, y * 1.66 + 7])
     const dots = points.map(([x, y]) =>
-      `<circle cx="${x}" cy="${y}" r="7" fill="${color}" opacity=".18"/><circle cx="${x}" cy="${y}" r="2.8" fill="#fff6db"/>`,
+      `<circle cx="${x}" cy="${y}" r="5" fill="${color}" opacity=".18"/><circle cx="${x}" cy="${y}" r="2" fill="#fff6db"/>`,
     ).join('')
-    return `<g transform="translate(${60 + index * 365} 215)">
-      <circle cx="160" cy="145" r="143" fill="none" stroke="#627880"/>
-      <circle cx="160" cy="145" r="139" fill="none" stroke="#53656a" stroke-dasharray="1 7"/>
-      <path d="M17 145H303 M160 2V288" fill="none" stroke="#394b50" stroke-dasharray="3 6"/>
-      <polyline points="${points.map((p) => p.join(',')).join(' ')}" fill="none" stroke="${color}" stroke-width="2"/>
-      ${dots}<text x="160" y="338" text-anchor="middle" fill="#f5e2bc" font-size="26">${escapeXml(name)}</text>
-      <text x="160" y="370" text-anchor="middle" fill="#b6c6c4" font-size="16">${escapeXml(source)}</text>
+    const left = 60 + (index % 3) * 268
+    const top = 177 + Math.floor(index / 3) * 220
+    return `<g transform="translate(${left} ${top})">
+      <ellipse cx="130" cy="90" rx="107" ry="82" fill="none" stroke="#627880"/>
+      <ellipse cx="130" cy="90" rx="102" ry="78" fill="none" stroke="#53656a" stroke-dasharray="1 5"/>
+      <path d="M23 90H237 M130 7V172" fill="none" stroke="#64757a" opacity=".64" stroke-dasharray="2 5"/>
+      <polyline data-chart="${id}" points="${points.map((p) => p.join(',')).join(' ')}" fill="none" stroke="${color}" stroke-width="1.6"/>
+      ${dots}<text x="130" y="198" text-anchor="middle" fill="#f5e2bc" font-size="21">${escapeXml(name)}</text>
     </g>`
   }).join('')
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1170" height="700" viewBox="0 0 1170 700" role="img" aria-labelledby="title desc">
-    <title id="title">Carta celeste do Clã Retsu</title><desc id="desc">Os traçados da Garça da Vigília, do Cântaro da Chuva e do Tear das Horas.</desc>
-    <defs><radialGradient id="sky"><stop stop-color="#233d45"/><stop offset="1" stop-color="#0c1a26"/></radialGradient></defs>
-    <rect width="1170" height="700" fill="url(#sky)"/><rect x="23" y="23" width="1124" height="654" fill="none" stroke="#ad966d"/>
-    <g text-anchor="middle"><text x="585" y="84" font-family="sans-serif" letter-spacing="5" font-size="15" fill="#d2bc91">OBSERVATÓRIO DO CLÃ RETSU</text>
-    <text x="585" y="151" font-family="Georgia,serif" font-size="54" fill="#f7e8c9">Carta celeste do deserto</text></g>
+  const inscription = LYANA_FRAGMENTS.map(({ chart, stars }) => `<g>
+    <title>${escapeXml(CONSTELLATIONS[chart].name)}</title>
+    <polyline data-lyana-fragment="${chart}" points="${stars.map(([, x, y]) => x + ',' + y).join(' ')}" fill="none" stroke="${CONSTELLATIONS[chart].color}" stroke-width="1.4"/>
+    ${stars.map(([, x, y]) => `<circle cx="${x}" cy="${y}" r="2.2" fill="#fff5d6"/>`).join('')}
+  </g>`).join('')
+  const skyDust = INSCRIPTION_DUST.map(({ x, y, radius }) => `<circle cx="${x}" cy="${y}" r="${radius}"/>`).join('')
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="916" height="1156" viewBox="0 0 916 1156" role="img" aria-labelledby="title desc">
+    <title id="title">Carta celeste do Clã Retsu</title><desc id="desc">Nove constelações e seus traços alinhados em cinco letras: LYANA.</desc>
+    <defs><radialGradient id="sky"><stop stop-color="#25404a"/><stop offset="1" stop-color="#101d29"/></radialGradient></defs>
+    <rect width="916" height="1156" fill="url(#sky)"/>
+    <rect x="22" y="22" width="872" height="1112" fill="none" stroke="#ad966d"/>
+    <rect x="29" y="29" width="858" height="1098" fill="none" stroke="#ad966d" opacity=".37"/>
+    <path d="M81 151H835M81 839H835" stroke="#a38e65" opacity=".76"/>
+    <g text-anchor="middle"><text x="458" y="77" font-family="sans-serif" letter-spacing="4" font-size="13" fill="#d2bc91">OBSERVATÓRIO DO CLÃ RETSU</text>
+    <text x="458" y="126" font-family="Georgia,serif" font-size="43" fill="#f7e8c9">Carta celeste do deserto</text></g>
     <g font-family="Georgia,serif">${panels}</g>
-    <path d="M76 619H1094" stroke="#7a7769"/><text x="585" y="653" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#b9c4bc">O Santuário do Deserto · Arquivo das três constelações</text>
+    <text x="458" y="879" text-anchor="middle" font-family="Georgia,serif" font-size="21" fill="#f5e2bc">A inscrição das nove constelações</text>
+    <svg x="110" y="895" width="696" height="196" viewBox="0 0 ${INSCRIPTION_WIDTH} ${INSCRIPTION_HEIGHT}" aria-label="LYANA">
+      <rect x="2" y="4" width="${INSCRIPTION_WIDTH - 4}" height="${INSCRIPTION_HEIGHT - 8}" fill="#101e2d" stroke="#95845e" stroke-width=".45"/>
+      <path d="M3 25H433M3 72H433M3 102H433" stroke="#72838b" opacity=".5" stroke-width=".3" stroke-dasharray="1 2"/>
+      <g fill="#d8dfd3" opacity=".4">${skyDust}</g>
+      ${inscription}
+    </svg>
+    <text x="458" y="1109" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#b9c4bc">O Santuário do Deserto</text>
   </svg>`
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
 }

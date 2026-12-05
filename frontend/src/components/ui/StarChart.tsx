@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { CONSTELLATIONS, CONSTELLATION_ORDER } from '../../data/constellations'
 import { useObservatory, type ConstellationId } from '../../store/useObservatory'
-import { StarKeepsake } from './StarKeepsake'
+import { LyanaInscription } from './LyanaInscription'
 import { playStarNote } from '../../lib/starNotes'
 import './star-chart.css'
 
@@ -44,12 +44,14 @@ function Plate({ chapter, count, onStar }: {
   </div>
 }
 
-function ChartReading({ chapter, count, setCount, finished, next }: {
+function ChartReading({ chapter, count, setCount, finished, next, choose, reveal }: {
   chapter: ConstellationId
   count: number
   setCount: (n: number) => void
   finished: boolean
   next?: ConstellationId
+  choose: (id: ConstellationId) => void
+  reveal: () => void
 }) {
   const chart = CONSTELLATIONS[chapter]
   const complete = useObservatory((s) => s.complete)
@@ -118,13 +120,9 @@ function ChartReading({ chapter, count, setCount, finished, next }: {
       {revealed && <section className="star-discovery">
         <h4 ref={revealHeading} tabIndex={-1}>{chart.discovery}</h4>
         {chart.story.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-        {finished && <div className="star-coda">
-          <h5>Na última folha</h5>
-          <p>No verso das três cartas cabe o nome de quem fez o turno. Esta noite Lia assina. Antes de descer, cobre a lente com a mesma toalha torta que Tsumugi lhe emprestou para a mesa.</p>
-          <StarKeepsake />
-        </div>}
+        {finished && <button className="star-next" onClick={reveal}>Revelar o nome</button>}
         {sceneReady && <button className="star-sky-action" onClick={() => useObservatory.getState().viewSky(chapter)}>Ver no céu 3D</button>}
-        {next && <button className="star-next" onClick={() => useObservatory.getState().choose(next)}>Abrir {CONSTELLATIONS[next].name.toLocaleLowerCase('pt-BR')}</button>}
+        {next && <button className="star-next" onClick={() => choose(next)}>Abrir {CONSTELLATIONS[next].name.toLocaleLowerCase('pt-BR')}</button>}
       </section>}
     </div>
   </section>
@@ -132,9 +130,12 @@ function ChartReading({ chapter, count, setCount, finished, next }: {
 
 export function StarChart() {
   const dialog = useRef<HTMLDialogElement>(null)
+  const contents = useRef<HTMLDivElement>(null)
   const close = useObservatory((s) => s.close)
   const chapter = useObservatory((s) => s.chapter)
   const completed = useObservatory((s) => s.completed)
+  const inscription = useObservatory((s) => s.inscription)
+  const [aligned, setAligned] = useState(inscription)
   const [traces, setTraces] = useState<Partial<Record<ConstellationId, number>>>({})
   const count = traces[chapter] ?? (completed.includes(chapter) ? CONSTELLATIONS[chapter].stars.length : 0)
   useEffect(() => {
@@ -147,28 +148,46 @@ export function StarChart() {
     }
   }, [])
 
+  function showAlignment() {
+    setAligned(true)
+    contents.current?.scrollTo({ top: 0 })
+  }
+
+  function choose(id: ConstellationId) {
+    useObservatory.getState().choose(id)
+    setAligned(false)
+    contents.current?.scrollTo({ top: 0 })
+    contents.current?.querySelector<HTMLButtonElement>('[data-chart-id="' + id + '"]')?.focus({ preventScroll: true })
+  }
+
   return <dialog ref={dialog} className="star-chart" aria-labelledby="observatory-title"
     onCancel={(event) => { event.preventDefault(); close() }}>
     <header className="star-heading">
       <div>
         <h2 id="observatory-title">Observatório</h2>
-        <p>Ligue as estrelas na ordem da pista para ler as notas da vigília.</p>
+        <p>{completed.length} de {CONSTELLATION_ORDER.length} constelações registradas</p>
       </div>
       <button className="star-close" aria-label="Fechar observatório" onClick={close}>×</button>
     </header>
-    <div className="star-contents">
-      <nav className="star-switcher" aria-label="Constelações">
-        {CONSTELLATION_ORDER.map((id) => <button key={id}
-          data-chart-id={id} aria-pressed={chapter === id}
-          aria-label={CONSTELLATIONS[id].shortName + (completed.includes(id) ? ', registrada' : '')}
-          onClick={() => useObservatory.getState().choose(id)}>
-          <span aria-hidden="true">{completed.includes(id) ? '◆' : '◇'}</span>{CONSTELLATIONS[id].shortName}
-        </button>)}
-      </nav>
-      <ChartReading key={chapter} chapter={chapter} count={count}
+    <div className="star-contents" ref={contents}>
+      {aligned && <LyanaInscription completed={completed} backToChart={() => choose(chapter)} />}
+      <div className="star-nav">
+        <nav className="star-switcher" aria-label="Constelações">
+          {CONSTELLATION_ORDER.map((id) => <button key={id}
+            data-chart-id={id} aria-pressed={!aligned && chapter === id}
+            aria-label={CONSTELLATIONS[id].shortName + (completed.includes(id) ? ', registrada' : '')}
+            onClick={() => choose(id)}>
+            <span aria-hidden="true">{completed.includes(id) ? '◆' : '◇'}</span>{CONSTELLATIONS[id].shortName}
+          </button>)}
+        </nav>
+        {!aligned && <button className="star-align-tab" onClick={showAlignment}>Sobrepor cartas</button>}
+      </div>
+      {!aligned && <ChartReading key={chapter} chapter={chapter} count={count}
         setCount={(n) => setTraces((prev) => ({ ...prev, [chapter]: n }))}
         finished={completed.length === CONSTELLATION_ORDER.length}
-        next={CONSTELLATION_ORDER.find((id) => id !== chapter && !completed.includes(id))}/>
+        next={CONSTELLATION_ORDER.find((id) => id !== chapter && !completed.includes(id))}
+        choose={choose}
+        reveal={showAlignment} />}
     </div>
   </dialog>
 }

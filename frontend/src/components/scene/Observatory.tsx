@@ -3,9 +3,10 @@ import { Billboard, Html, useCursor } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { CONSTELLATIONS } from '../../data/constellations'
+import { INSCRIPTION_HEIGHT, INSCRIPTION_WIDTH, LYANA_FRAGMENTS } from '../../data/lyana'
 import { duneHeight } from '../../lib/dunes'
 import { getGlowTexture, getSparkTexture } from '../../lib/particleTextures'
-import { SKY_DIRECTIONS, STAR_DISTANCE } from '../../lib/skyDirections'
+import { LENS_EYE, SKY_DIRECTIONS, STAR_DISTANCE } from '../../lib/skyDirections'
 import { useExperienceSettings } from '../../store/useExperienceSettings'
 import { useObservatory, type ConstellationId } from '../../store/useObservatory'
 
@@ -153,5 +154,67 @@ function SkyDrawing({ id }: { id: ConstellationId }) {
 /** Mounted inside DesertEnvironment's night sky so dusk, cycle and time overrides agree. */
 export function NightConstellations() {
   const completed = useObservatory((s) => s.completed)
-  return completed.map((id) => <SkyDrawing key={id} id={id} />)
+  const viewing = useObservatory((s) => s.viewing)
+  const inscription = useObservatory((s) => s.inscription)
+  return viewing && inscription
+    ? <InscriptionProjection key={viewing} id={viewing} />
+    : completed.map((id) => <SkyDrawing key={id} id={id} />)
+}
+
+function InscriptionProjection({ id }: { id: ConstellationId }) {
+  const reducedMotion = useExperienceSettings((s) => s.reducedMotion)
+  const lines = useRef<THREE.BufferGeometry>(null)
+  const points = useRef<THREE.BufferGeometry>(null)
+  const elapsed = useRef(0)
+  const sprite = useMemo(() => getSparkTexture(), [])
+  const plate = useMemo(() => {
+    const center = new THREE.Vector3(...SKY_DIRECTIONS[id]).multiplyScalar(STAR_DISTANCE)
+    const sight = center.clone().sub(new THREE.Vector3(...LENS_EYE)).normalize()
+    const right = sight.clone().cross(new THREE.Vector3(0, 1, 0)).normalize()
+    const up = right.clone().cross(sight)
+    const scale = 40 / INSCRIPTION_WIDTH
+    const stars: number[] = []
+    const segments: number[] = []
+    const colors: number[] = []
+    const ranges = [{ stars: 0, lines: 0 }]
+    for (const { chart, stars: fragment } of LYANA_FRAGMENTS) {
+      const color = new THREE.Color(CONSTELLATIONS[chart].color).toArray()
+      const vertices = fragment.map(([, x, y]) => center.clone()
+        .addScaledVector(right, (x - INSCRIPTION_WIDTH / 2) * scale)
+        .addScaledVector(up, (INSCRIPTION_HEIGHT / 2 - y) * scale)
+        .toArray())
+      for (const vertex of vertices) stars.push(...vertex)
+      for (let index = 1; index < vertices.length; index++) {
+        segments.push(...vertices[index - 1], ...vertices[index])
+        colors.push(...color, ...color)
+      }
+      ranges.push({ stars: stars.length / 3, lines: segments.length / 3 })
+    }
+    return {
+      stars: new Float32Array(stars),
+      linePositions: new Float32Array(segments),
+      lineColors: new Float32Array(colors),
+      ranges,
+    }
+  }, [id])
+  useFrame((_, delta) => {
+    elapsed.current += Math.min(delta, .05)
+    const count = reducedMotion ? LYANA_FRAGMENTS.length : Math.min(LYANA_FRAGMENTS.length, 1 + Math.floor(elapsed.current / .12))
+    const range = plate.ranges[count]
+    lines.current?.setDrawRange(0, range.lines)
+    points.current?.setDrawRange(0, range.stars)
+  })
+  return <group name="Inscrição celeste de Lyana">
+    <lineSegments>
+      <bufferGeometry ref={lines}>
+        <bufferAttribute attach="attributes-position" args={[plate.linePositions, 3]} />
+        <bufferAttribute attach="attributes-color" args={[plate.lineColors, 3]} />
+      </bufferGeometry>
+      <lineBasicMaterial vertexColors toneMapped={false} fog={false} transparent opacity={.9} />
+    </lineSegments>
+    <points>
+      <bufferGeometry ref={points}><bufferAttribute attach="attributes-position" args={[plate.stars, 3]} /></bufferGeometry>
+      <pointsMaterial size={4.6} map={sprite} color="#fff5d6" toneMapped={false} fog={false} depthWrite={false} transparent blending={THREE.AdditiveBlending} />
+    </points>
+  </group>
 }
