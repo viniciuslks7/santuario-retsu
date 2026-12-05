@@ -1,66 +1,80 @@
 import { useStoneTexture } from '../../lib/useStoneTexture'
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
-import { duneHeight } from '../../lib/dunes'
+import { duneHeight, duneSegments, duneSurfaceHeight } from '../../lib/dunes'
 import { useExperienceSettings } from '../../store/useExperienceSettings'
+import { SceneryInstances, type SceneryPiece } from './SceneryInstances'
 
 export const STONE = '#655e50'
 export const DARK_STONE = '#373a35'
 export const BRONZE = '#b59659'
 export const WOOD = '#743c2c'
 
-type Piece = { position: [number, number, number]; scale: [number, number, number]; rotation?: [number, number, number]; color?: string }
+type Piece = SceneryPiece
 
 /** Static decoration batches keep hundreds of masonry pieces to one draw call. */
 export function StoneInstances({ pieces, color = STONE, kind = 'box' }: { pieces: Piece[]; color?: string; kind?: 'box' | 'rock' }) {
-  const ref = useRef<THREE.InstancedMesh>(null)
-  useLayoutEffect(() => {
-    if (!ref.current) return
-    const object = new THREE.Object3D()
-    const tint = new THREE.Color()
-    pieces.forEach((piece, i) => {
-      object.position.set(...piece.position)
-      object.scale.set(...piece.scale)
-      object.rotation.set(...(piece.rotation ?? [0, 0, 0]))
-      object.updateMatrix()
-      ref.current!.setMatrixAt(i, object.matrix)
-      ref.current!.setColorAt(i, tint.set(piece.color ?? color))
-    })
-    ref.current.instanceMatrix.needsUpdate = true
-    if (ref.current.instanceColor) ref.current.instanceColor.needsUpdate = true
-    ref.current.computeBoundingSphere()
-  }, [pieces, color])
   return (
-    <instancedMesh ref={ref} args={[undefined, undefined, pieces.length]} castShadow receiveShadow>
+    <SceneryInstances pieces={pieces} color={color} castShadow receiveShadow>
       {kind === 'rock' ? <dodecahedronGeometry args={[1, 0]} /> : <boxGeometry />}
       <meshStandardMaterial roughness={.93} flatShading={kind === 'rock'} />
-    </instancedMesh>
+    </SceneryInstances>
   )
 }
 
 /** Stone tōrō: broad plinth, narrow stem, luminous chamber and flared cap. */
 export function StoneLantern({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
+  const placements = useMemo(() => [{ position, scale }], [position, scale])
+  return <StoneLanterns placements={placements} />
+}
+
+type LanternPlacement = { position: [number, number, number]; scale: number }
+
+function lanternPiece({ position, scale }: LanternPlacement, x: number, y: number, z: number, yaw = 0): Piece {
+  return {
+    position: [position[0] + x * scale, position[1] + y * scale, position[2] + z * scale],
+    scale: [scale, scale, scale],
+    rotation: [0, yaw, 0],
+  }
+}
+
+function StoneLanterns({ placements }: { placements: LanternPlacement[] }) {
   const flame = useRef<THREE.MeshStandardMaterial>(null)
-  const time = useRef(position[0] + position[2])
+  const origin = placements[0].position
+  const time = useRef(origin[0] + origin[2])
   const reducedMotion = useExperienceSettings((s) => s.reducedMotion)
+  const pieces = useMemo(() => ({
+    plinths: placements.map((placement) => lanternPiece(placement, 0, .14, 0)),
+    stems: placements.map((placement) => lanternPiece(placement, 0, .67, 0)),
+    aprons: placements.map((placement) => lanternPiece(placement, 0, 1.16, 0)),
+    flames: placements.map((placement) => lanternPiece(placement, 0, 1.48, 0)),
+    supports: placements.flatMap((placement) => [-1, 1].flatMap((x) => [-1, 1].map((z) => lanternPiece(placement, x * .25, 1.5, z * .25)))),
+    caps: placements.map((placement) => lanternPiece(placement, 0, 1.88, 0, Math.PI / 4)),
+    finials: placements.map((placement) => lanternPiece(placement, 0, 2.15, 0)),
+  }), [placements])
   useFrame((_, delta) => {
     if (!flame.current || reducedMotion) return
     time.current += Math.min(delta, .05)
     flame.current.emissiveIntensity = 1.8 + Math.sin(time.current * 3) * .25 + Math.sin(time.current * 7) * .1
   })
   return (
-    <group position={position} scale={scale}>
-      <mesh position-y={.14} castShadow receiveShadow><boxGeometry args={[.9, .28, .9]} /><meshStandardMaterial color={STONE} roughness={.93} /></mesh>
-      <mesh position-y={.67} castShadow><cylinderGeometry args={[.18, .27, .85, 8]} /><meshStandardMaterial color={DARK_STONE} roughness={.9} /></mesh>
-      <mesh position-y={1.16} castShadow><cylinderGeometry args={[.48, .29, .23, 4]} /><meshStandardMaterial color={STONE} roughness={.9} /></mesh>
-      <mesh position-y={1.48}><boxGeometry args={[.48, .5, .48]} /><meshStandardMaterial ref={flame} color="#ffcb75" emissive="#ffae42" emissiveIntensity={1.8} /></mesh>
-      {[-1, 1].flatMap((x) => [-1, 1].map((z) => <mesh key={`${x}-${z}`} position={[x * .25, 1.5, z * .25]}><boxGeometry args={[.065, .65, .065]} /><meshStandardMaterial color={DARK_STONE} /></mesh>))}
-      <mesh position-y={1.88} rotation-y={Math.PI / 4} castShadow><cylinderGeometry args={[.15, .62, .32, 4]} /><meshStandardMaterial color={DARK_STONE} roughness={.9} /></mesh>
-      <mesh position-y={2.15}><sphereGeometry args={[.13, 8, 6]} /><meshStandardMaterial color={BRONZE} metalness={.65} roughness={.45} /></mesh>
-    </group>
+    <>
+      <SceneryInstances pieces={pieces.plinths} castShadow receiveShadow><boxGeometry args={[.9, .28, .9]} /><meshStandardMaterial color={STONE} roughness={.93} /></SceneryInstances>
+      <SceneryInstances pieces={pieces.stems} castShadow><cylinderGeometry args={[.18, .27, .85, 8]} /><meshStandardMaterial color={DARK_STONE} roughness={.9} /></SceneryInstances>
+      <SceneryInstances pieces={pieces.aprons} castShadow><cylinderGeometry args={[.48, .29, .23, 4]} /><meshStandardMaterial color={STONE} roughness={.9} /></SceneryInstances>
+      <SceneryInstances pieces={pieces.flames}><boxGeometry args={[.48, .5, .48]} /><meshStandardMaterial ref={flame} color="#ffcb75" emissive="#ffae42" emissiveIntensity={1.8} /></SceneryInstances>
+      <SceneryInstances pieces={pieces.supports}><boxGeometry args={[.065, .65, .065]} /><meshStandardMaterial color={DARK_STONE} /></SceneryInstances>
+      <SceneryInstances pieces={pieces.caps} castShadow><cylinderGeometry args={[.15, .62, .32, 4]} /><meshStandardMaterial color={DARK_STONE} roughness={.9} /></SceneryInstances>
+      <SceneryInstances pieces={pieces.finials}><sphereGeometry args={[.13, 8, 6]} /><meshStandardMaterial color={BRONZE} metalness={.65} roughness={.45} /></SceneryInstances>
+    </>
   )
 }
+
+const courtLanterns = Array.from({ length: 9 }, (_, i): LanternPlacement => {
+  const angle = (i + .5) / 9 * Math.PI * 2 + Math.PI / 2
+  return { position: [Math.cos(angle) * 12, .46, Math.sin(angle) * 12], scale: .8 }
+})
 
 export function ShrineCourt() {
   const texture = useStoneTexture()
@@ -92,10 +106,7 @@ export function ShrineCourt() {
       <StoneInstances pieces={masonry} />
       {[3.15, 3.3, 7.3, 11.65].map((r, i) => <mesh key={r} rotation-x={-Math.PI / 2} position-y={.47}><ringGeometry args={[r, r + (i === 0 ? .12 : .028), 96]} /><meshStandardMaterial color={BRONZE} metalness={.65} roughness={.48} /></mesh>)}
       {/* The nine gaps preserve the sightlines and each weapon's original radius. */}
-      {Array.from({ length: 9 }, (_, i) => {
-        const a = (i + .5) / 9 * Math.PI * 2 + Math.PI / 2
-        return <StoneLantern key={i} position={[Math.cos(a) * 12, .46, Math.sin(a) * 12]} scale={.8} />
-      })}
+      <StoneLanterns placements={courtLanterns} />
       <mesh position-y={.55} castShadow><cylinderGeometry args={[2.75, 3.1, .22, 12]} /><meshStandardMaterial color={DARK_STONE} bumpMap={texture} bumpScale={.08} roughness={.92} /></mesh>
     </group>
   )
@@ -103,6 +114,7 @@ export function ShrineCourt() {
 
 export function DesertDetails() {
   const cinematic = useExperienceSettings((s) => s.quality === 'cinematic')
+  const segments = duneSegments(cinematic)
   const rocks = useMemo(() => {
     let state = 7627
     const random = () => ((state = (state * 1664525 + 1013904223) >>> 0) / 4294967296)
@@ -113,10 +125,10 @@ export function DesertDetails() {
       const x = Math.cos(a) * r, z = Math.sin(a) * r
       if (Math.hypot(x - 30, z - 9) < 8 || Math.hypot(x + 29, z + 19) < 7 || (Math.abs(x) < 4 && z > 12 && z < 34)) continue
       const size = .15 + random() * (r > 45 ? 2.5 : .9)
-      pieces.push({ position: [x, duneHeight(x, z) + size * .17, z], scale: [size * 1.5, size * .55, size], rotation: [random(), random() * 6, random()], color: ['#776653', '#897a64', '#a19075', '#615b4e'][i % 4] })
+      pieces.push({ position: [x, duneSurfaceHeight(x, z, segments) + size * .08, z], scale: [size * 1.5, size * .55, size], rotation: [random(), random() * 6, random()], color: ['#776653', '#897a64', '#a19075', '#615b4e'][i % 4] })
     }
     return pieces
-  }, [cinematic])
+  }, [cinematic, segments])
   const paths = useMemo(() => {
     const pieces: Piece[] = []
     const destinations = [[0, 30], [-29, -19], [30, 9]]
@@ -127,12 +139,12 @@ export function DesertDetails() {
         const x = Math.sin(a) * d, z = Math.cos(a) * d
         for (let lane = -1; lane <= 1; lane++) {
           const px = x + Math.cos(a) * lane * .85, pz = z - Math.sin(a) * lane * .85
-          pieces.push({ position: [px, duneHeight(px, pz) + .025, pz], scale: [.78, .14, .9], rotation: [.025 * Math.sin(d), a + Math.sin(d * 3) * .055, 0], color: Math.floor(d) % 3 === 0 ? '#a09074' : '#7d7967' })
+          pieces.push({ position: [px, duneSurfaceHeight(px, pz, segments) + .025, pz], scale: [.78, .14, .9], rotation: [.025 * Math.sin(d), a + Math.sin(d * 3) * .055, 0], color: Math.floor(d) % 3 === 0 ? '#a09074' : '#7d7967' })
         }
       }
     }
     return pieces
-  }, [])
+  }, [segments])
   return <group><HorizonRidges /><StoneInstances pieces={rocks} kind="rock" /><StoneInstances pieces={paths} /></group>
 }
 

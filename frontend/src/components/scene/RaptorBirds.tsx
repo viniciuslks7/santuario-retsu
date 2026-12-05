@@ -27,9 +27,9 @@ interface RaptorSeed {
 }
 
 const SEEDS: RaptorSeed[] = [
-  { radius: 10, height: 11, angularSpeed: 0.22, phase: 0, bob: 0.6 },
-  { radius: 13, height: 9.5, angularSpeed: -0.16, phase: 2.4, bob: 0.9 },
-  { radius: 8.5, height: 12, angularSpeed: 0.28, phase: 4.6, bob: 0.4 },
+  { radius: 14, height: 15.5, angularSpeed: 0.18, phase: 0, bob: 0.6 },
+  { radius: 19, height: 13, angularSpeed: -0.14, phase: 2.4, bob: 0.9 },
+  { radius: 16.5, height: 17, angularSpeed: 0.21, phase: 4.6, bob: 0.4 },
 ]
 
 function Raptor({
@@ -38,15 +38,17 @@ function Raptor({
   fleeStartRef,
 }: {
   seed: RaptorSeed
-  geometry: THREE.BufferGeometry
+  geometry: ReturnType<typeof createRaptorGeometry>
   fleeStartRef: React.RefObject<number | null>
 }) {
-  const meshRef = useRef<THREE.Mesh>(null)
+  const flightRef = useRef<THREE.Group>(null)
+  const left = useRef<THREE.Group>(null)
+  const right = useRef<THREE.Group>(null)
   const target = useMemo(() => new THREE.Vector3(), [])
 
   useFrame(({ clock }) => {
-    const mesh = meshRef.current
-    if (!mesh || !mesh.visible) return
+    const bird = flightRef.current
+    if (!bird || !bird.visible) return
     const t = clock.elapsedTime
     const angle = seed.phase + t * seed.angularSpeed
 
@@ -57,7 +59,7 @@ function Raptor({
     if (fleeStart !== null) {
       const elapsed = t - fleeStart
       if (elapsed > FLEE_SECONDS) {
-        mesh.visible = false
+        bird.visible = false
         return
       }
       // ease-out: acelera pra fora rápido no início, suaviza perto do fim
@@ -68,22 +70,34 @@ function Raptor({
 
     const x = CENTER.x + radius * Math.cos(angle)
     const z = CENTER.z + radius * Math.sin(angle)
-    mesh.position.set(x, height, z)
+    bird.position.set(x, height, z)
 
     // tangente da trajetória circular = direção de voo; dirSign carrega o
     // sentido do círculo (sinal de angularSpeed)
     const dirSign = Math.sign(seed.angularSpeed) || 1
     target.set(x - Math.sin(angle) * dirSign, height, z + Math.cos(angle) * dirSign)
-    mesh.lookAt(target)
+    bird.lookAt(target)
     // banking: inclina na curva (curvatura ~constante enquanto circula calma;
     // na fuga o raio cresce mas o ângulo fixo ainda lê bem — sem precisar variar por frame)
-    mesh.rotateZ(-dirSign * BANK_AMOUNT)
+    bird.rotateZ(-dirSign * BANK_AMOUNT)
+    const glide = THREE.MathUtils.smoothstep(Math.sin(t * .83 + seed.phase), -.12, .38)
+    const bend = .10 + Math.sin(t * 12 + seed.phase * 2) * .43 * (fleeStart === null ? glide : 1)
+    if (right.current) right.current.rotation.z = bend
+    if (left.current) left.current.rotation.z = -bend
   })
 
   return (
-    <mesh ref={meshRef} geometry={geometry}>
-      <meshStandardMaterial color={BODY_COLOR} roughness={0.9} metalness={0} side={THREE.DoubleSide} />
-    </mesh>
+    <group ref={flightRef} scale={.63}>
+      <mesh geometry={geometry.body}>
+        <meshStandardMaterial color={BODY_COLOR} roughness={.92} side={THREE.DoubleSide} />
+      </mesh>
+      <group ref={right} position-x={.17}>
+        <mesh geometry={geometry.wing}><meshStandardMaterial color={BODY_COLOR} roughness={.92} side={THREE.DoubleSide} /></mesh>
+      </group>
+      <group ref={left} position-x={-.17}>
+        <mesh geometry={geometry.wing} scale-x={-1}><meshStandardMaterial color={BODY_COLOR} roughness={.92} side={THREE.DoubleSide} /></mesh>
+      </group>
+    </group>
   )
 }
 
@@ -93,11 +107,15 @@ export function RaptorBirds() {
   const clock = useThree((s) => s.clock)
   const fleeStartRef = useRef<number | null>(null)
 
+  useEffect(() => () => { geometry.body.dispose(); geometry.wing.dispose() }, [geometry])
+
   useEffect(() => {
     if (stormPhase === 'raging' && fleeStartRef.current === null) {
       fleeStartRef.current = clock.elapsedTime
     }
   }, [stormPhase, clock])
+
+  if (stormPhase === 'done') return null
 
   return (
     <>

@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { Html, useCursor } from '@react-three/drei'
 import { Artifact } from './Artifact'
+import { ArtifactPedestals, PedestalLights } from './ArtifactPedestals'
 import { WindBanner } from './WindBanner'
 import { useIdleAnimation, useWeaponModel } from './useWeaponModel'
 import { ArtifactAura } from './ArtifactAura'
@@ -151,8 +152,8 @@ function ChosenBlade() {
   useCursor(hovered)
   const { model, glowMaterials, animations } = useWeaponModel(CHOSEN_SEED.id)
   useIdleAnimation(model, animations)
-  const fixedTurn = useExpedition((s) => s.studying && s.active === 'chosen' ? s.weaponTurn : undefined)
-  const spinRef = useInspectSpin(selected, fixedTurn)
+  const storyStudy = useExpedition((s) => s.studying && s.active === 'chosen')
+  const spinRef = useInspectSpin(selected, storyStudy)
 
   useFrame((_, delta) => {
     // Encontrada (hover), em inspeção ou desperta: a pressão espiritual acorda
@@ -261,6 +262,8 @@ export function Shrine() {
       </group>
 
       <CentralMonolith />
+      <ArtifactPedestals />
+      <PedestalLights />
 
       {ARTIFACT_SEEDS.map((seed) => (
         <Artifact key={seed.id} seed={seed} position={pedestalPosition(seed.order)} />

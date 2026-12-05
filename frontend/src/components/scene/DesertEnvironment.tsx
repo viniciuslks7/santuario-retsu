@@ -3,13 +3,17 @@ import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { Environment, Lightformer, Sky, Stars } from '@react-three/drei'
 import type { Sky as SkyImpl } from 'three-stdlib'
-import { duneHeight } from '../../lib/dunes'
+import { DUNE_EXTENT, duneHeight, duneSegments } from '../../lib/dunes'
 import { emitSandBurst } from '../../lib/sandBurst'
 import { useShrineStore } from '../../store/useShrineStore'
 import { useExperienceSettings } from '../../store/useExperienceSettings'
 import { NightConstellations } from './Observatory'
 import { LensSky } from './LensSky'
 import { useObservatory } from '../../store/useObservatory'
+import { ENCOUNTERS, type ExpeditionRegionId } from '../../data/expedition'
+import { useExpedition } from '../../store/useExpedition'
+
+const STORY_LIGHT: Record<ExpeditionRegionId, number> = { gate: 0, archive: .018, oasis: .58, dune: .009 }
 
 // ── Ciclo dia/noite ──────────────────────────────────────────────────────────
 // O sol viaja num arco fixo de azimute (o mesmo do pôr do sol original) e o
@@ -58,7 +62,7 @@ const PALETTE = {
 
 function useDuneGeometry(segments: number) {
   return useMemo(() => {
-    const geo = new THREE.PlaneGeometry(320, 320, segments, segments)
+    const geo = new THREE.PlaneGeometry(DUNE_EXTENT, DUNE_EXTENT, segments, segments)
     const pos = geo.attributes.position
     const colors = new Float32Array(pos.count * 3)
     const shade = new THREE.Color()
@@ -86,7 +90,15 @@ export function DesertEnvironment() {
   const lookingAtSky = skyChapter !== null
   const reducedMotion = useExperienceSettings((s) => s.reducedMotion)
   const cinematic = quality === 'cinematic'
-  const dunes = useDuneGeometry(cinematic ? 140 : 88)
+  const storyLight = useExpedition((s) => {
+    if (s.free || !s.started) return null
+    if (s.overlook) return .012
+    if (!s.active) return null
+    if (s.active === 'chosen' && s.answers.chosen !== undefined) return s.answers.chosen === 0 ? .18 : 0
+    return STORY_LIGHT[ENCOUNTERS[s.active].region]
+  })
+  const light = useRef(storyLight ?? 0)
+  const dunes = useDuneGeometry(duneSegments(cinematic))
   const sandTexture = useMemo(() => {
     const size = 128
     const data = new Uint8Array(size * size * 4)
@@ -132,9 +144,16 @@ export function DesertEnvironment() {
     return Number.isFinite(n) ? THREE.MathUtils.clamp(n, 0, 1) : null
   }, [])
 
-  useFrame(({ clock, scene }) => {
+  useFrame(({ clock, scene }, delta) => {
     const selectedTime = timeOfDay === 'night' ? 0.25 : timeOfDay === 'day' ? 0.75 : 0
-    const frac = lookingAtSky ? .25 : todOverride ?? (timeOfDay === 'cycle' && !reducedMotion ? (clock.elapsedTime / DAY_LENGTH) % 1 : selectedTime)
+    const freeTime = timeOfDay === 'cycle' && !reducedMotion ? (clock.elapsedTime / DAY_LENGTH) % 1 : selectedTime
+    const goal = lookingAtSky ? .25 : todOverride ?? storyLight ?? freeTime
+    if (lookingAtSky || storyLight === null || reducedMotion || todOverride !== null) light.current = goal
+    else {
+      const arc = ((goal - light.current + 1.5) % 1) - .5
+      light.current = (light.current + arc * (1 - Math.exp(-3 * delta)) + 1) % 1
+    }
+    const frac = light.current
     sunDirectionAt(frac, sunDir)
     const y = sunDir.y
     const day = THREE.MathUtils.smoothstep(y, -0.04, 0.25) // 0 noite → 1 dia
@@ -191,7 +210,7 @@ export function DesertEnvironment() {
     if (moon) {
       const mat = moon.material as THREE.MeshBasicMaterial
       mat.opacity = 0.1 + 0.9 * night
-      moon.visible = night > 0.02
+      moon.visible = !lookingAtSky && night > 0.02
     }
     // céu já está escuro nesse limiar — o pop das estrelas fica invisível
     if (starsRef.current) starsRef.current.visible = y < -0.02
@@ -218,14 +237,14 @@ export function DesertEnvironment() {
 
       {/* Disco solar — cor HDR acima de 1 pra estourar no Bloom */}
       <mesh ref={sunDiscRef}>
-        <sphereGeometry args={[12, 24, 24]} />
-        <meshBasicMaterial color={PALETTE.discWarm} toneMapped={false} />
+        <sphereGeometry args={[7.6, 24, 16]} />
+        <meshBasicMaterial color={PALETTE.discWarm} toneMapped={false} fog={false} />
       </mesh>
 
       {/* A lua morta, pálida, oposta ao poente */}
       <mesh ref={moonDiscRef} position={MOON_DIRECTION.clone().multiplyScalar(260).toArray()} visible={false}>
         <sphereGeometry args={[9, 24, 24]} />
-        <meshBasicMaterial color={new THREE.Color(1.3, 1.4, 1.6)} toneMapped={false} transparent opacity={0} />
+        <meshBasicMaterial color={new THREE.Color(1.3, 1.4, 1.6)} toneMapped={false} transparent opacity={0} fog={false} />
       </mesh>
 
       {/* Sol: luz quente e rasante no poente, branca e alta ao meio-dia */}

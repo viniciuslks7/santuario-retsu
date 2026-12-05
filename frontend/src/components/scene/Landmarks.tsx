@@ -1,5 +1,5 @@
 import { useStoneTexture } from '../../lib/useStoneTexture'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { Html, useCursor } from '@react-three/drei'
@@ -7,55 +7,31 @@ import { duneHeight } from '../../lib/dunes'
 import { useShrineStore } from '../../store/useShrineStore'
 import { useExperienceSettings } from '../../store/useExperienceSettings'
 import { BRONZE, DARK_STONE, WOOD, DesertDetails, OasisWater, StoneInstances, StoneLantern } from './WorldDetails'
-
-const FORT_TRIM = '#3a2e22'
-// Cor HDR (componentes > 1) das janelas: brilham além do fog e disparam o Bloom.
-const WINDOW_GLOW = new THREE.Color(2.1, 1.2, 0.45)
+import { LibraryArchitecture, LibraryIsland } from './landmarks/LibraryArchitecture'
+import { makeRoofSlope, mergeLandmarkParts, WINDOW_GLOW } from './landmarks/pagodaGeometry'
+import { SceneryInstances, type SceneryPiece } from './SceneryInstances'
 
 /** Four genuinely curved roof slopes, with swept eaves and a ridge silhouette. */
-function RoofTier({ width, height }: { width: number; height: number }) {
-  const geometry = useMemo(() => {
-    const vertices: number[] = [], uv: number[] = [], indices: number[] = []
-    const divisions = 12
-    for (let face = 0; face < 4; face++) {
-      const angle = face * Math.PI / 2
-      for (let row = 0; row <= divisions; row++) {
-        const t = row / divisions
-        const half = width * (.1 + .57 * t)
-        const y = height * (1 - Math.pow(t, .55)) + Math.pow(t, 10) * height * .18
-        for (let col = 0; col <= divisions; col++) {
-          const u = col / divisions * 2 - 1
-          const x = u * half, z = half
-          vertices.push(x * Math.cos(angle) + z * Math.sin(angle), y + Math.pow(Math.abs(u), 7) * t * height * .14, z * Math.cos(angle) - x * Math.sin(angle))
-          uv.push(col / divisions * 4, t * 3)
-          if (row < divisions && col < divisions) {
-            const a = face * (divisions + 1) ** 2 + row * (divisions + 1) + col
-            indices.push(a, a + divisions + 1, a + 1, a + 1, a + divisions + 1, a + divisions + 2)
-          }
-        }
-      }
-    }
-    const geo = new THREE.BufferGeometry()
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3))
-    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
-    geo.setIndex(indices)
-    geo.computeVertexNormals()
-    return geo
-  }, [width, height])
+function RoofTier({ width, height, compact }: { width: number; height: number; compact: boolean }) {
+  const geometry = useMemo(() => makeRoofSlope(width, height, compact ? 6 : 12), [width, height, compact])
   useEffect(() => () => geometry.dispose(), [geometry])
   const tiles = useStoneTexture()
   const trim = useMemo(() => Array.from({ length: 4 }, (_, i) => {
     const a = i * Math.PI / 2
     return { position: [Math.sin(a) * width * .61, height * .16, Math.cos(a) * width * .61] as [number, number, number], scale: [width * 1.23, height * .07, width * .025] as [number, number, number], rotation: [0, a, 0] as [number, number, number] }
   }), [width, height])
-  return <group><mesh geometry={geometry} castShadow receiveShadow><meshStandardMaterial color="#354442" roughness={.67} metalness={.24} bumpMap={tiles} bumpScale={.045} side={THREE.DoubleSide} /></mesh><StoneInstances pieces={trim} color={BRONZE} /></group>
+  return <group><mesh geometry={geometry} castShadow receiveShadow><meshStandardMaterial color="#354442" roughness={.67} metalness={.24} bumpMap={compact ? null : tiles} bumpScale={.045} side={THREE.DoubleSide} /></mesh><StoneInstances pieces={trim} color={BRONZE} /></group>
 }
 
-export function PagodaRoof({ baseW, tiers = 3, tierH }: { baseW: number; tiers?: number; tierH: number }) {
+export function PagodaRoof({ baseW, tiers = 3, tierH, compact = false }: { baseW: number; tiers?: number; tierH: number; compact?: boolean }) {
+  const collars = useMemo(() => mergeLandmarkParts([0, 1, 2].map((i) => new THREE.TorusGeometry(
+    baseW * (.045 - i * .009), baseW * .009, compact ? 4 : 6, compact ? 8 : 12,
+  ).translate(0, tiers * tierH + i * tierH * .19, 0))), [baseW, compact, tierH, tiers])
+  useEffect(() => () => collars.dispose(), [collars])
   return <group>
-    {Array.from({ length: tiers }, (_, i) => <group key={i} position-y={i * tierH * .9}><RoofTier width={baseW * (1 - i * .19)} height={tierH} /></group>)}
-    <mesh position-y={tiers * tierH + tierH * .18} castShadow><coneGeometry args={[baseW * .035, tierH * 1.1, 8]} /><meshStandardMaterial color={BRONZE} metalness={.8} roughness={.35} /></mesh>
-    {[0, 1, 2].map((i) => <mesh key={i} position-y={tiers * tierH + i * tierH * .19}><torusGeometry args={[baseW * (.045 - i * .009), baseW * .009, 6, 12]} /><meshStandardMaterial color={BRONZE} metalness={.8} roughness={.35} /></mesh>)}
+    {Array.from({ length: tiers }, (_, i) => <group key={i} position-y={i * tierH * .9}><RoofTier width={baseW * (1 - i * .19)} height={tierH} compact={compact} /></group>)}
+    <mesh position-y={tiers * tierH + tierH * .18} castShadow><coneGeometry args={[baseW * .035, tierH * 1.1, compact ? 5 : 8]} /><meshStandardMaterial color={BRONZE} metalness={.8} roughness={.35} /></mesh>
+    <mesh geometry={collars}><meshStandardMaterial color={BRONZE} metalness={.8} roughness={.35} /></mesh>
   </group>
 }
 
@@ -83,50 +59,6 @@ export function WindowWall({ w, h, z, cols, rows }: { w: number; h: number; z: n
   return <instancedMesh ref={ref} args={[undefined, undefined, transforms.length]}><boxGeometry /><meshBasicMaterial color={WINDOW_GLOW} toneMapped={false} /></instancedMesh>
 }
 
-/** Torre: corpo de pedra + janelas nas quatro faces + telhado de pagode. */
-function CastleTower({ h, w, tiers, lit = true }: { h: number; w: number; tiers: number; lit?: boolean }) {
-  const stone = useStoneTexture()
-  const framing = useMemo(() => {
-    const pieces = []
-    for (const x of [-1, 1]) for (const z of [-1, 1]) pieces.push({ position: [x * w * .48, h * .5, z * w * .48] as [number, number, number], scale: [w * .055, h, w * .055] as [number, number, number] })
-    for (let floor = 1; floor <= 4; floor++) {
-      for (const z of [-1, 1]) pieces.push({ position: [0, floor * h / 4 - .12, z * w * .51] as [number, number, number], scale: [w * 1.1, h * .025, w * .05] as [number, number, number] })
-      for (const x of [-1, 1]) pieces.push({ position: [x * w * .51, floor * h / 4 - .12, 0] as [number, number, number], scale: [w * .05, h * .025, w * 1.1] as [number, number, number] })
-    }
-    return pieces
-  }, [w, h])
-  return (
-    <group>
-      <StoneInstances pieces={framing} color="#968263" />
-      <mesh castShadow receiveShadow position-y={h / 2}>
-        <boxGeometry args={[w, h, w]} />
-        <meshStandardMaterial color="#41473d" bumpMap={stone} bumpScale={.14} roughness={.9} emissive="#caa675" emissiveIntensity={lit ? .035 : .01} />
-      </mesh>
-      {/* faixa de pedra a meia altura */}
-      <mesh position-y={h * 0.55}>
-        <boxGeometry args={[w * 1.06, h * 0.06, w * 1.06]} />
-        <meshStandardMaterial color={FORT_TRIM} roughness={0.85} />
-      </mesh>
-      {/* janelas nas quatro faces — leem de qualquer ângulo de órbita */}
-      <group position={[0, 0, w / 2 + 0.05]}>
-        <WindowWall w={w} h={h} z={0} cols={3} rows={5} />
-      </group>
-      <group rotation-y={Math.PI / 2} position={[w / 2 + 0.05, 0, 0]}>
-        <WindowWall w={w} h={h} z={0} cols={3} rows={5} />
-      </group>
-      <group rotation-y={Math.PI} position={[0, 0, -w / 2 - 0.05]}>
-        <WindowWall w={w} h={h} z={0} cols={3} rows={5} />
-      </group>
-      <group rotation-y={-Math.PI / 2} position={[-w / 2 - 0.05, 0, 0]}>
-        <WindowWall w={w} h={h} z={0} cols={3} rows={5} />
-      </group>
-      <group position-y={h}>
-        <PagodaRoof baseW={w * 1.15} tiers={tiers} tierH={w * 0.3} />
-      </group>
-    </group>
-  )
-}
-
 /** A Biblioteca do Fim: fortaleza-pagode ciclópica levitando sobre uma ilha
  *  rochosa invertida e runas de gravidade que giram. Recortada no horizonte. */
 function LibraryOfTheEnd() {
@@ -134,12 +66,13 @@ function LibraryOfTheEnd() {
   const runesRef = useRef<THREE.Group>(null)
   const openClan = useShrineStore((s) => s.openClan)
   const hovered = useShrineStore((s) => s.hoveredSibling === '__library__')
+  const reducedMotion = useExperienceSettings((s) => s.reducedMotion)
   useCursor(hovered)
   useFrame(({ clock }, delta) => {
-    const t = useExperienceSettings.getState().reducedMotion ? 0 : clock.elapsedTime
+    const t = reducedMotion ? 0 : clock.elapsedTime
     // flutua baixo, de modo que o corpo das torres assente no horizonte
     if (ref.current) ref.current.position.y = 15 + Math.sin(t * 0.15) * 0.7
-    if (runesRef.current && !useExperienceSettings.getState().reducedMotion) runesRef.current.rotation.y += delta * 0.08
+    if (runesRef.current && !reducedMotion) runesRef.current.rotation.y += delta * 0.08
   })
 
   return (
@@ -165,74 +98,8 @@ function LibraryOfTheEnd() {
         </Html>
       )}
       <group ref={ref} position-y={15}>
-        {/* ── ilha rochosa invertida, compacta, sob a fortaleza ── */}
-        <mesh position-y={-7} castShadow>
-          <cylinderGeometry args={[15, 9, 7, 8]} />
-          <meshStandardMaterial color="#241d16" roughness={0.95} flatShading />
-        </mesh>
-        <mesh position-y={-13} rotation={[Math.PI, .4, 0]}>
-          <coneGeometry args={[9, 12, 6]} />
-          <meshStandardMaterial color="#1d1711" roughness={1} flatShading />
-        </mesh>
-        {/* três fragmentos curtos pendurados na ponta */}
-        {[0, 2.4, 4.2].map((a, i) => (
-          <mesh key={i} position={[Math.cos(a) * 5, -17, Math.sin(a) * 5]} rotation-x={Math.PI}>
-            <coneGeometry args={[1.4, 5 + i, 5]} />
-            <meshStandardMaterial color="#1d1711" roughness={1} flatShading />
-          </mesh>
-        ))}
-
-        {/* ── muralha-base e pátio ── */}
-        <mesh position-y={1} castShadow receiveShadow>
-          <boxGeometry args={[30, 4, 24]} />
-          <meshStandardMaterial color="#2a221b" roughness={0.88} />
-        </mesh>
-        {/* ameias na borda da muralha */}
-        {Array.from({ length: 12 }, (_, i) => {
-          const x = (i / 11 - 0.5) * 28
-          return (
-            <mesh key={i} position={[x, 3.6, 12]} castShadow>
-              <boxGeometry args={[1.4, 1.4, 1.4]} />
-              <meshStandardMaterial color={FORT_TRIM} roughness={0.85} />
-            </mesh>
-          )
-        })}
-
-        {/* ── torre-mestra central, com muitas águas ── */}
-        <group position={[0, 3, 0]}>
-          <CastleTower h={13} w={9} tiers={3} />
-        </group>
-        {/* ── torres flanqueando, alturas variadas ── */}
-        <group position={[-13, 3, 3]}>
-          <CastleTower h={9} w={6} tiers={2} />
-        </group>
-        <group position={[13, 3, -2]}>
-          <CastleTower h={11} w={6.5} tiers={2} />
-        </group>
-        <group position={[9, 3, 9]}>
-          <CastleTower h={8} w={4.5} tiers={2} lit={false} />
-        </group>
-        <group position={[-10, 3, -8]}>
-          <CastleTower h={10} w={5} tiers={2} />
-        </group>
-
-        {/* ── ponte suspensa ligando duas torres ── */}
-        <mesh position={[-6.5, 9.5, 1.5]} rotation-z={0.05} castShadow>
-          <boxGeometry args={[13, 0.7, 2.2]} />
-          <meshStandardMaterial color={FORT_TRIM} roughness={0.85} />
-        </mesh>
-
-        {/* ── poucos fragmentos orbitando, presos pela gravidade rúnica ── */}
-        {Array.from({ length: 3 }, (_, i) => {
-          const a = (i / 3) * Math.PI * 2
-          const r = 19 + i * 2
-          return (
-            <mesh key={i} position={[Math.cos(a) * r, 8 + i * 4, Math.sin(a) * r]} rotation={[a, a * 2, 0]}>
-              <dodecahedronGeometry args={[1.1]} />
-              <meshStandardMaterial color="#2a221b" roughness={0.95} emissive="#d4a017" emissiveIntensity={0.12} flatShading />
-            </mesh>
-          )
-        })}
+        <LibraryIsland />
+        <LibraryArchitecture />
       </group>
 
       {/* ── runas de gravidade girando sob a fortaleza ── */}
@@ -483,7 +350,41 @@ function MonumentGate() {
   </group>
 }
 
-function ArchivePavilion() {
+const archiveLanterns: SceneryPiece[] = [-4.7, 4.7].map((x) => ({ position: [x, 0, 2.1] }))
+const oasisLanterns: SceneryPiece[] = [{ position: [5.8, -.1, 1.2] }]
+
+function HorizonLanterns({ placements }: { placements: SceneryPiece[] }) {
+  const body = useMemo(() => mergeLandmarkParts([
+    new THREE.BoxGeometry(.9, .28, .9).translate(0, .14, 0),
+    new THREE.CylinderGeometry(.18, .27, .85, 5).translate(0, .67, 0),
+    new THREE.CylinderGeometry(.48, .29, .23, 4).translate(0, 1.16, 0),
+    new THREE.CylinderGeometry(.15, .62, .32, 4).rotateY(Math.PI / 4).translate(0, 1.88, 0),
+  ]), [])
+  useEffect(() => () => body.dispose(), [body])
+  const glass = useMemo(() => placements.map(({ position: [x, y, z] }): SceneryPiece => ({ position: [x, y + 1.48, z] })), [placements])
+  return <>
+    <SceneryInstances pieces={placements} castShadow>
+      <primitive object={body} attach="geometry" />
+      <meshStandardMaterial color={DARK_STONE} roughness={.93} />
+    </SceneryInstances>
+    <SceneryInstances pieces={glass}>
+      <boxGeometry args={[.48, .5, .48]} />
+      <meshStandardMaterial color="#ffcb75" emissive="#ffae42" emissiveIntensity={1.8} />
+    </SceneryInstances>
+  </>
+}
+
+const archiveStairs: SceneryPiece[] = [0, 1, 2].map((i) => ({
+  position: [0, .08 - i * .15, 3.4 + i * .45],
+  scale: [4.8 + i * .3, .2, .7],
+}))
+const archiveDeskLegs: SceneryPiece[] = [-1.4, 1.4].map((x) => ({ position: [x, .78, .9] }))
+const archivePaperRods: SceneryPiece[] = [-1.16, 1.16].map((x) => ({
+  position: [x, 1.32, .9],
+  rotation: [Math.PI / 2, 0, 0],
+}))
+
+function ArchivePavilion({ compact }: { compact: boolean }) {
   const texture = useStoneTexture()
   const shelves = useMemo(() => {
     const pieces = []
@@ -502,22 +403,33 @@ function ArchivePavilion() {
     return pieces
   }, [])
   return <group rotation-y={.28}>
-    <mesh position-y={.15} castShadow receiveShadow><boxGeometry args={[8.4, .6, 6.4]} /><meshStandardMaterial color="#666959" bumpMap={texture} bumpScale={.1} roughness={.95} /></mesh>
-    {[0, 1, 2].map((i) => <mesh key={i} position={[0, .08 - i * .15, 3.4 + i * .45]} receiveShadow><boxGeometry args={[4.8 + i * .3, .2, .7]} /><meshStandardMaterial color="#85816b" roughness={.95} /></mesh>)}
+    <mesh position-y={.15} castShadow receiveShadow><boxGeometry args={[8.4, .6, 6.4]} /><meshStandardMaterial color="#666959" bumpMap={compact ? null : texture} bumpScale={.1} roughness={.95} /></mesh>
+    <SceneryInstances pieces={archiveStairs} receiveShadow>
+      <boxGeometry /><meshStandardMaterial color="#85816b" roughness={.95} />
+    </SceneryInstances>
     <StoneInstances pieces={beams} color="#4a3d2e" />
     <StoneInstances pieces={shelves} />
-    <mesh position={[0, 2.6, -2.49]}><boxGeometry args={[7.1, 4.4, .14]} /><meshStandardMaterial color="#333e37" bumpMap={texture} bumpScale={.04} roughness={.95} /></mesh>
-    <group position-y={5.05}><PagodaRoof baseW={7.7} tiers={1} tierH={2.15} /></group>
+    <mesh position={[0, 2.6, -2.49]}><boxGeometry args={[7.1, 4.4, .14]} /><meshStandardMaterial color="#333e37" bumpMap={compact ? null : texture} bumpScale={.04} roughness={.95} /></mesh>
+    <group position-y={5.05}><PagodaRoof baseW={7.7} tiers={1} tierH={2.15} compact={compact} /></group>
     <mesh position={[0, 1.15, .9]} castShadow><boxGeometry args={[3.6, .21, 1.6]} /><meshStandardMaterial color="#5a4532" roughness={.8} /></mesh>
-    {[-1.4, 1.4].map((x) => <mesh key={x} position={[x, .78, .9]}><boxGeometry args={[.2, .75, 1.2]} /><meshStandardMaterial color="#493e2f" roughness={.85} /></mesh>)}
+    <SceneryInstances pieces={archiveDeskLegs}>
+      <boxGeometry args={[.2, .75, 1.2]} /><meshStandardMaterial color="#493e2f" roughness={.85} />
+    </SceneryInstances>
     <mesh position={[0, 1.265, .9]} rotation-x={-Math.PI / 2}><planeGeometry args={[2.25, 1]} /><meshStandardMaterial color="#d8c99d" roughness={1} side={THREE.DoubleSide} /></mesh>
-    {[-1, 1].map((x) => <mesh key={x} position={[x * 1.16, 1.32, .9]} rotation-x={Math.PI / 2}><cylinderGeometry args={[.09, .09, 1.12, 10]} /><meshStandardMaterial color="#796547" roughness={.8} /></mesh>)}
-    {[-1, 1].map((x) => <StoneLantern key={x} position={[x * 4.7, 0, 2.1]} />)}
+    <SceneryInstances pieces={archivePaperRods}>
+      <cylinderGeometry args={[.09, .09, 1.12, 10]} /><meshStandardMaterial color="#796547" roughness={.8} />
+    </SceneryInstances>
+    {compact ? <HorizonLanterns placements={archiveLanterns} /> : archiveLanterns.map(({ position }) =>
+      <StoneLantern key={position[0]} position={position} />)}
     <mesh position={[0, 4, .2]}><sphereGeometry args={[.33, 12, 10]} /><meshStandardMaterial color="#ffd391" emissive="#ffaf44" emissiveIntensity={1.1} /></mesh>
   </group>
 }
 
-function OasisGarden() {
+const oasisWalkway: SceneryPiece[] = Array.from({ length: 11 }, (_, i) => ({
+  position: [1.8, .6 + Math.sin(i / 10 * Math.PI) * .55, -3 + i * .6],
+}))
+
+function OasisGarden({ compact }: { compact: boolean }) {
   const bank = useMemo(() => Array.from({ length: 38 }, (_, i) => {
     const a = i / 38 * Math.PI * 2
     return { position: [Math.cos(a) * 5.3, .18 + Math.sin(i * 2) * .11, Math.sin(a) * 3.7] as [number, number, number], scale: [.63 + (i % 3) * .1, .44, .64] as [number, number, number], rotation: [.1, a, i * .4] as [number, number, number], color: ['#65705c', '#81866a', '#a49a77'][i % 3] }
@@ -526,29 +438,51 @@ function OasisGarden() {
     const a = i * 2.4, r = .7 + (i % 5) * .45
     return { position: [-3 + Math.cos(a) * r, 5.3 + Math.sin(i * 1.7) * .45 + (i % 3) * .35, -1.9 + Math.sin(a) * r * .65] as [number, number, number], scale: [1.18, .45, .95] as [number, number, number], rotation: [0, a, .12] as [number, number, number], color: ['#67794d', '#85945b', '#455c42', '#9b9b62'][i % 4] }
   }), [])
-  const branches = useMemo(() => [
+  const branches = useMemo(() => mergeLandmarkParts([
     [[-3, -.2, -2], [-3.4, 2, -2], [-2.8, 3.8, -2], [-3.1, 5.6, -2]],
     [[-3.15, 2.3, -2], [-4.2, 3.5, -2], [-4.9, 4.5, -2.5]],
     [[-2.9, 3.5, -2], [-1.6, 4.3, -1.8], [-.7, 4.9, -1.5]],
     [[-3, 3.3, -2], [-3.3, 4.6, -.9], [-4, 5.1, -.3]],
-  ].map((points) => new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z)))), [])
+  ].map((points, i) => {
+    const curve = new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z)))
+    return new THREE.TubeGeometry(curve, compact ? 8 : 16, i === 0 ? .23 : .105, compact ? 5 : 7, false)
+  })), [compact])
+  useEffect(() => () => branches.dispose(), [branches])
   return <group>
-    <mesh position-y={-.22} scale={[1.45, 1, 1]}><cylinderGeometry args={[3.8, 4, .7, 48]} /><meshStandardMaterial color="#555f46" roughness={1} /></mesh>
+    <mesh position-y={-.22} scale={[1.45, 1, 1]}><cylinderGeometry args={[3.8, 4, .7, compact ? 20 : 48]} /><meshStandardMaterial color="#555f46" roughness={1} /></mesh>
     <group position-y={.17}><OasisWater /></group>
     <StoneInstances pieces={bank} kind="rock" />
-    {branches.map((curve, i) => <mesh key={i} castShadow><tubeGeometry args={[curve, 16, i === 0 ? .23 : .105, 7, false]} /><meshStandardMaterial color="#585343" roughness={1} /></mesh>)}
+    <mesh geometry={branches} castShadow><meshStandardMaterial color="#585343" roughness={1} /></mesh>
     <StoneInstances pieces={leaves} kind="rock" />
-    {Array.from({ length: 11 }, (_, i) => <mesh key={i} position={[1.8, .6 + Math.sin(i / 10 * Math.PI) * .55, -3 + i * .6]} receiveShadow castShadow><boxGeometry args={[1.5, .13, .51]} /><meshStandardMaterial color="#796c4e" roughness={.9} /></mesh>)}
-    <StoneLantern position={[5.8, -.1, 1.2]} />
+    <SceneryInstances pieces={oasisWalkway} castShadow receiveShadow>
+      <boxGeometry args={[1.5, .13, .51]} /><meshStandardMaterial color="#796c4e" roughness={.9} />
+    </SceneryInstances>
+    {compact ? <HorizonLanterns placements={oasisLanterns} /> : <StoneLantern position={oasisLanterns[0].position} />}
   </group>
 }
 
+const archiveAnchor = new THREE.Vector3(-29, duneHeight(-29, -19) + 3.8, -19)
+const oasisAnchor = new THREE.Vector3(30, duneHeight(30, 9) + 3.3, 9)
+const placeHoverIds = new Set(['__gate__', '__archive__', '__oasis__'])
+
 function VisitablePlaces() {
-  const hovered = useShrineStore((s) => s.hoveredSibling)
+  const hovered = useShrineStore((s) => s.hoveredSibling && placeHoverIds.has(s.hoveredSibling) ? s.hoveredSibling : null)
+  const activeLandmark = useShrineStore((s) => s.activeLandmark)
+  const cinematic = useExperienceSettings((s) => s.quality === 'cinematic')
+  const [distant, setDistant] = useState({ archive: false, oasis: false })
+  useFrame(({ camera, size }) => {
+    if (cinematic || !(camera instanceof THREE.PerspectiveCamera)) return
+    const focalPixels = size.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.getEffectiveFOV()) / 2))
+    const archive = activeLandmark !== 'archive' &&
+      focalPixels * 7.8 < archiveAnchor.distanceTo(camera.position) * (distant.archive ? 112 : 100)
+    const oasis = activeLandmark !== 'oasis' &&
+      focalPixels * 6.5 < oasisAnchor.distanceTo(camera.position) * (distant.oasis ? 112 : 100)
+    if (archive !== distant.archive || oasis !== distant.oasis) setDistant({ archive, oasis })
+  })
   const places = [
     { id: 'gate' as const, x: 0, z: 22, title: 'Portão do Último Juramento', eyebrow: 'O limiar', height: 9.5, object: <MonumentGate /> },
-    { id: 'archive' as const, x: -29, z: -19, title: 'Arquivo dos Nomes Perdidos', eyebrow: 'Memória do clã', height: 8, object: <ArchivePavilion /> },
-    { id: 'oasis' as const, x: 30, z: 9, title: 'Oásis da Última Primavera', eyebrow: 'Um lugar para lembrar', height: 7, object: <OasisGarden /> },
+    { id: 'archive' as const, x: -29, z: -19, title: 'Arquivo dos Nomes Perdidos', eyebrow: 'Memória do clã', height: 8, object: <ArchivePavilion compact={!cinematic && distant.archive && activeLandmark !== 'archive'} /> },
+    { id: 'oasis' as const, x: 30, z: 9, title: 'Oásis da Última Primavera', eyebrow: 'Um lugar para lembrar', height: 7, object: <OasisGarden compact={!cinematic && distant.oasis && activeLandmark !== 'oasis'} /> },
   ]
   useCursor(places.some((place) => hovered === `__${place.id}__`))
   return <group>{places.map((place) => <group key={place.id} position={[place.x, duneHeight(place.x, place.z), place.z]}

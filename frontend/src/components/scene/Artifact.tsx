@@ -1,4 +1,3 @@
-import { useStoneTexture } from '../../lib/useStoneTexture'
 import { useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
@@ -11,7 +10,6 @@ import { playWeaponChime, playWeaponDraw } from '../../lib/weaponAudio'
 import { useShrineStore } from '../../store/useShrineStore'
 import { useExpedition } from '../../store/useExpedition'
 import { useExperienceSettings } from '../../store/useExperienceSettings'
-import { BRONZE, DARK_STONE } from './WorldDetails'
 
 interface ArtifactProps {
   seed: ArtifactSeed
@@ -22,7 +20,6 @@ interface ArtifactProps {
  *  emissivo e amplia a arma; clique dispara a inspeção (CameraRig + overlay). */
 export function Artifact({ seed, position }: ArtifactProps) {
   const reducedMotion = useExperienceSettings((s) => s.reducedMotion)
-  const texture = useStoneTexture()
   const select = useShrineStore((s) => s.select)
   const setHovered = useShrineStore((s) => s.setHovered)
   const hovered = useShrineStore((s) => s.hoveredSibling === seed.id)
@@ -33,12 +30,12 @@ export function Artifact({ seed, position }: ArtifactProps) {
   const { model, glowMaterials, animations } = useWeaponModel(seed.id)
   useIdleAnimation(model, animations)
   const weaponRef = useRef<THREE.Group>(null)
-  const fixedTurn = useExpedition((s) => s.studying && s.active === seed.id ? s.weaponTurn : undefined)
-  const spinRef = useInspectSpin(selected, fixedTurn)
+  const storyStudy = useExpedition((s) => s.studying && s.active === seed.id)
+  const spinRef = useInspectSpin(selected, storyStudy)
 
   useFrame((_, delta) => {
     // Em inspeção a arma também acende — o close não fica apagado
-    const lit = hovered || selected || fixedTurn !== undefined
+    const lit = hovered || selected || storyStudy
     for (const m of glowMaterials) {
       m.emissiveIntensity = THREE.MathUtils.damp(m.emissiveIntensity, lit ? 3.2 : 1.2, 6, delta)
     }
@@ -65,14 +62,10 @@ export function Artifact({ seed, position }: ArtifactProps) {
       onPointerOut={() => setHovered(null)}
     >
       <group rotation-y={Math.atan2(position[0], position[2])}>
-        <mesh position-y={.55} castShadow receiveShadow><cylinderGeometry args={[1.02, 1.15, .25, 8]} /><meshStandardMaterial color="#575e50" roughness={.95} bumpMap={texture} bumpScale={.07} /></mesh>
-        <mesh position-y={1.03} castShadow receiveShadow><cylinderGeometry args={[.59, .83, .83, 8]} /><meshStandardMaterial color={DARK_STONE} roughness={.85} bumpMap={texture} bumpScale={.085} /></mesh>
-        <mesh position-y={1.45}><cylinderGeometry args={[.74, .61, .15, 8]} /><meshStandardMaterial color={BRONZE} metalness={.65} roughness={.48} /></mesh>
-        <mesh position-y={1.63} castShadow><cylinderGeometry args={[.91, .75, .22, 8]} /><meshStandardMaterial color="#596153" roughness={.8} bumpMap={texture} bumpScale={.06} /></mesh>
+        {/* As pedras visíveis são desenhadas em lote por ArtifactPedestals. */}
+        <mesh position-y={1.09}><cylinderGeometry args={[.9, 1.15, 1.33, 8]} /><meshBasicMaterial visible={false} /></mesh>
         <mesh position-y={1.76} rotation-x={-Math.PI / 2}><ringGeometry args={[.5, .72, 8]} /><meshStandardMaterial color={seed.color} emissive={seed.color} emissiveIntensity={selected || hovered ? 1.6 : .45} metalness={.3} roughness={.5} /></mesh>
-        {[-1, 1].map((x) => <mesh key={x} position={[x * .44, 1.02, .54]} rotation-z={x * -.12}><boxGeometry args={[.035, .65, .035]} /><meshStandardMaterial color={BRONZE} metalness={.6} roughness={.45} /></mesh>)}
         <mesh position={[0, 1.04, .64]} rotation={[0, 0, Math.PI / 4]}><boxGeometry args={[.2, .2, .025]} /><meshStandardMaterial color={seed.color} emissive={seed.color} emissiveIntensity={.5} metalness={.5} roughness={.45} /></mesh>
-        {Array.from({ length: seed.order }, (_, i) => <mesh key={i} position={[(i - (seed.order - 1) / 2) * .062, .78, .72]}><boxGeometry args={[.023, .09, .018]} /><meshStandardMaterial color={BRONZE} roughness={.6} metalness={.4} /></mesh>)}
       </group>
 
       <Float speed={reducedMotion ? 0 : 1.8} rotationIntensity={reducedMotion ? 0 : 0.24} floatIntensity={reducedMotion ? 0 : 1} floatingRange={[-0.15, 0.4]}>
@@ -86,9 +79,6 @@ export function Artifact({ seed, position }: ArtifactProps) {
       <group position-y={3.2}>
         <ArtifactAura id={seed.id} color={seed.color} />
       </group>
-
-      {/* Luz pontual fraca pra arma "banhar" o pedestal com sua cor */}
-      <pointLight position-y={3} color={seed.color} intensity={2.5} distance={5} decay={2} />
 
       {/* Nameplate de hover (dados do índice da API) */}
       {hovered && summary && (

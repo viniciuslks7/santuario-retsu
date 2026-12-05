@@ -17,16 +17,23 @@ export function useWeaponModel(id: string) {
   const built = useMemo(() => {
     const model = scene.clone(true)
     const glowMaterials: THREE.MeshStandardMaterial[] = []
+    const materials: THREE.Material[] = []
     model.traverse((obj) => {
       if (!(obj instanceof THREE.Mesh)) return
       obj.castShadow = true
       const cloned = (obj.material as THREE.MeshStandardMaterial).clone()
       obj.material = cloned
+      materials.push(cloned)
       if (cloned.name === 'glow') glowMaterials.push(cloned)
     })
-    return { model, glowMaterials }
+    return { model, glowMaterials, materials }
   }, [scene])
-  return { ...built, animations }
+  useEffect(() => () => {
+    // As geometrias e texturas pertencem ao cache do GLTF. Os materiais
+    // duplicados pertencem à arma e saem da cena ao entrar em uma sala.
+    for (const material of built.materials) material.dispose()
+  }, [built])
+  return { model: built.model, glowMaterials: built.glowMaterials, animations }
 }
 
 /** Toca o clip idle embutido no GLB sobre o modelo clonado (mixer por instância). */
