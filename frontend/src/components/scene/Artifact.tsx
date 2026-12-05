@@ -9,6 +9,7 @@ import { ArtifactAura } from './ArtifactAura'
 import type { ArtifactSeed } from '../../lib/artifacts'
 import { playWeaponChime, playWeaponDraw } from '../../lib/weaponAudio'
 import { useShrineStore } from '../../store/useShrineStore'
+import { useExpedition } from '../../store/useExpedition'
 import { useExperienceSettings } from '../../store/useExperienceSettings'
 import { BRONZE, DARK_STONE } from './WorldDetails'
 
@@ -32,11 +33,12 @@ export function Artifact({ seed, position }: ArtifactProps) {
   const { model, glowMaterials, animations } = useWeaponModel(seed.id)
   useIdleAnimation(model, animations)
   const weaponRef = useRef<THREE.Group>(null)
-  const spinRef = useInspectSpin(selected)
+  const fixedTurn = useExpedition((s) => s.studying && s.active === seed.id ? s.weaponTurn : undefined)
+  const spinRef = useInspectSpin(selected, fixedTurn)
 
   useFrame((_, delta) => {
     // Em inspeção a arma também acende — o close não fica apagado
-    const lit = hovered || selected
+    const lit = hovered || selected || fixedTurn !== undefined
     for (const m of glowMaterials) {
       m.emissiveIntensity = THREE.MathUtils.damp(m.emissiveIntensity, lit ? 3.2 : 1.2, 6, delta)
     }

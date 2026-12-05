@@ -5,6 +5,7 @@ import {
   SHRINE_RADIUS,
 } from './artifacts'
 import { duneHeight } from './dunes'
+import type { EncounterId } from '../data/expedition'
 
 export interface CameraShot {
   position: [number, number, number]
@@ -88,4 +89,22 @@ export const LANDMARK_SHOTS: Record<'gate' | 'archive' | 'oasis', CameraShot> = 
   gate: { position: [7, 7, 33], target: [0, 4, 22] },
   archive: { position: [-18, 11, -5], target: [-29, 4, -19] },
   oasis: { position: [19, 9, 22], target: [30, 2, 9] },
+}
+
+export const OBSERVATORY_SHOT: CameraShot = {
+  position: [5, 8, -9],
+  target: [-3, 3.2, -21],
+}
+
+export const ENCOUNTER_SHOTS: Record<EncounterId, CameraShot> = {
+  iwao: { position: [6, 7, 34], target: [0, 4.3, 22] },
+  setsuna: { position: [-9, 7.1, 31], target: [0, 5.2, 22] },
+  lara: { position: [-6, 5.5, 31], target: [1.6, 3.6, 22] },
+  tsumugi: { position: [-17, 9, -7], target: [-29, 3.6, -19] },
+  raizo: { position: [-17, 6.2, -19], target: [-29, 3.2, -19] },
+  kyoya: { position: [-22, 10, -31], target: [-29, 5, -19] },
+  mizuki: { position: [23, 7.7, 19], target: [30, 3, 9] },
+  haruki: { position: [32, 6.5, 20], target: [31, 2.25, 9] },
+  ranmaru: { position: [36, 7, 15], target: [31, 3.9, 9] },
+  chosen: { position: [17, 6.5, -7], target: [26, CHOSEN_POSITION[1] + 2.2, -17] },
 }

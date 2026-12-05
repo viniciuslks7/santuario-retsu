@@ -13,12 +13,14 @@ import { Shrine } from './Shrine'
 import { FOG_FAR, FOG_NEAR } from '../../lib/storm'
 import { useExperienceSettings } from '../../store/useExperienceSettings'
 import { useShrineStore } from '../../store/useShrineStore'
+import { useExpedition } from '../../store/useExpedition'
 
 export function Experience() {
   const cinematic = useExperienceSettings((s) => s.quality === 'cinematic')
   const reducedMotion = useExperienceSettings((s) => s.reducedMotion)
   const autoTour = useExperienceSettings((s) => s.autoTour)
   const overview = useShrineStore((s) => s.currentView === 'overview' && !s.isAnimating)
+  const free = useExpedition((s) => s.free)
 
   return (
     <>
@@ -39,7 +41,7 @@ export function Experience() {
 
       <OrbitControls
         makeDefault
-        autoRotate={autoTour && overview && !reducedMotion}
+        autoRotate={free && autoTour && overview && !reducedMotion}
         autoRotateSpeed={0.45}
         onStart={() => useExperienceSettings.getState().setAutoTour(false)}
         enableDamping={!reducedMotion}

@@ -12,6 +12,7 @@ import { PagodaRoof, WindowWall } from './Landmarks'
 import { BRONZE, DARK_STONE, ShrineCourt, StoneInstances } from './WorldDetails'
 import { useExperienceSettings } from '../../store/useExperienceSettings'
 import { useShrineStore } from '../../store/useShrineStore'
+import { discoveryCount, useExpedition } from '../../store/useExpedition'
 import {
   ARTIFACT_SEEDS,
   CHOSEN_POSITION,
@@ -145,11 +146,13 @@ function ChosenBlade() {
   const hovered = useShrineStore((s) => s.hoveredSibling === CHOSEN_SEED.id)
   const selected = useShrineStore((s) => s.selectedSibling === CHOSEN_SEED.id)
   // depois da tempestade a lâmina não volta a dormir
-  const awakened = useShrineStore((s) => s.stormPhase === 'done')
+  const sworn = useShrineStore((s) => s.stormPhase === 'done')
+  const awakened = useExpedition((s) => discoveryCount(s.answers) >= 9) || sworn
   useCursor(hovered)
   const { model, glowMaterials, animations } = useWeaponModel(CHOSEN_SEED.id)
   useIdleAnimation(model, animations)
-  const spinRef = useInspectSpin(selected)
+  const fixedTurn = useExpedition((s) => s.studying && s.active === 'chosen' ? s.weaponTurn : undefined)
+  const spinRef = useInspectSpin(selected, fixedTurn)
 
   useFrame((_, delta) => {
     // Encontrada (hover), em inspeção ou desperta: a pressão espiritual acorda
@@ -208,7 +211,8 @@ function ChosenBlade() {
 /** Pilar de luz pálida sobre a Sem-Nome — o farol que a tempestade acende.
  *  Cor HDR (>1) pro Bloom estourar de leve; opacidade sobe em fade lento. */
 function AwakenedBeacon() {
-  const awakened = useShrineStore((s) => s.stormPhase === 'done')
+  const sworn = useShrineStore((s) => s.stormPhase === 'done')
+  const awakened = useExpedition((s) => discoveryCount(s.answers) >= 9) || sworn
   const matRef = useRef<THREE.MeshBasicMaterial>(null)
   const lightRef = useRef<THREE.PointLight>(null)
   const beaconColor = useMemo(() => new THREE.Color(1.7, 1.6, 1.4), [])

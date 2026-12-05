@@ -6,17 +6,24 @@ import { Experience } from './Experience'
 import { useShrineStore } from '../../store/useShrineStore'
 import { useExperienceSettings } from '../../store/useExperienceSettings'
 import { useObservatory } from '../../store/useObservatory'
+import { observatoryUnlocked, useExpedition } from '../../store/useExpedition'
+import { assetUrl } from '../../lib/assetUrl'
 
 interface ReadingActions {
   onJournal: () => void
   onAtlas: () => void
 }
 function SceneFallback({ onJournal, onAtlas }: ReadingActions) {
+  const gamebook = useExpedition((s) => !s.free)
+  const skyOpen = useExpedition((s) => observatoryUnlocked(s.answers))
+  if (gamebook) return <div className="quest-scene-fallback" aria-hidden="true" style={{
+    backgroundImage: 'linear-gradient(#141c2033,#121b207d),url("' + assetUrl('sanctuary-fallback.webp') + '")',
+  }} />
   return <div className="scene-status"><span className="clan-seal" aria-hidden="true">烈</span>
     <h2>O deserto aguarda.</h2><p>Não foi possível iniciar a cena 3D. Você pode seguir a trilha de Lia pelo mapa ou ler as crônicas.</p>
     <button className="explore-button" onClick={onAtlas}>Explorar o mapa dos ecos</button>
     <button className="text-action mt-4" onClick={onJournal}>Ler as crônicas sem 3D</button>
-    <button className="text-action mt-4" onClick={() => useObservatory.getState().open()}>Abrir o observatório</button>
+    {skyOpen && <button className="text-action mt-4" onClick={() => useObservatory.getState().open()}>Abrir o observatório</button>}
     <button className="intro-secondary" onClick={() => window.location.reload()}>Tentar o 3D novamente</button>
   </div>
 }

@@ -9,6 +9,8 @@ import { WeaponGlyph } from './WeaponGlyph'
 import { ARTIFACT_SEEDS } from '../../lib/artifacts'
 import { useEchoes } from '../../store/useEchoes'
 import { useObservatory } from '../../store/useObservatory'
+import { CONSTELLATION_ORDER } from '../../data/constellations'
+import { observatoryUnlocked, useExpedition } from '../../store/useExpedition'
 import './observatory-nav.css'
 
 export function Hud({ onJournal, onAtlas }: { onJournal: () => void; onAtlas: () => void }) {
@@ -24,6 +26,7 @@ export function Hud({ onJournal, onAtlas }: { onJournal: () => void; onAtlas: ()
   const settings = useExperienceSettings()
   const echoCount = useEchoes((s) => s.solved.length)
   const stars = useObservatory((s) => s.completed.length)
+  const skyOpen = useExpedition((s) => observatoryUnlocked(s.answers))
   const [soundOn, setSoundOn] = useState(false)
   const [popover, setPopover] = useState<'settings' | 'help' | null>(null)
   const discoveredCount = ARTIFACT_SEEDS.filter((s) => discovered.has(s.id)).length
@@ -86,9 +89,9 @@ export function Hud({ onJournal, onAtlas }: { onJournal: () => void; onAtlas: ()
     </section>}
     {!inspecting && hasEntered && <section className="expedition-card"><p className="eyebrow">SUA EXPEDIÇÃO</p><h2>{discoveredCount === 9 ? 'O juramento está completo.' : 'O deserto guarda seus nomes.'}</h2><p>{discoveredCount === 9 ? 'Há uma última história além do círculo.' : 'Aproxime-se de uma lâmina ou siga os caminhos além do santuário.'}</p><button onClick={explore}>{discoveredCount ? 'Encontrar a próxima lâmina' : 'Conhecer a primeira lâmina'} <span>↗</span></button></section>}
     {inspecting && <button className="back-button" onClick={() => useShrineStore.getState().clearSelection()}><span aria-hidden="true">←</span> Voltar ao santuário <kbd>Esc</kbd></button>}
-    {!inspecting && <button className="sky-launch" aria-label="Observatório" aria-haspopup="dialog" onClick={() => useObservatory.getState().open()}>
+    {!inspecting && skyOpen && <button className="sky-launch" aria-label="Observatório" aria-haspopup="dialog" onClick={() => useObservatory.getState().open()}>
       <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="24" cy="24" r="16" /><ellipse cx="24" cy="24" rx="9" ry="20" transform="rotate(36 24 24)" /><path d="M5 32 40 14M11 40l23-33M24 20v8m-4-4h8"/><circle cx="35" cy="12" r="2.5" fill="currentColor"/></svg>
-      <span><strong>Observatório</strong><small>{stars ? stars + ' de 3 constelações' : 'Traçar constelações'}</small></span>
+      <span><strong>Observatório</strong><small>{stars ? stars + ' de ' + CONSTELLATION_ORDER.length + ' constelações' : 'Traçar constelações'}</small></span>
     </button>}
     <div className="storm-notice" role="status">
       {stormPhase === 'raging' && 'O deserto responde ao juramento…'}

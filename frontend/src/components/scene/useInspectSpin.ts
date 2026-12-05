@@ -8,7 +8,7 @@ import { useExperienceSettings } from '../../store/useExperienceSettings'
  *  desabilitado nesse estado, então o arrasto não briga com a câmera; o
  *  clique raso na areia (delta < 4) continua voltando pra visão geral.
  *  Ao sair da inspeção, a arma volta suavemente pro ângulo original. */
-export function useInspectSpin(active: boolean) {
+export function useInspectSpin(active: boolean, fixedTurn?: number) {
   const groupRef = useRef<THREE.Group>(null)
   const target = useRef({ yaw: 0, pitch: 0 })
   const dragging = useRef(false)
@@ -58,7 +58,8 @@ export function useInspectSpin(active: boolean) {
     }
     const g = groupRef.current
     if (!g) return
-    g.rotation.y = THREE.MathUtils.damp(g.rotation.y, target.current.yaw, 8, delta)
+    const yaw = fixedTurn ?? target.current.yaw
+    g.rotation.y = reducedMotion && fixedTurn !== undefined ? yaw : THREE.MathUtils.damp(g.rotation.y, yaw, 8, delta)
     g.rotation.x = THREE.MathUtils.damp(g.rotation.x, target.current.pitch, 8, delta)
   })
 
