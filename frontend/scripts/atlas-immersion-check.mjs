@@ -122,8 +122,17 @@ try {
   await relief.waitForFunction((selector, x) => Math.abs(document.querySelector(selector).getBoundingClientRect().x - x) > 3, {}, goal, before)
   assert.match(await relief.$eval('.atlas-log h3', (el) => el.textContent), /Portões/, 'Arrastar uma marca iniciou uma visita')
   await capture(relief, 'atlas-relevo-girado')
+  // Touch the projected destination after the last camera update reaches the screen.
+  await relief.waitForFunction(async (selector) => {
+    const el = document.querySelector(selector)
+    const before = el.getBoundingClientRect()
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    const after = el.getBoundingClientRect()
+    return Math.hypot(after.x - before.x, after.y - before.y) < .25 &&
+      el.contains(document.elementFromPoint(after.x + after.width / 2, after.y + after.height / 2))
+  }, {}, goal)
   await touch(relief, goal)
-  assert.match(await relief.$eval('.atlas-log h3', (el) => el.textContent), /Jardins/)
+  await relief.waitForFunction(() => document.querySelector('.atlas-log h3')?.textContent.includes('Jardins'))
   await touch(relief, aria('Fechar mapa'))
   assert.equal(await relief.$eval(':focus', (el) => el.textContent), 'Mapa')
   assert.ok(await relief.$('.quest[data-chapter="iwao"] .quest-portrait img'))

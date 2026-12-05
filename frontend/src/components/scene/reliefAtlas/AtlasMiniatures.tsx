@@ -223,7 +223,7 @@ function Miniature({ site, main, optional, state, selected, showLabel, onPick, l
   const canvas = useThree((context) => context.gl.domElement)
   const portal = useMemo(() => canvas.parentElement ? { current: canvas.parentElement } : undefined, [canvas])
   const zoom = useThree(({ size }) => atlasZoom(size.width, size.height))
-  const press = useRef<[number, number] | null>(null)
+  const press = useRef<{ id: number; x: number; y: number; dragged: boolean; touch: boolean } | null>(null)
   const [hovered, setHovered] = useState(false)
   const silhouette = useMemo(() => prototypes[site](), [site])
   const label = useMemo(() => labelTexture(site, state), [site, state])
@@ -262,12 +262,26 @@ function Miniature({ site, main, optional, state, selected, showLabel, onPick, l
     {(main || optional) && <Html center portal={portal} position={[0, 1.1, 0]} zIndexRange={[6, 2]}>
       <button type="button" className="relief-mark" data-site={site} aria-label={SITE_LABELS[site]}
         aria-description={[main && 'Próximo objetivo', optional && 'Descoberta opcional'].filter(Boolean).join('. ')}
-        onPointerDown={(event) => { press.current = [event.clientX, event.clientY] }}
+        onPointerDown={(event) => {
+          press.current = event.isPrimary && event.button === 0
+            ? { id: event.pointerId, x: event.clientX, y: event.clientY, dragged: false, touch: event.pointerType === 'touch' }
+            : null
+        }}
+        onPointerMove={(event) => {
+          const start = press.current
+          if (start?.id === event.pointerId && Math.hypot(event.clientX - start.x, event.clientY - start.y) >= 5) start.dragged = true
+        }}
+        onPointerCancel={() => { press.current = null }}
+        onPointerUp={(event) => {
+          const start = press.current
+          if (start?.id !== event.pointerId || !start.touch || start.dragged) return
+          if (Math.hypot(event.clientX - start.x, event.clientY - start.y) < 5) onPick(site)
+        }}
         onClick={(event) => {
           event.stopPropagation()
           const start = press.current
           press.current = null
-          if (!event.detail || !start || Math.hypot(event.clientX - start[0], event.clientY - start[1]) < 5) onPick(site)
+          if (!event.detail || (start && !start.touch && !start.dragged && Math.hypot(event.clientX - start.x, event.clientY - start.y) < 5)) onPick(site)
         }}>
         <AtlasMarks main={main} optional={optional} />
       </button>
