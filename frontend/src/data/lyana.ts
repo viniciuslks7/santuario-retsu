@@ -1,4 +1,4 @@
-import type { ConstellationId } from './constellations'
+import { CONSTELLATIONS, type ConstellationId } from './constellations'
 
 // The instrument projects selected stars from each chart onto a shared plate.
 // Each fragment pairs the original star indices with the points after alignment.
@@ -21,6 +21,27 @@ export const LYANA_FRAGMENTS: InscriptionFragment[] = [
   { chart: 'hammer', stars: [[0, 349, 102], [3, 381, 25], [4, 413, 102]] },
   { chart: 'chain', stars: [[1, 361, 72], [2, 381, 72], [3, 401, 72]] },
 ]
+
+// The marked stars define the bends on the plate. When a chart slides into
+// register its other stars settle between these marks, still carrying their
+// original identities. The lens, the paper chart and the keepsake use the
+// same fifty positions.
+export const ALIGNED_CHARTS = LYANA_FRAGMENTS.map(({ chart, stars }) => {
+  const vertices = stars.map(([index, x, y]) => ({ index, x, y, marked: true }))
+  for (let index = 0; index < CONSTELLATIONS[chart].stars.length; index++) {
+    if (vertices.some((point) => point.index === index)) continue
+    let longest = 0
+    let insertAt = 1
+    for (let end = 1; end < vertices.length; end++) {
+      const a = vertices[end - 1], b = vertices[end]
+      const length = Math.hypot(b.x - a.x, b.y - a.y)
+      if (length > longest) { longest = length; insertAt = end }
+    }
+    const a = vertices[insertAt - 1], b = vertices[insertAt]
+    vertices.splice(insertAt, 0, { index, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, marked: false })
+  }
+  return { chart, vertices }
+})
 
 export const INSCRIPTION_DUST = Array.from({ length: 88 }, (_, index) => {
   const x = (index * index * 29 + index * 191 + 37) % INSCRIPTION_WIDTH

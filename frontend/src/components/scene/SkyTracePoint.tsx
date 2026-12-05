@@ -1,62 +1,63 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Billboard } from '@react-three/drei'
-import { CanvasTexture, SRGBColorSpace, Vector3 } from 'three'
+import { useMemo, useState } from 'react'
+import { Html } from '@react-three/drei'
+import * as THREE from 'three'
 import { useObservatory } from '../../store/useObservatory'
+import { LENS_PICK_LAYER } from './telescope/optics'
+import { GeometryAttachment } from './GeometryAttachment'
+import { makeBufferGeometry } from '../../lib/makeBufferGeometry'
 
-function labelTexture(label: string) {
-  const canvas = document.createElement('canvas')
-  canvas.width = 384
-  canvas.height = 64
-  const context = canvas.getContext('2d')
-  if (!context) return null
-  context.font = '500 40px Georgia'
-  const width = Math.min(364, context.measureText(label).width + 42)
-  const left = (canvas.width - width) / 2
-  context.fillStyle = '#10232ee6'
-  context.strokeStyle = '#ad9c76b9'
-  context.lineWidth = 2
-  context.fillRect(left, 1, width, 62)
-  context.strokeRect(left, 1, width, 62)
-  context.fillStyle = '#fff2d3'
-  context.textAlign = 'center'
-  context.textBaseline = 'middle'
-  context.fillText(label, canvas.width / 2, 33, width - 20)
-  const texture = new CanvasTexture(canvas)
-  texture.colorSpace = SRGBColorSpace
-  return texture
-}
+export interface StarLabelPlacement { x: number; y: number }
 
-export function SkyTracePoint({ position, name, index, lit, finished, color }: {
-  position: Vector3
+export function SkyTracePoint({ position, name, index, lit, tracing, finished, focused, color, hitRadius, label }: {
+  position: THREE.Vector3
   name: string
   index: number
   lit: boolean
+  tracing: boolean
   finished: boolean
+  focused: boolean
   color: string
+  hitRadius: number
+  label: StarLabelPlacement
 }) {
-  const texture = useMemo(() => labelTexture(name), [name])
   const [hover, setHover] = useState(false)
-  useEffect(() => () => texture?.dispose(), [texture])
-
-  return <Billboard position={position}
-    onPointerOver={finished ? undefined : (event) => { event.stopPropagation(); setHover(true) }}
-    onPointerOut={() => setHover(false)}
-    onClick={finished ? undefined : (event) => {
-      event.stopPropagation()
-      if (event.delta < 6) useObservatory.getState().traceStar(index)
-    }}>
-    <mesh>
-      <ringGeometry args={[hover ? 1.09 : .79, hover ? 1.24 : .92, 28]} />
-      <meshBasicMaterial color={lit || hover ? color : '#d5d9d6'}
-        toneMapped={false} transparent opacity={lit || hover ? .9 : .57} fog={false} depthWrite={false} />
-    </mesh>
-    {texture && <mesh position-y={-2.45} renderOrder={3}>
-      <planeGeometry args={[11.4, 2.34]} />
-      <meshBasicMaterial map={texture} toneMapped={false} transparent depthWrite={false} fog={false} opacity={lit && !hover ? .79 : 1} />
+  const pointing = hover || focused
+  const reticle = useMemo(() => {
+    const points: number[] = []
+    const radius = pointing ? 12 : 8.7
+    for (let quadrant = 0; quadrant < 4; quadrant++) {
+      const start = Math.PI / 2 * quadrant + .19
+      for (let step = 0; step < 7; step++) {
+        for (const angle of [start + step * .13, start + (step + 1) * .13]) {
+          points.push(Math.cos(angle) * radius, Math.sin(angle) * radius, .05)
+        }
+      }
+    }
+    return makeBufferGeometry(new Float32Array(points))
+  }, [pointing])
+  const interactive = !tracing || !finished
+  return <group position={position} name={name}>
+    {(pointing || lit && tracing) && <lineSegments renderOrder={5}>
+      <GeometryAttachment geometry={reticle} />
+      <lineBasicMaterial color={color} transparent opacity={pointing ? .86 : .54} toneMapped={false} fog={false} depthWrite={false} />
+    </lineSegments>}
+    {(tracing || pointing) && <Html wrapperClass="sky-catalogue-mark" zIndexRange={[3, 2]}>
+      <span aria-hidden="true" data-star-anchor={index} className="sky-star-anchor" />
+      <span aria-hidden="true" className="sky-star-note" data-lit={lit} data-focused={pointing}
+        style={{ left: label.x, top: label.y }}>{name}</span>
+    </Html>}
+    {interactive && <mesh name={'Lente · ' + name} position-z={.1} onUpdate={(target) => target.layers.enable(LENS_PICK_LAYER)}
+      onPointerOver={(event) => { event.stopPropagation(); setHover(true) }}
+      onPointerOut={() => setHover(false)}
+      onClick={(event) => {
+        event.stopPropagation()
+        if (event.delta >= 6) return
+        const observatory = useObservatory.getState()
+        if (tracing) observatory.traceStar(index)
+        else observatory.focusStar(index)
+      }}>
+      <circleGeometry args={[hitRadius, 32]} />
+      <meshBasicMaterial visible={false} />
     </mesh>}
-    {!finished && <mesh position-y={-.5}>
-      <circleGeometry args={[2.55, 16]} />
-      <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-    </mesh>}
-  </Billboard>
+  </group>
 }

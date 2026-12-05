@@ -4,7 +4,7 @@
 .sky-launch strong { display: block; font: 1.2rem/1.25 var(--font-display); }
 .sky-launch small { display: block; color: #dbd2bb; font-size: .78rem; margin-top: 2px; }
 .experience-shell[data-sky-view=true] > :not(.scene-viewport):not(.sky-view) { display: none !important; }
-.experience-shell[data-sky-view=true] .scene-viewport { inset: 0; pointer-events: none; }
+.experience-shell[data-sky-view=true] .scene-viewport { inset: 0; pointer-events: auto; }
 .sky-view { position: absolute; inset: 0; z-index: 30; pointer-events: none; background: linear-gradient(0deg,#060e19dc,transparent 28%,transparent 86%,#08131d63); }
 .sky-view button { pointer-events: auto; color: #f4e1c4; min-height: 44px; background: #13222ce6; padding: 9px 16px; border: 1px solid #ad9c7e99; font-size: .9rem; }
 .sky-back { position: absolute; top: max(16px,env(safe-area-inset-top)); left: max(16px,env(safe-area-inset-left)); }

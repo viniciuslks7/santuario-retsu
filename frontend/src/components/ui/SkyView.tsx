@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, type CSSProperties } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, type CSSProperties } from 'react'
 import { CONSTELLATIONS, CONSTELLATION_ORDER } from '../../data/constellations'
 import { lensBearing } from '../../lib/skyDirections'
+import { useLensField } from '../../lib/lensField'
 import { traceCount, useObservatory, type ConstellationId } from '../../store/useObservatory'
 import './sky-tracing.css'
 
@@ -61,14 +62,37 @@ export function SkyView({ id }: { id: ConstellationId }) {
   const completed = useObservatory((s) => s.completed)
   const starIndex = useObservatory((s) => s.starIndex)
   const inscription = useObservatory((s) => s.inscription)
+  const separated = useLensField((s) => s.separated)
   const tracing = useObservatory((s) => s.tracing)
   const { stars, name } = CONSTELLATIONS[id]
   const bearing = lensBearing(id)
   const visible = CONSTELLATION_ORDER.filter((key) => completed.includes(key))
   const finished = visible.length === CONSTELLATION_ORDER.length
+  const lens = useRef<HTMLElement>(null)
   const back = useRef<HTMLButtonElement>(null)
   const nav = useRef<HTMLElement>(null)
   useEffect(() => { back.current?.focus({ preventScroll: true }) }, [])
+  useLayoutEffect(() => {
+    const root = lens.current
+    const panel = root?.querySelector('.sky-trace, .sky-legend')
+    const bearing = root?.querySelector('.sky-bearing')
+    if (!root || !panel || !bearing || !back.current) return
+    const button = back.current
+    const measure = () => {
+      const origin = root.getBoundingClientRect().top
+      const top = Math.ceil(Math.max(button.getBoundingClientRect().bottom, bearing.getBoundingClientRect().bottom) - origin)
+      const bottom = Math.floor(panel.getBoundingClientRect().top - origin)
+      const field = useLensField.getState()
+      if (top !== field.top || bottom !== field.bottom) useLensField.setState({ top, bottom })
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    for (const element of [root, panel, bearing, button]) observer.observe(element)
+    return () => {
+      observer.disconnect()
+      if (inscription) useLensField.setState({ separated: false })
+    }
+  }, [id, inscription, tracing])
   useEffect(() => {
     const selected = nav.current?.querySelector<HTMLButtonElement>('[aria-pressed=true]')
     selected?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
@@ -78,15 +102,23 @@ export function SkyView({ id }: { id: ConstellationId }) {
     useObservatory.getState().focusStar((starIndex + delta + stars.length) % stars.length)
   }
 
-  return <section className="sky-view" data-tracing={tracing} aria-label={tracing ? 'Traçar no céu em 3D' : 'Vista do céu em 3D'}>
-    <button ref={back} className="sky-back" onClick={() => useObservatory.getState().open(id)}>Voltar à carta</button>
+  return <section ref={lens} className="sky-view" data-tracing={tracing} data-inscription={inscription}
+    aria-label={tracing ? 'Traçar no céu em 3D' : 'Vista do céu em 3D'}>
+    <button ref={back} className="sky-back" onClick={() => useObservatory.getState().open(id)}>
+      <span aria-hidden="true">‹</span> Voltar à carta
+    </button>
     <dl className="sky-bearing" aria-label="Orientação da lente">
       <div><dt>Azimute</dt><dd>{bearing.azimuth}°</dd></div>
       <div><dt>Altura</dt><dd>{bearing.altitude}°</dd></div>
     </dl>
     {tracing ? <SkyTrace key={id} id={id} /> : <div className="sky-legend">
-      <p>Lente do observatório</p>
-      <h2 aria-live="polite">{inscription ? 'LYANA' : name}</h2>
+      {inscription ? <div className="sky-alignment-tools">
+        <p>50 estrelas · 9 constelações</p>
+        <button type="button" onClick={() => useLensField.setState({ separated: !separated })}>
+          {separated ? 'Alinhar as cartas' : 'Separar as cartas'}
+        </button>
+      </div> : <p>Lente do observatório</p>}
+      <h2 className={inscription ? 'sky-inscription-title' : undefined} aria-live="polite">{inscription ? 'LYANA' : name}</h2>
       {!inscription && <div className="sky-stars" role="group" aria-label="Inspecionar estrelas">
         <button onClick={() => step(-1)} aria-label="Estrela anterior">‹</button>
         <p aria-live="polite"><span>Estrela {starIndex + 1} de {stars.length}</span> {stars[starIndex].name}</p>

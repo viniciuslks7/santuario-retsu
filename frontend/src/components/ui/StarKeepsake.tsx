@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { CONSTELLATIONS, CONSTELLATION_ORDER } from '../../data/constellations'
-import { INSCRIPTION_DUST, INSCRIPTION_HEIGHT, INSCRIPTION_WIDTH, LYANA_FRAGMENTS } from '../../data/lyana'
+import { ALIGNED_CHARTS, INSCRIPTION_DUST, INSCRIPTION_HEIGHT, INSCRIPTION_WIDTH } from '../../data/lyana'
 
 const escapeXml = (value: string) => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 
@@ -21,10 +21,10 @@ function makePlate() {
       ${dots}<text x="130" y="198" text-anchor="middle" fill="#f5e2bc" font-size="21">${escapeXml(name)}</text>
     </g>`
   }).join('')
-  const inscription = LYANA_FRAGMENTS.map(({ chart, stars }) => `<g>
+  const inscription = ALIGNED_CHARTS.map(({ chart, vertices }) => `<g>
     <title>${escapeXml(CONSTELLATIONS[chart].name)}</title>
-    <polyline data-lyana-fragment="${chart}" points="${stars.map(([, x, y]) => x + ',' + y).join(' ')}" fill="none" stroke="${CONSTELLATIONS[chart].color}" stroke-width="1.4"/>
-    ${stars.map(([, x, y]) => `<circle cx="${x}" cy="${y}" r="2.2" fill="#fff5d6"/>`).join('')}
+    <polyline data-lyana-fragment="${chart}" points="${vertices.map(({ x, y }) => x + ',' + y).join(' ')}" fill="none" stroke="${CONSTELLATIONS[chart].color}" stroke-width="1.4"/>
+    ${vertices.map(({ index, x, y, marked }) => `<circle cx="${x}" cy="${y}" r="${marked ? 1.95 : 1.25}" fill="#fff5d6"><title>${escapeXml(CONSTELLATIONS[chart].stars[index].name)}</title></circle>`).join('')}
   </g>`).join('')
   const skyDust = INSCRIPTION_DUST.map(({ x, y, radius }) => `<circle cx="${x}" cy="${y}" r="${radius}"/>`).join('')
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="916" height="1156" viewBox="0 0 916 1156" role="img" aria-labelledby="title desc">

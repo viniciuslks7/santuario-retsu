@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { CONSTELLATIONS, CONSTELLATION_ORDER, type ConstellationId } from '../../data/constellations'
-import { INSCRIPTION_DUST, INSCRIPTION_HEIGHT, INSCRIPTION_WIDTH, LYANA_FRAGMENTS } from '../../data/lyana'
+import { ALIGNED_CHARTS, INSCRIPTION_DUST, INSCRIPTION_HEIGHT, INSCRIPTION_WIDTH } from '../../data/lyana'
 import { useObservatory } from '../../store/useObservatory'
 import { StarKeepsake } from './StarKeepsake'
 import { useExpedition } from '../../store/useExpedition'
@@ -35,12 +35,14 @@ export function LyanaInscription({ completed, backToChart }: {
         <rect x="4" y="5" width={INSCRIPTION_WIDTH - 8} height={INSCRIPTION_HEIGHT - 10} rx="1" className="lyana-frame" />
         <path d="M6 64H430M218 6V122M6 25H430M6 102H430" className="lyana-ruling" />
         <g className="lyana-dust">{INSCRIPTION_DUST.map(({ x, y, radius }, index) => <circle key={index} cx={x} cy={y} r={radius} />)}</g>
-        {LYANA_FRAGMENTS.filter(({ chart }) => completed.includes(chart)).map(({ chart, stars }, index) => {
+        {ALIGNED_CHARTS.filter(({ chart }) => completed.includes(chart)).map(({ chart, vertices }, index) => {
           const pattern = CONSTELLATIONS[chart]
           return <g key={chart} className="lyana-fragment" style={{ color: pattern.color, animationDelay: index * .075 + 's' }}>
-            <title>{pattern.name + ' · ' + stars.map(([starIndex]) => pattern.stars[starIndex].name).join(', ')}</title>
-            <polyline data-lyana-fragment={chart} points={stars.map(([, x, y]) => x + ',' + y).join(' ')} />
-            {stars.map(([starIndex, x, y]) => <circle key={starIndex} cx={x} cy={y} r="2.25" />)}
+            <title>{pattern.name + ' · ' + vertices.map(({ index }) => pattern.stars[index].name).join(', ')}</title>
+            <polyline data-lyana-fragment={chart} points={vertices.map(({ x, y }) => x + ',' + y).join(' ')} />
+            {vertices.map(({ index, x, y, marked }) => <circle key={index} cx={x} cy={y} r={marked ? 1.95 : 1.25}>
+              <title>{pattern.stars[index].name}</title>
+            </circle>)}
           </g>
         })}
       </svg>

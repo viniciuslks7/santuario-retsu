@@ -96,12 +96,16 @@ async function verifyDownload(page) {
         root: doc.documentElement.localName,
         shapes: doc.querySelectorAll('polyline[data-chart]').length,
         fragments: doc.querySelectorAll('polyline[data-lyana-fragment]').length,
+        alignedStars: [...doc.querySelectorAll('polyline[data-lyana-fragment]')].flatMap((line) =>
+          [...line.parentElement.querySelectorAll('circle > title')].map((title) => title.textContent)),
         caption: [...doc.querySelectorAll('text')].map((label) => label.textContent).join(' '),
       }
     }, svg)
     assert.equal(result.root, 'svg')
     assert.equal(result.shapes, 9, 'Carta exportada sem os nove desenhos')
     assert.equal(result.fragments, 9, 'Carta exportada sem a inscrição em nove traços')
+    assert.equal(result.alignedStars.length, 50, 'O nome exportado precisa conter as 50 estrelas das nove cartas')
+    assert.ok(result.alignedStars.every(Boolean), 'Uma estrela perdeu o nome na exportação')
     for (const name of ['Garça', 'Cântaro', 'Tear']) assert.ok(result.caption.includes(name), 'Carta sem ' + name)
     await rm(path.join(folder, file))
   } finally {

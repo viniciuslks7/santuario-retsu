@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
-import { Environment, Lightformer, Sky, Stars } from '@react-three/drei'
+import { Environment, Lightformer, Sky } from '@react-three/drei'
 import type { Sky as SkyImpl } from 'three-stdlib'
 import { DUNE_EXTENT, duneHeight, duneSegments } from '../../lib/dunes'
 import { emitSandBurst } from '../../lib/sandBurst'
@@ -9,6 +9,7 @@ import { useShrineStore } from '../../store/useShrineStore'
 import { useExperienceSettings } from '../../store/useExperienceSettings'
 import { NightConstellations } from './Observatory'
 import { LensSky } from './LensSky'
+import { DesertNightStars } from './DesertNightStars'
 import { useObservatory } from '../../store/useObservatory'
 import { ENCOUNTERS, type ExpeditionRegionId } from '../../data/expedition'
 import { useExpedition } from '../../store/useExpedition'
@@ -129,9 +130,11 @@ export function DesertEnvironment() {
     const data = new Uint8Array(size * size * 4)
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
-        const ripple = Math.sin((x / size) * Math.PI * 16 + Math.sin((y / size) * Math.PI * 2) * 1.4)
+        const u = x * Math.PI * 2 / size, v = y * Math.PI * 2 / size
+        const trough = u * 9 + v * 2 + Math.sin(v * 2 - u) * .83 + Math.sin(v + u * 2) * .41
+        const ripple = Math.sin(trough) * 27 + Math.sin(trough * 2 + .72) * 7
         const grain = Math.sin(x * 127.1 + y * 311.7) * 43758.5453
-        const value = Math.round(128 + ripple * 36 + (grain - Math.floor(grain) - 0.5) * 24)
+        const value = Math.round(128 + ripple + Math.sin(u * 5 + v * 8) * 4 + (grain - Math.floor(grain) - .5) * 37)
         const offset = (y * size + x) * 4
         data[offset] = data[offset + 1] = data[offset + 2] = value
         data[offset + 3] = 255
@@ -140,6 +143,7 @@ export function DesertEnvironment() {
     const texture = new THREE.DataTexture(data, size, size)
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping
     texture.repeat.set(45, 45)
+    texture.anisotropy = 4
     texture.magFilter = THREE.LinearFilter
     texture.minFilter = THREE.LinearMipmapLinearFilter
     texture.generateMipmaps = true
@@ -233,7 +237,7 @@ export function DesertEnvironment() {
     const disc = sunDiscRef.current
     if (disc) {
       disc.position.copy(sunDir).multiplyScalar(220)
-      disc.visible = y > -0.06
+      disc.visible = !lookingAtSky && y > -0.06
       ;(disc.material as THREE.MeshBasicMaterial).color.lerpColors(
         PALETTE.discWarm,
         PALETTE.discDay,
@@ -252,7 +256,7 @@ export function DesertEnvironment() {
 
   return (
     <>
-      {skyChapter && <LensSky chapter={skyChapter} />}
+      {skyChapter && <><LensSky chapter={skyChapter} /><NightConstellations /></>}
       <group visible={!lookingAtSky}><Sky
         ref={skyRef}
         distance={4000}
@@ -265,8 +269,7 @@ export function DesertEnvironment() {
 
       {/* Estrelas só visíveis com o sol bem abaixo do horizonte */}
       <group ref={starsRef} visible={false}>
-        <NightConstellations />
-        <Stars radius={280} depth={60} count={cinematic ? 1800 : 650} factor={3.5} saturation={0} fade speed={reducedMotion ? 0 : 0.3} />
+        {!lookingAtSky && <><NightConstellations /><DesertNightStars count={cinematic ? 1800 : 650} /></>}
       </group>
 
       {/* Disco solar — cor HDR acima de 1 pra estourar no Bloom */}
@@ -311,6 +314,7 @@ export function DesertEnvironment() {
           e levanta um jato de poeira no ponto tocado */}
       <mesh
         geometry={dunes}
+        visible={!lookingAtSky}
         rotation-x={-Math.PI / 2}
         receiveShadow
         onClick={(e) => {

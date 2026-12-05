@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react'
 import { CONSTELLATIONS, CONSTELLATION_ORDER } from '../../data/constellations'
 import { traceCount, useObservatory, type ConstellationId } from '../../store/useObservatory'
 import { LyanaInscription } from './LyanaInscription'
+import { useWalkReturn } from '../../store/useFreeWalk'
 import './star-chart.css'
 
 // Fixed coordinates keep faint background stars in place while the visitor
@@ -28,6 +29,8 @@ function Plate({ chapter, count, onStar }: {
         <ellipse cx="50" cy="42.5" rx="21" ry="62" transform="rotate(36 50 42.5)" />
         <circle cx="50" cy="42.5" r="38" /><circle cx="50" cy="42.5" r="39.1" strokeDasharray=".2 1.7"/>
         <path d="M50 2v6m0 69v6M3 42.5h5m84 0h5" />
+        {Array.from({ length: 72 }, (_, tick) => <path key={tick} d={tick % 6 ? 'M50 3.4v.8' : 'M50 3.4v2.5'}
+          transform={'rotate(' + tick * 5 + ' 50 42.5)'} />)}
       </g>
       <g fill="#c4ded7">{dust.map(({ x, y, r }, i) => <circle key={i} cx={x} cy={y} r={r}/>)}</g>
       <polyline points={points} className="star-segments" />
@@ -85,7 +88,6 @@ function ChartReading({ chapter, count, finished, next, choose, reveal }: {
           <button disabled={count === 0} onClick={() => useObservatory.getState().rewindTrace(count - 1)}>Desfazer</button>
           <button disabled={count === 0} onClick={() => useObservatory.getState().rewindTrace(0)}>Recomeçar</button>
         </>}
-        {sceneReady && !revealed && <button className="star-trace-at-night" onClick={() => useObservatory.getState().openTrace(chapter)}>Traçar no céu 3D</button>}
       </div>
     </div>
     <div className="star-folio">
@@ -114,12 +116,23 @@ function ChartReading({ chapter, count, finished, next, choose, reveal }: {
 export function StarChart() {
   const dialog = useRef<HTMLDialogElement>(null)
   const contents = useRef<HTMLDivElement>(null)
-  const close = useObservatory((s) => s.close)
+  const closeChart = useObservatory((s) => s.close)
+  const resumeWalk = useWalkReturn('observatory')
+  const close = resumeWalk ?? closeChart
   const chapter = useObservatory((s) => s.chapter)
   const completed = useObservatory((s) => s.completed)
+  const sceneReady = useObservatory((s) => s.sceneReady)
   const inscription = useObservatory((s) => s.inscription)
   const [aligned, setAligned] = useState(inscription)
   const count = useObservatory((s) => traceCount(s, chapter))
+  useEffect(() => {
+    if (aligned) return
+    const selected = contents.current?.querySelector<HTMLElement>('[data-chart-id="' + chapter + '"]')
+    const rail = selected?.parentElement
+    if (!rail || !selected || rail.scrollWidth <= rail.clientWidth) return
+    const item = selected.getBoundingClientRect(), edge = rail.getBoundingClientRect()
+    rail.scrollLeft += (item.left + item.right - edge.left - edge.right) / 2
+  }, [chapter, aligned])
   useEffect(() => {
     const element = dialog.current
     const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -149,7 +162,8 @@ export function StarChart() {
         <h2 id="observatory-title">Observatório</h2>
         <p>{completed.length} de {CONSTELLATION_ORDER.length} constelações registradas</p>
       </div>
-      <button className="star-close" aria-label="Fechar observatório" onClick={close}>×</button>
+      <button className={resumeWalk ? 'walk-resume' : 'star-close'} aria-label={resumeWalk ? undefined : 'Fechar observatório'}
+        onClick={close}>{resumeWalk ? 'Voltar à caminhada' : '×'}</button>
     </header>
     <div className="star-contents" ref={contents}>
       {aligned && <LyanaInscription completed={completed} backToChart={() => choose(chapter)} />}
@@ -159,10 +173,17 @@ export function StarChart() {
             data-chart-id={id} aria-pressed={!aligned && chapter === id}
             aria-label={CONSTELLATIONS[id].shortName + (completed.includes(id) ? ', registrada' : '')}
             onClick={() => choose(id)}>
-            <span aria-hidden="true">{completed.includes(id) ? '◆' : '◇'}</span>{CONSTELLATIONS[id].shortName}
+            <svg className="star-nav-glyph" viewBox="0 0 100 88" aria-hidden="true" style={{ color: CONSTELLATIONS[id].color }}>
+              <polyline points={CONSTELLATIONS[id].stars.map(({ x, y }) => x + ',' + y * .85).join(' ')} />
+              {CONSTELLATIONS[id].stars.map(({ name, x, y }) => <circle key={name} cx={x} cy={y * .85} r={completed.includes(id) ? 6 : 4} />)}
+            </svg>{CONSTELLATIONS[id].shortName}
           </button>)}
         </nav>
-        {!aligned && <button className="star-align-tab" onClick={showAlignment}>Sobrepor cartas</button>}
+        {!aligned && <div className="star-nav-actions">
+          {sceneReady && count < CONSTELLATIONS[chapter].stars.length &&
+            <button className="star-trace-at-night" onClick={() => useObservatory.getState().openTrace(chapter)}>Traçar no céu 3D</button>}
+          <button className="star-align-tab" onClick={showAlignment}>Sobrepor cartas</button>
+        </div>}
       </div>
       {!aligned && <ChartReading key={chapter} chapter={chapter} count={count}
         finished={completed.length === CONSTELLATION_ORDER.length}
