@@ -49,7 +49,7 @@ export function AnimatedPortrait({ id, alt, active, lazy = false }: {
     <img src={portraitUrl(id)} alt={alt} width="648" height="864"
       loading={lazy ? 'lazy' : 'eager'} fetchPriority={lazy ? 'auto' : 'high'} />
     {active && visible && <video ref={attachMovie} aria-hidden="true" tabIndex={-1}
-      src={assetUrl(`portraits/motion/${id}.mp4`)} autoPlay loop muted playsInline disablePictureInPicture
+      src={assetUrl(`portraits/motion/${id}.mp4${id === 'chosen' ? '?v=2' : ''}`)} autoPlay loop muted playsInline disablePictureInPicture
       onLoadedMetadata={({ currentTarget }) => {
         if (resumeAt.current > 0 && resumeAt.current < currentTarget.duration) currentTarget.currentTime = resumeAt.current
       }}

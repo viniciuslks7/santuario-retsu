@@ -89,11 +89,21 @@ def lia(base):
 
 
 def chosen(base):
+    # Anchor the ink from the hairline through both ears and the jaw. The roots
+    # ease into the free tips so the wind never stretches a lash or eyebrow.
+    free = np.ones((HEIGHT, WIDTH), dtype=np.uint8)
+    face = [(195, 158), (219, 131), (265, 80), (312, 65), (355, 77),
+            (382, 113), (397, 164), (418, 187), (416, 241), (383, 261),
+            (352, 302), (342, 371), (242, 319), (225, 276), (186, 253),
+            (183, 210), (194, 189)]
+    cv2.fillPoly(free, [np.array(face, dtype=np.int32)], 0)
+    hair_weight = smooth(cv2.distanceTransform(free, cv2.DIST_L2, cv2.DIST_MASK_PRECISE) / 46)
+
     # Different delays for the silver forelock, the shorter tips and the two cloth tails.
-    tips = ellipse(80, 146, 185, 173)
-    fringe = ellipse(163, 120, 120, 118)
-    nape = ellipse(100, 248, 106, 57)
-    behind_ear = ellipse(445, 175, 64, 106)
+    tips = ellipse(80, 146, 185, 173) * hair_weight
+    fringe = ellipse(163, 120, 120, 118) * hair_weight
+    nape = ellipse(100, 248, 106, 57) * hair_weight
+    behind_ear = ellipse(445, 175, 64, 106) * hair_weight
     knot = ellipse(553, 518, 119, 125)
     pennant = ellipse(500, 162, 79, 107)
 
