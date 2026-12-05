@@ -41,7 +41,9 @@ jobs:
           preview_pid=$!
           trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
           curl --fail --silent --retry 15 --retry-connrefused --retry-delay 1 "$RETSU_URL" > /dev/null
-          CHROME_PATH="$(command -v google-chrome)" npm run check:atlas
+          export CHROME_PATH="$(command -v google-chrome)"
+          npm run check:atlas
+          npm run check:waypoint
       - uses: actions/configure-pages@v6.0.0
       - uses: actions/upload-pages-artifact@v5.0.0
         with:
