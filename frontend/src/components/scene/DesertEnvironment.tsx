@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { Environment, Lightformer, Sky, Stars } from '@react-three/drei'
 import type { Sky as SkyImpl } from 'three-stdlib'
 import { DUNE_EXTENT, duneHeight, duneSegments } from '../../lib/dunes'
@@ -14,6 +14,31 @@ import { ENCOUNTERS, type ExpeditionRegionId } from '../../data/expedition'
 import { useExpedition } from '../../store/useExpedition'
 
 const STORY_LIGHT: Record<ExpeditionRegionId, number> = { gate: 0, archive: .018, oasis: .58, dune: .009 }
+
+const reflectionLights = <>
+  <color attach="background" args={['#241b14']} />
+  <Lightformer form="rect" intensity={0.9} color="#ffb38a" position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[12, 12, 1]} />
+  <Lightformer form="circle" intensity={3} color="#ffd9a0" position={[-6, 1.5, -9]} scale={[3.5, 3.5, 1]} />
+  <Lightformer form="rect" intensity={0.5} color="#7a8aa0" position={[7, 2, 6]} rotation-y={-Math.PI / 3} scale={[8, 4, 1]} />
+</>
+
+/** Mantém o reflexo das armas no mesmo contexto durante as trocas de sala. */
+export function DesertReflections({ enabled }: { enabled: boolean }) {
+  const scene = useThree((s) => s.scene)
+  const invalidate = useThree((s) => s.invalidate)
+  const lighting = useMemo(() => new THREE.Scene(), [])
+
+  useLayoutEffect(() => {
+    if (!enabled) return
+    const previous = scene.environment
+    const reflection = lighting.environment
+    scene.environment = reflection
+    invalidate()
+    return () => { if (scene.environment === reflection) scene.environment = previous }
+  }, [enabled, invalidate, lighting, scene])
+
+  return <Environment scene={lighting} resolution={64} frames={1}>{reflectionLights}</Environment>
+}
 
 // ── Ciclo dia/noite ──────────────────────────────────────────────────────────
 // O sol viaja num arco fixo de azimute (o mesmo do pôr do sol original) e o
@@ -272,18 +297,6 @@ export function DesertEnvironment() {
       />
       <hemisphereLight ref={hemiRef} args={['#ffb38a', '#4a3322', 0.55]} />
       <ambientLight ref={ambientRef} intensity={0.12} />
-
-      {/* Envmap procedural local (sem fetch): dá reflexo ao metal das armas,
-          que sem environment renderiza quase preto. */}
-      <Environment resolution={64} frames={1}>
-        <color attach="background" args={['#241b14']} />
-        {/* céu quente acima */}
-        <Lightformer form="rect" intensity={0.9} color="#ffb38a" position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[12, 12, 1]} />
-        {/* sol poente rasante */}
-        <Lightformer form="circle" intensity={3} color="#ffd9a0" position={[-6, 1.5, -9]} scale={[3.5, 3.5, 1]} />
-        {/* rebatida fria do lado oposto, pra aresta de metal ler */}
-        <Lightformer form="rect" intensity={0.5} color="#7a8aa0" position={[7, 2, 6]} rotation-y={-Math.PI / 3} scale={[8, 4, 1]} />
-      </Environment>
 
       {/* Clique raso na areia (sem arrasto de órbita) volta pra visão geral
           e levanta um jato de poeira no ponto tocado */}

@@ -3,7 +3,7 @@ import { OrbitControls } from '@react-three/drei'
 import type { EffectComposer as Composer } from 'postprocessing'
 import { useThree } from '@react-three/fiber'
 import { CameraRig } from './CameraRig'
-import { DesertEnvironment } from './DesertEnvironment'
+import { DesertEnvironment, DesertReflections } from './DesertEnvironment'
 import { DesertAftermath } from './DesertAftermath'
 import { DustParticles } from './DustParticles'
 import { Landmarks } from './Landmarks'
@@ -123,6 +123,7 @@ export function Experience({ onBranchLoading }: { onBranchLoading: (loading: boo
       <CameraRig />
       <StageInputs />
       <SceneryCapture composer={composer} />
+      <DesertReflections enabled={!postcard && !interior} />
       {postcard ? <Suspense fallback={loading}><LiaWorld reducedMotion={reducedMotion} /></Suspense>
         : interior ? <Suspense fallback={loading}><FieldWorld key={interior} site={interior} reducedMotion={reducedMotion} /></Suspense>
         : <DesertWorld reducedMotion={reducedMotion} cinematic={cinematic} />}
