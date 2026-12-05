@@ -1,7 +1,7 @@
 .experience-shell[data-gamebook=true] .scene-viewport { pointer-events: none; }
 .experience-shell[data-weapon-study=true] .scene-viewport { pointer-events: auto; cursor: grab; }
 .experience-shell[data-weapon-study=true] .scene-viewport:active { cursor: grabbing; }
-.quest-scene-fallback { position: absolute; inset: 0; background-size: cover; background-position: center; }
+.quest-scene-fallback { position: absolute; inset: 0; background-size: cover; background-position: center; pointer-events: none; }
 .quest-scene-fallback[data-stage=true] { background-position: center 40%; }
 .scene-load-hint {
   position: absolute;

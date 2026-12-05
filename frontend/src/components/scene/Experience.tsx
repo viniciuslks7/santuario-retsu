@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef } from 'react'
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef } from 'react'
 import { OrbitControls } from '@react-three/drei'
 import type { EffectComposer as Composer } from 'postprocessing'
 import { useThree } from '@react-three/fiber'
@@ -32,6 +32,14 @@ const InvestigationRooms = lazy(() => import('./investigation/InvestigationRooms
 const CartographerChamber = lazy(() => import('./CartographerChamber').then((module) => ({ default: module.CartographerChamber })))
 const LiaEpilogueScene = lazy(() => import('./LiaEpilogueScene').then((module) => ({ default: module.LiaEpilogueScene })))
 const CinemaEffects = lazy(() => import('./CinemaEffects').then((module) => ({ default: module.CinemaEffects })))
+
+function BranchLoading({ setLoading }: { setLoading: (loading: boolean) => void }) {
+  useLayoutEffect(() => {
+    setLoading(true)
+    return () => setLoading(false)
+  }, [setLoading])
+  return null
+}
 
 function FieldWorld({ site, reducedMotion }: { site: ChapterSite; reducedMotion: boolean }) {
   const solved = useInvestigations((state) => isInvestigation(site) && state.solved.includes(site))
@@ -94,7 +102,7 @@ function LiaWorld({ reducedMotion }: { reducedMotion: boolean }) {
   />
 }
 
-export function Experience() {
+export function Experience({ onBranchLoading }: { onBranchLoading: (loading: boolean) => void }) {
   const composer = useRef<Composer>(null)
   const cinematic = useExperienceSettings((s) => s.quality === 'cinematic')
   const reducedMotion = useExperienceSettings((s) => s.reducedMotion)
@@ -108,14 +116,15 @@ export function Experience() {
   const freeWalk = useFreeWalk((s) => s.active)
   const postcard = lia && !free && started
   const interior = started && !free && field
+  const loading = <BranchLoading setLoading={onBranchLoading} />
 
   return (
     <>
       <CameraRig />
       <StageInputs />
       <SceneryCapture composer={composer} />
-      {postcard ? <Suspense fallback={null}><LiaWorld reducedMotion={reducedMotion} /></Suspense>
-        : interior ? <Suspense fallback={null}><FieldWorld key={interior} site={interior} reducedMotion={reducedMotion} /></Suspense>
+      {postcard ? <Suspense fallback={loading}><LiaWorld reducedMotion={reducedMotion} /></Suspense>
+        : interior ? <Suspense fallback={loading}><FieldWorld key={interior} site={interior} reducedMotion={reducedMotion} /></Suspense>
         : <DesertWorld reducedMotion={reducedMotion} cinematic={cinematic} />}
       {leg && started && !free && !interior && !postcard && <TrailWalkingScene key={leg.from + ':' + leg.to} leg={leg} />}
       {freeWalk && free && <FreeWalkScene />}

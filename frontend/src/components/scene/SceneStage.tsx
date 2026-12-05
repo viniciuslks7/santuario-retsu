@@ -46,6 +46,7 @@ export default function SceneStage({ onJournal, onAtlas, reading }: ReadingActio
   const movingAlongTrail = useTrail((s) => s.leg !== null)
   const freeWalking = useFreeWalk((s) => s.active)
   const [ready, setReady] = useState(false)
+  const [branchLoading, setBranchLoading] = useState(false)
   const [contextLost, setContextLost] = useState(false)
   const [visible, setVisible] = useState(!document.hidden)
   const suspended = !visible || (ready && reading)
@@ -79,11 +80,12 @@ export default function SceneStage({ onJournal, onAtlas, reading }: ReadingActio
         }
       }}>
       <Suspense fallback={null}>
-        <Experience />
+        <Experience onBranchLoading={setBranchLoading} />
         <BalancedRefresh enabled={!suspended && animate && balanced} />
         <SceneReady onReady={onReady} />
       </Suspense>
     </Canvas>
     {!ready && <LoadingScene onJournal={onJournal} onAtlas={onAtlas} />}
+    {ready && branchLoading && <SceneFallback onJournal={onJournal} onAtlas={onAtlas} />}
   </>
 }

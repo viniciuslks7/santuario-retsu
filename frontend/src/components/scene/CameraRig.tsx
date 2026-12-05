@@ -87,9 +87,8 @@ export function CameraRig() {
       }
       controls.minDistance = Math.min(original.minDistance, distance * .75)
       controls.maxDistance = distance * 1.23
-      const sweep = interior || postcard ? .36 : Math.PI
-      controls.minAzimuthAngle = azimuth - sweep
-      controls.maxAzimuthAngle = azimuth + sweep
+      controls.minAzimuthAngle = interior || postcard ? azimuth - .36 : -Infinity
+      controls.maxAzimuthAngle = interior || postcard ? azimuth + .36 : Infinity
       controls.enabled = true
       invalidate()
       return () => { Object.assign(controls, original) }
