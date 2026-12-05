@@ -31,6 +31,17 @@ jobs:
         env:
           VITE_BASE_PATH: /santuario-retsu/
         run: npm run build
+      - name: Test map navigation and immersion
+        working-directory: frontend
+        env:
+          RETSU_URL: http://127.0.0.1:4173/santuario-retsu/
+          VITE_BASE_PATH: /santuario-retsu/
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/retsu-preview.log" 2>&1 &
+          preview_pid=$!
+          trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --retry 15 --retry-connrefused --retry-delay 1 "$RETSU_URL" > /dev/null
+          CHROME_PATH="$(command -v google-chrome)" npm run check:atlas
       - uses: actions/configure-pages@v6.0.0
       - uses: actions/upload-pages-artifact@v5.0.0
         with:

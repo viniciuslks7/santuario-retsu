@@ -211,6 +211,8 @@ try {
       if (!mobile) {
         await press(page, aria('Fechar caderneta'), false)
         await press(page, aria('Mapa'), false)
+        await page.waitForSelector('.atlas-fortress-pin[data-solved="true"]')
+        assert.equal(await page.$('.atlas-fortress-pin .atlas-discovery'), null)
         await press(page, '.atlas-fortress-pin', false)
         await page.waitForFunction(() => window.retsuFortressView.pose?.[0] > 35 && window.retsuFortressView.pose?.[2] < -28)
         await command(page, false, 'w', 'forward', () => locate(page))
