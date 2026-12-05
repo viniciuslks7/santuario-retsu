@@ -123,6 +123,7 @@ try {
       await page.waitForFunction(() => !document.querySelector('.animated-portrait video'))
       await page.click('::-p-aria(Fechar mapa[role="button"])')
       await playing(page, id)
+      await page.click('.quest-sidepaths-toggle')
       await page.click('::-p-aria(Conversar com Iwao[role="button"])')
       await page.locator('[data-topic]').click()
       await page.locator('[data-dialogue-choice]').click()

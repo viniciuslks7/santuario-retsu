@@ -101,6 +101,7 @@ try {
   await click(page, 'Parar leitura')
   assert.equal(await page.evaluate(() => window.retsuSpeechCheck.stops), 1)
 
+  await page.click('.quest-sidepaths-toggle')
   await click(page, 'Observar A Sem-Nome em 3D')
   const sample = { x: 455, y: 160, width: 370, height: 243 }
   const weapon = await page.screenshot({ clip: sample })
@@ -120,6 +121,7 @@ try {
   await page.keyboard.press('Escape')
   await page.waitForSelector('main[data-panorama="false"]', { visible: true })
 
+  await page.click('.quest-sidepaths-toggle')
   await click(page, 'Caminhar pelo santuário')
   await page.waitForSelector('.free-walk', { visible: true })
   assert.match(await page.$eval('.free-walk-target p', (el) => el.textContent), /Aproxime-se/)
@@ -152,6 +154,7 @@ try {
   const mobile = await guest.newPage()
   await prepare(mobile, true)
   await click(mobile, 'Continuar travessia', true)
+  await mobile.tap('.quest-sidepaths-toggle')
   await click(mobile, 'Caminhar pelo santuário', true)
   const step = await mobile.waitForSelector('[data-move="forward"]', { visible: true })
   const { x, y, width, height } = await step.boundingBox()

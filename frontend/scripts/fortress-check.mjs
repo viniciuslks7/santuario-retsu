@@ -109,6 +109,7 @@ async function approach(page, mobile) {
   await page.waitForSelector('dialog.expedition-map[open]')
   assert.equal(await page.$('.atlas-fortress-pin'), null, 'O mapa revelou a passagem antes da primeira visita')
   await press(page, aria('Fechar mapa'), mobile)
+  await press(page, '.quest-sidepaths-toggle', mobile)
   await press(page, aria('Caminhar pelo santuário'), mobile)
   await page.waitForFunction(() => window.retsuFortressView.pose?.[2] > 29)
   await command(page, mobile, 'd', 'right', () => page.waitForFunction(() => window.retsuFortressView.pose?.[0] > 17))

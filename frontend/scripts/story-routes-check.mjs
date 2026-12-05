@@ -75,7 +75,16 @@ async function converse(option) {
       const id = await page.$eval('.quest', (el) => el.dataset.chapter)
       assert.ok(!visited.has(id))
       visited.add(id)
-      await choose('.quest-choices button::-p-text(Conversar com)')
+      const controls = await page.$$('.quest-sidepaths-toggle, .quest-next-action button')
+      assert.equal(controls.length, 2)
+      for (const control of controls) assert.ok(await control.evaluate((el) => {
+        const box = el.getBoundingClientRect()
+        return box.height >= 44 && box.left >= 0 && box.right <= innerWidth && box.bottom <= innerHeight &&
+          el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
+      }), 'A história e os opcionais precisam estar ao alcance antes de rolar')
+      assert.equal(await page.$eval('.quest-sidepaths-toggle', (el) => el.getAttribute('aria-expanded')), 'false')
+      await choose('.quest-sidepaths-toggle')
+      await choose('.quest-sidepaths button::-p-text(Conversar com)')
       await page.waitForSelector('[data-topic]')
       const topics = await page.$$eval('[data-topic]', (buttons) => buttons.map((el) => el.dataset.topic))
       assert.equal(topics.length, 4)
