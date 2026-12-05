@@ -43,7 +43,10 @@ async function see(page, id) {
 }
 
 const answer = (page, index = 0, tap = false) => activate(page, '[data-answer="' + index + '"]', tap)
-const openMap = (page, tap = false) => activate(page, '::-p-aria(Mapa[role="button"])', tap)
+async function openMap(page, tap = false) {
+  await activate(page, '::-p-aria(Mapa[role="button"])', tap)
+  await page.waitForSelector('dialog.expedition-map[open]', { visible: true })
+}
 const next = (page, id, tap = false) => activate(page, '[data-next="' + id + '"]', tap)
 const saved = (page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}'), saveKey)
 const chart = 'dialog.star-chart[open]'

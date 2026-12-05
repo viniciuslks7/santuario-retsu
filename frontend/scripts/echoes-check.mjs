@@ -78,6 +78,7 @@ try {
   console.log('OK · viagem pelo mapa e retorno do foco ao acionador do enigma.')
   // The gate shot centers the arch. Its suspended bell hangs just above center.
   const canvas = await page.$('canvas')
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
   const box = await canvas.boundingBox()
   await page.mouse.click(box.x + box.width * .5, box.y + box.height * .44)
   await page.waitForSelector(`${dialog}[data-place="gate"]`, { visible: true })
