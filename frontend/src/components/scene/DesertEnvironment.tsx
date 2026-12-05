@@ -160,6 +160,15 @@ export function DesertEnvironment() {
   const sunDir = useMemo(() => new THREE.Vector3(), [])
   const fogScratch = useMemo(() => new THREE.Color(), [])
 
+  useEffect(() => {
+    // O Sky do Drei monta uma malha como primitive, com descarte explícito.
+    const sky = skyRef.current
+    return () => {
+      sky?.geometry.dispose()
+      sky?.material.dispose()
+    }
+  }, [])
+
   // ?tod=0..1 congela a hora do dia (0 = pôr do sol, 0.25 = noite, 0.75 = dia)
   // — deep-link de verificação, mesma ideia do ?focus.
   const todOverride = useMemo(() => {
