@@ -6,7 +6,7 @@ import { INVESTIGATION_IDS, INVESTIGATIONS, type ChapterSite } from '../../data/
 import { CONSTELLATION_ORDER } from '../../data/constellations'
 import type { TrailDestination } from '../../data/trails'
 import { siblings } from '../../data/catalog'
-import { assetUrl } from '../../lib/assetUrl'
+import { portraitUrl } from '../../lib/assetUrl'
 import { isSoundEnabled, setSoundEnabled } from '../../lib/audioContext'
 import { setWindEnabled } from '../../lib/windAudio'
 import { playStarNote } from '../../lib/starNotes'
@@ -37,8 +37,8 @@ const character = Object.fromEntries(siblings.map((sibling) => [sibling.id, sibl
 
 function Portrait({ id, studying }: { id: EncounterId; studying: boolean }) {
   const info = character[id]
-  return <figure className="quest-portrait" data-studying={studying}>
-    <img src={assetUrl('portraits/' + id + '.webp')} alt={'Retrato de ' + info.name} fetchPriority="high" />
+  return <figure className="quest-portrait" data-character={id} data-studying={studying}>
+    <img src={portraitUrl(id)} alt={'Retrato de ' + info.name} width="648" height="864" fetchPriority="high" />
     <figcaption>{info.weapon.name}<span>{info.weapon.type}</span></figcaption>
   </figure>
 }

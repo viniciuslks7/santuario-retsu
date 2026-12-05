@@ -38,7 +38,7 @@ async function see(page, id) {
   await page.waitForSelector('.quest[data-chapter="' + id + '"]')
   await page.waitForFunction((expected) => {
     const portrait = document.querySelector('.quest-portrait img')
-    return portrait?.currentSrc.endsWith('/' + expected + '.webp') && portrait.complete && portrait.naturalHeight > 200
+    return portrait?.complete && portrait.naturalHeight > 200 && new URL(portrait.currentSrc).pathname.endsWith('/' + expected + '.webp')
   }, {}, id)
 }
 

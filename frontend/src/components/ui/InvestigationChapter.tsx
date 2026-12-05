@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { CHAMBER_INTRO, CHAMBER_LETTER, CHAMBER_TITLE, CHAMBER_VERDICTS, endingMemory } from '../../data/cartographer'
 import { CONTROL_INDICES, INVESTIGATION_IDS, INVESTIGATIONS, type ChapterSite, type InvestigationId } from '../../data/investigations'
 import { playExpeditionCue } from '../../lib/expeditionAudio'
-import { assetUrl } from '../../lib/assetUrl'
+import { portraitUrl } from '../../lib/assetUrl'
 import { useInvestigations } from '../../store/useInvestigations'
 import { useExpedition } from '../../store/useExpedition'
 import { useObservatory } from '../../store/useObservatory'
@@ -125,7 +125,7 @@ function ChamberChapter({ onLeave, onEpilogue }: { onLeave: () => void; onEpilog
         <p>{CHAMBER_INTRO}</p>
         <details><summary>Ler o bilhete de Lyana</summary>
           <div className="chamber-letter">
-            <img src={assetUrl('portraits/lyana.webp')} alt="Lyana diante da bancada da cartógrafa" loading="lazy" />
+            <img src={portraitUrl('lyana')} alt="Lyana diante da bancada da cartógrafa" width="648" height="864" loading="lazy" />
             <blockquote>{CHAMBER_LETTER.map((line) => <p key={line}>{line}</p>)}</blockquote>
           </div>
         </details>

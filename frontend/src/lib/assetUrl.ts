@@ -2,3 +2,7 @@
 export function assetUrl(path: string): string {
   return `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}${path.replace(/^\/+/, '')}`
 }
+
+export function portraitUrl(id: string): string {
+  return assetUrl('portraits/' + id + '.webp?v=2')
+}

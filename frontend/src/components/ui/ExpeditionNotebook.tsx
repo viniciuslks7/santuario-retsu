@@ -6,7 +6,7 @@ import { ENCOUNTERS, ENCOUNTER_IDS, EXPEDITION_REGIONS, type EncounterId } from 
 import { INVESTIGATIONS, INVESTIGATION_IDS, type InvestigationId, type Verdict } from '../../data/investigations'
 import { LIA_EPILOGUE_TITLE, LIA_SCENES, LIA_STAGES, liaLastLine } from '../../data/liaEpilogue'
 import { TRAIL_MARKS } from '../../data/trails'
-import { assetUrl } from '../../lib/assetUrl'
+import { portraitUrl } from '../../lib/assetUrl'
 import { dialogueReply } from '../../lib/dialogueReply'
 import { useDialogues } from '../../store/useDialogues'
 import { discoveryCount, observatoryUnlocked, useExpedition } from '../../store/useExpedition'
@@ -79,7 +79,7 @@ function EncounterPages({ answers, active, onVisit }: {
           <h3 id="notebook-entry-title">{entry.name}</h3>
           <button className="notebook-return" onClick={() => onVisit(current)}>Voltar a este encontro <span aria-hidden="true">↗</span></button>
         </div>
-        <img alt="" width="88" height="100" loading="lazy" src={assetUrl('portraits/' + current + '.webp')} />
+        <img alt="" width="88" height="100" loading="lazy" src={portraitUrl(current)} />
       </header>
       <div className="notebook-memory">
         <h4><span aria-hidden="true">◆</span> {choice.keepsake}</h4>
