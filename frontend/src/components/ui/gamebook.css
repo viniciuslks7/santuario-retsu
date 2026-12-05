@@ -123,6 +123,7 @@
 }
 .quest-sky-entry { position: absolute; bottom: 12px; left: 0; }
 .quest-sky-entry { padding-inline: .85rem; background: #15262ae8; color: #eed7ad; border: 1px solid var(--quest-border); }
+.quest-sky-entry small { display: block; margin-top: .12rem; color: #ebd8b7; font-size: .73rem; }
 .quest-sky-entry:hover { background: #2c3f42; }
 .quest-weapon-view h3 { color: #335045; font: 600 1.45rem/1.2 var(--font-display); margin: 0 0 .35rem; }
 .weapon-study-hint { margin-top: .45rem; font-size: .8rem; color: #614d36; }
@@ -147,7 +148,6 @@
 .quest-speaker { display: flex; justify-content: space-between; align-items: center; padding: .75rem clamp(.85rem,2.7vw,1.8rem) .55rem; border-bottom: 1px solid #a4895a61; background: linear-gradient(90deg, transparent 62%, #9b603a12); }
 .quest-speaker p { margin: 0 0 .2rem; font-size: .76rem; color: #634d34; }
 .quest-speaker h2 { margin: 0; color: #30281e; font: 600 clamp(1.4rem, 3vw, 2.2rem)/1.12 var(--font-display); }
-.quest-seal { display: grid; place-items: center; width: 38px; height: 38px; color: #914f3b; border: 1px solid #914f3b99; font: 1.45rem var(--font-display); }
 .quest-script { overflow: auto; overscroll-behavior: contain; padding: .8rem clamp(.85rem,2.7vw,1.8rem) .9rem; touch-action: pan-y; }
 .quest-speech { margin: 0; font: 500 clamp(1rem, 1.7vw, 1.29rem)/1.57 var(--font-display); }
 .quest-keepsake { margin: .65rem 0 0; color: #45534a; font-size: .83rem; }
@@ -160,6 +160,36 @@
 .quest-choices button.quest-primary { background: #2c413e; color: #ffebc8; border-color: #2c413e; }
 .quest-choices button.quest-primary span { color: #ffebc8; }
 .quest-choices button.quest-primary:hover { background: #425855; }
+.quest-speaker .quest-choice-guide { flex: 0 1 auto; margin: 0 0 0 .6rem; text-align: right; color: #374c42; line-height: 1.4; }
+.quest-choice-guide strong { display: block; }
+.quest-next-action, .atlas-story {
+  display: flex; flex: none; align-items: center; justify-content: space-between; gap: .35rem 1rem;
+  padding: .45rem clamp(.85rem,2.7vw,1.8rem); background: #203b36; color: #fae6be;
+}
+.quest-next-action { border-top: 2px solid #b29360; }
+.quest-next-action strong, .atlas-story strong { font: 600 .82rem/1.25 var(--font-display); }
+.quest-next-action button, .atlas-story button {
+  display: inline-flex; align-items: center; justify-content: space-between; gap: .75rem;
+  padding: .5rem .8rem; min-height: 44px; text-align: left;
+  background: #edd7ae; color: #253b32; border: 1px solid #f8e9ca; font-weight: 650; line-height: 1.25;
+}
+.quest-next-action button:hover, .atlas-story button:hover { background: #ffebc8; }
+.quest-next-action button:focus-visible, .atlas-story button:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+.quest-next-action > span { font-size: .85rem; }
+.quest-ahead { margin-top: .75rem; border-left: 2px solid #907345; padding-left: .7rem; }
+.quest-ahead p { font-size: .8rem; font-weight: bold; }
+.quest-ahead .quest-choices, .quest-sidepaths .quest-choices { margin-top: .25rem; }
+.quest-sidepaths-toggle {
+  flex: 0 1 auto; max-width: 46%; margin-left: .5rem; padding: .35rem .65rem;
+  border: 1px solid #968765; color: #354b3f; background: #f8ebcc;
+  font-size: .82rem; line-height: 1.25; text-align: center;
+}
+.quest-sidepaths-toggle[aria-expanded=true], .quest-sidepaths-toggle:hover { background: #ead8ad; border-color: #586c59; }
+@media (max-width: 480px) {
+  .quest-next-action, .atlas-story { flex-direction: column; align-items: stretch; padding-block: .4rem; }
+  .quest-next-action button, .atlas-story button { width: 100%; }
+  .quest-scroll:has(.quest-next-action) { max-height: 66%; }
+}
 .quest-scroll :focus-visible { outline-color: #72542e; }
 .quest-speech[tabindex="-1"]:focus-visible, .quest-speaker h2[tabindex="-1"]:focus-visible { outline: none; }
 .quest-narration { display: flex; align-items: center; gap: .45rem; color: #5b4a35; font-size: .79rem; }

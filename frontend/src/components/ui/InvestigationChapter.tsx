@@ -1,3 +1,4 @@
+import { useLiaEpilogue } from '../../store/useLiaEpilogue'
 import { useEffect, useRef } from 'react'
 import { CHAMBER_INTRO, CHAMBER_LETTER, CHAMBER_TITLE, CHAMBER_VERDICTS, endingMemory } from '../../data/cartographer'
 import { CONTROL_INDICES, INVESTIGATION_IDS, INVESTIGATIONS, type ChapterSite, type InvestigationId } from '../../data/investigations'
@@ -83,6 +84,7 @@ function TrialChapter({ id, onLeave, onOutside }: { id: InvestigationId; onLeave
 
 function ChamberChapter({ animatePortrait, onLeave, onEpilogue }: { animatePortrait: boolean; onLeave: () => void; onEpilogue: () => void }) {
   const verdict = useInvestigations((s) => s.verdict)
+  const finished = useLiaEpilogue((s) => s.finished)
   const assembly = useInvestigations((s) => s.assembly)
   const mapReady = assembly.length === INVESTIGATION_IDS.length
   const answerIwao = useExpedition((s) => s.answers.iwao)
@@ -105,7 +107,7 @@ function ChamberChapter({ animatePortrait, onLeave, onEpilogue }: { animatePortr
         <p>{endingMemory(answerIwao, answerChosen)}</p>
         <details><summary>Ler o que aconteceu depois</summary><p>{result.afterword}</p></details>
         <div className="field-actions">
-          <button className="quest-primary" onClick={onEpilogue}>Seguir os passos de Lia <span aria-hidden="true">↗</span></button>
+          <button className="quest-primary" onClick={onEpilogue}>{finished ? 'Reler o desfecho de Lia' : 'Seguir os passos de Lia'} <span aria-hidden="true">↗</span></button>
           <button className="field-reset" onClick={onLeave}>Voltar à travessia</button>
         </div>
       </> : !mapReady ? <>

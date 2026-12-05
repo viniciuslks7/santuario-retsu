@@ -17,10 +17,12 @@ const markers = { gate: '門', archive: '書', oasis: '水', dune: '◇' }
 const labels = { gate: 'Portões', archive: 'Arquivo', oasis: 'Jardins', dune: 'Duna' }
 const ReliefAtlas3D = lazy(() => import('./ReliefAtlas3D').then((module) => ({ default: module.ReliefAtlas3D })))
 
-export function ExpeditionMap({ initialRegion, currentEncounter, location, onClose, onMeet, onSky, onField, onFortress, walkingAvailable }: {
+export function ExpeditionMap({ initialRegion, currentEncounter, location, storyLabel, onStory, onClose, onMeet, onSky, onField, onFortress, walkingAvailable }: {
   initialRegion: Region
   currentEncounter: EncounterId | null
   location?: string
+  storyLabel?: string
+  onStory: (walk: boolean) => void
   onClose: () => void
   onMeet: (id: EncounterId, walk?: boolean) => void
   onSky: (walk?: boolean) => void
@@ -81,6 +83,10 @@ export function ExpeditionMap({ initialRegion, currentEncounter, location, onClo
       </div>
       <button className="atlas-close" ref={closeButton} aria-label="Fechar mapa" onClick={onClose}>×</button>
     </header>
+    <div className="atlas-story">
+      <strong>{storyLabel ? 'História principal' : 'História concluída'}</strong>
+      {storyLabel && <button onClick={() => onStory(walk)}>{storyLabel} <span aria-hidden="true">→</span></button>}
+    </div>
     {walkingAvailable && !reliefFailed && <div className="atlas-view-toggle" role="group" aria-label="Visualização do mapa">
       <button aria-pressed={!relief} onClick={() => setRelief(false)}>Planta</button>
       <button aria-pressed={relief} onClick={() => setRelief(true)}>Relevo 3D</button>
@@ -156,7 +162,7 @@ export function ExpeditionMap({ initialRegion, currentEncounter, location, onClo
         })}
         {selected === 'dune' && fortressFound && walkingAvailable && <button className="atlas-field" onClick={onFortress}>
           <span aria-hidden="true">{fortressFinished ? '◆' : '◇'}</span>
-          <span>{FORTRESS_NAME}<small>Retomar a caminhada perto da passagem</small></span>
+          <span>{FORTRESS_NAME}<small>Exploração opcional · Caminhar até a passagem</small></span>
         </button>}
         <button className="quest-map-sky" disabled={!skyOpen} onClick={() => onSky(walk)}>
           {skyOpen ? '✦  Subir ao Observatório' : 'Observatório · ' + discoveries + '/3 lembranças'}

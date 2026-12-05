@@ -33,6 +33,8 @@ const ExpeditionNotebook = lazy(() => import('./ExpeditionNotebook').then((m) =>
 const ExpeditionSaves = lazy(() => import('./ExpeditionSaves').then((m) => ({ default: m.ExpeditionSaves })))
 const LiaChapter = lazy(() => import('./LiaChapter').then((m) => ({ default: m.LiaChapter })))
 
+type StoryDestination = TrailDestination | { kind: 'field'; id: ChapterSite } | { kind: 'lia' }
+
 const character = Object.fromEntries(siblings.map((sibling) => [sibling.id, sibling]))
 
 function Portrait({ id, studying, animate }: { id: EncounterId; studying: boolean; animate: boolean }) {
@@ -71,6 +73,8 @@ export function Gamebook({ skyDestination, obscured, onJournal, onReading }: {
   const [map, setMap] = useState(false)
   const [notebook, setNotebook] = useState(false)
   const [saves, setSaves] = useState(false)
+  const [sidepathsOpen, setSidepathsOpen] = useState(false)
+  const sidepathsButton = useRef<HTMLButtonElement>(null)
   const [conversation, setConversation] = useState<EncounterId | null>(null)
   const [sound, setSound] = useState(isSoundEnabled)
   const [settings, setSettings] = useState(false)
@@ -83,6 +87,7 @@ export function Gamebook({ skyDestination, obscured, onJournal, onReading }: {
   const solved = useInvestigations((s) => s.solved)
   const leg = useTrail((s) => s.leg)
   const liaActive = useLiaEpilogue((s) => s.active)
+  const storyFinished = useLiaEpilogue((s) => s.finished)
   const count = discoveryCount(answers)
   const skyOpen = observatoryUnlocked(answers)
   const display = started && active ? active : null
@@ -99,7 +104,8 @@ export function Gamebook({ skyDestination, obscured, onJournal, onReading }: {
   const readyForTrial = localTrial && response && !pendingWitnesses(localTrial, answers).length && !solved.includes(localTrial)
   const requirements = chamberRequirements(solved, answers, stars)
   const chamberOpen = !requirements.chosen && requirements.parts === 0 && stars === CONSTELLATION_ORDER.length
-  const nextInvestigation = finale ? INVESTIGATION_IDS.find((id) => !solved.includes(id)) : undefined
+  const finalChapter = finale || (answers.chosen !== undefined && Boolean(field || overlook || epilogue))
+  const nextInvestigation = finalChapter ? INVESTIGATION_IDS.find((id) => !solved.includes(id)) : undefined
   const talking = display !== null && conversation === display
   const animatePortrait = visible && !reducedMotion && !obscured && !map && !notebook && !saves && !settings
   const sceneTitle = useRef<HTMLHeadingElement>(null)
@@ -159,6 +165,7 @@ export function Gamebook({ skyDestination, obscured, onJournal, onReading }: {
   }
 
   function travel(id: EncounterId, walk = false) {
+    setSidepathsOpen(false)
     setSettings(false)
     if (walk && beginWalk({ kind: 'meet', id })) return
     setMap(false)
@@ -237,6 +244,38 @@ export function Gamebook({ skyDestination, obscured, onJournal, onReading }: {
     useScenery.getState().show(title)
   }
 
+  function getStoryStep(): (StoryDestination & { label: string }) | null {
+    if (!display || !entry || storyFinished) return null
+    if (!response) return { kind: 'meet', id: display, label: 'Responder a ' + entry.name.split(' ')[0] }
+    if (next) return { kind: 'meet', id: next, label: 'Seguir até ' + ENCOUNTERS[next].name.split(' ')[0] }
+    if (!finalChapter) return { kind: 'meet', id: 'chosen', label: 'Retomar a travessia com Chosen' }
+    if (nextInvestigation) return { kind: 'field', id: nextInvestigation, label: 'Investigar ' + INVESTIGATIONS[nextInvestigation].title }
+    if (requirements.stars > 0) return { kind: 'observatory', label: overlook ? 'Abrir a carta celeste' : 'Ir ao Observatório' }
+    if (!verdict) return { kind: 'field', id: 'chamber', label: 'Entrar na Câmara da Cartógrafa' }
+    return { kind: 'lia', label: 'Seguir os passos de Lia' }
+  }
+
+  const storyStep = getStoryStep()
+
+  function followStory(walk = false) {
+    setMap(false)
+    switch (storyStep?.kind) {
+      case 'meet':
+        travel(storyStep.id, walk)
+        break
+      case 'field':
+        if (storyStep.id !== field) visitField(storyStep.id)
+        break
+      case 'observatory':
+        if (overlook) openSky()
+        else headToSky(walk)
+        break
+      case 'lia':
+        if (!epilogue) beginEpilogue()
+        break
+    }
+  }
+
   return <section className="quest" aria-label="Aventura do Clã Retsu" data-chapter={display || 'welcome'} data-region={region?.id}
     data-in-field={Boolean(field || epilogue)} data-on-trail={Boolean(leg)}
     onKeyDown={(event) => {
@@ -287,8 +326,10 @@ export function Gamebook({ skyDestination, obscured, onJournal, onReading }: {
       : overlook ? <section className="quest-opening quest-platform">
       <h1 ref={platformTitle} tabIndex={-1}>Observatório</h1>
       <p>Os anéis de bronze giram ao vento. Na mesa, nove cartas esperam a primeira estrela.</p>
-        <button className="quest-primary" onClick={openSky}>Abrir a carta celeste <span aria-hidden="true">↗</span></button>
-      {chamberOpen && <button className="quest-text-action" onClick={() => visitField('chamber')}>{CHAMBER_TITLE}</button>}
+      <p className="quest-sky-progress">{stars} de 9 cartas traçadas. {stars < CONSTELLATION_ORDER.length
+        ? 'Cada carta aproxima você da Câmara da Cartógrafa.' : 'O nome nas estrelas está completo.'}</p>
+      <button className={chamberOpen && !verdict ? 'quest-text-action' : 'quest-primary'} onClick={openSky}>Abrir a carta celeste <span aria-hidden="true">↗</span></button>
+      {chamberOpen && <button className={verdict ? 'quest-text-action' : 'quest-primary'} onClick={() => visitField('chamber')}>{CHAMBER_TITLE}</button>}
       <button className="quest-text-action" onClick={() => visitObservatory(false)}>Voltar à travessia</button>
     </section> : leg ? <TrailWalk leg={leg} arrive={arrive} cancel={() => useTrail.getState().cancel()} />
     : !display || !entry ? <section className="quest-opening">
@@ -305,7 +346,7 @@ export function Gamebook({ skyDestination, obscured, onJournal, onReading }: {
     </section> : <div className="quest-stage">
       <div className="quest-vista" key={display}>
         <Portrait id={display} studying={studying} animate={animatePortrait} />
-        {skyOpen && !studying && <button className="quest-sky-entry" onClick={() => headToSky()}>✦ <span>Observatório</span></button>}
+        {skyOpen && !studying && <button className="quest-sky-entry" onClick={() => headToSky()}>✦ <span>Observatório{requirements.stars > 0 && (!finale || nextInvestigation) && <small>Adiantar cartas</small>}</span></button>}
       </div>
       <section className="quest-scroll" aria-labelledby="quest-scene-title">
         <div className="quest-speaker">
@@ -313,57 +354,75 @@ export function Gamebook({ skyDestination, obscured, onJournal, onReading }: {
             <p>{entry.title}</p>
             <h2 id="quest-scene-title" ref={sceneTitle} tabIndex={-1}>{entry.name}</h2>
           </div>
-          <span className="quest-seal" aria-hidden="true">烈</span>
+          {!response && !talking && !studying
+            ? <p className="quest-choice-guide"><strong>História principal</strong>Escolha uma resposta</p>
+            : talking || studying ? <p className="quest-choice-guide">Caminho opcional</p>
+            : <button ref={sidepathsButton} className="quest-sidepaths-toggle" aria-expanded={sidepathsOpen} aria-controls="quest-sidepaths"
+              onClick={() => {
+                setSidepathsOpen(!sidepathsOpen)
+                script.current?.scrollTo({ top: 0 })
+              }}>{sidepathsOpen ? 'Voltar ao diálogo' : 'Caminhos opcionais'}</button>}
         </div>
         <div className="quest-script" ref={script} key={display}>
           {studying ? <WeaponStudy encounter={display} />
             : talking ? <Suspense fallback={<p role="status">Abrindo a conversa…</p>}>
               <EncounterConversation encounter={display} close={() => setConversation(null)} />
             </Suspense> : <>
-          <p className="quest-speech" ref={speech} tabIndex={-1}>{response?.reply ?? entry.intro}</p>
-          <NarrationButton key={response?.reply ?? entry.intro} text={response?.reply ?? entry.intro}
-            pace={display === 'iwao' ? .88 : .94} pitch={display === 'iwao' ? .86 : 1} />
-          {response && <p className="quest-keepsake"><span aria-hidden="true">◆</span> {response.keepsake}</p>}
-          {finale && nextInvestigation && <p className="quest-direction">
-            {requirements.parts === 1 ? 'Resta uma peça para montar o mapa.' : `Restam ${requirements.parts} peças para montar o mapa.`}
-          </p>}
-          {finale && !nextInvestigation && requirements.stars > 0 && <p className="quest-direction">
-            As três peças estão prontas. No Observatório, {requirements.stars === 1 ? 'resta uma carta para traçar.' : `restam ${requirements.stars} cartas para traçar.`}
-          </p>}
-          <div className="quest-choices">
-            {!response && entry.choices.map((option, index) => <button key={option.label}
-              data-answer={index} aria-keyshortcuts={String.fromCharCode(65 + index)} onClick={() => pick(index)}>
-              <span aria-hidden="true">{String.fromCharCode(65 + index)}</span>{option.label}
-            </button>)}
-            {next && <button className="quest-primary" data-next={next} onClick={() => travel(next)}>
-              Seguir até {ENCOUNTERS[next].name.split(' ')[0]} <span aria-hidden="true">↗</span>
-            </button>}
-            {next && sceneReady && !studying && ENCOUNTERS[next].region !== setting && <button data-walk={next}
-              onClick={() => travel(next, true)}>Percorrer a trilha</button>}
-            {response && !next && !finale && <button className="quest-primary" onClick={() => travel('chosen')}>
-              Retomar a travessia com Chosen
-            </button>}
-            {finale && <>
-              {nextInvestigation && <button className="quest-primary" data-enter-trial={nextInvestigation} onClick={() => visitField(nextInvestigation)}>
-                Investigar {INVESTIGATIONS[nextInvestigation].title} <span aria-hidden="true">↗</span>
-              </button>}
-              {verdict && <button className="quest-primary" onClick={beginEpilogue}>Seguir os passos de Lia <span aria-hidden="true">↗</span></button>}
-              {chamberOpen && <button className={verdict ? undefined : 'quest-primary'} onClick={() => visitField('chamber')}>Entrar na Câmara da Cartógrafa</button>}
-              <button className={!nextInvestigation && requirements.stars > 0 ? 'quest-primary' : undefined} onClick={() => headToSky()}>Ir ao Observatório</button>
-            </>}
-            {response && sceneReady && !studying && <button onClick={() => study(true)}>Observar {character[display].weapon.name} em 3D</button>}
-            {response && !studying && <button onClick={() => setConversation(display)}>Conversar com {entry.name.split(' ')[0]}</button>}
-            {readyForTrial && !finale && !studying && <button data-enter-trial={localTrial} onClick={() => visitField(localTrial)}>
-              Investigar {INVESTIGATIONS[localTrial].title}
-            </button>}
-            {finale && <>
-              <button onClick={() => { useShrineStore.getState().clearSelection(); enterFree() }}>Exploração livre</button>
-              {sceneReady && <button onClick={() => useFreeWalk.getState().start()}>Caminhar pelo santuário</button>}
-              <button onClick={onJournal}>Ler as crônicas</button>
-            </>}
+          <div hidden={sidepathsOpen && Boolean(response)}>
+            <p className="quest-speech" ref={speech} tabIndex={-1}>{response?.reply ?? entry.intro}</p>
+            <NarrationButton key={response?.reply ?? entry.intro} text={response?.reply ?? entry.intro}
+              pace={display === 'iwao' ? .88 : .94} pitch={display === 'iwao' ? .86 : 1} />
+            {response && <p className="quest-keepsake"><span aria-hidden="true">◆</span> {response.keepsake}</p>}
+            {finale && nextInvestigation && <p className="quest-direction">
+              {requirements.parts === 1 ? 'Resta uma peça para montar o mapa.' : `Restam ${requirements.parts} peças para montar o mapa.`}
+            </p>}
+            {finale && !nextInvestigation && requirements.stars > 0 && <p className="quest-direction">
+              As três peças estão prontas. No Observatório, {requirements.stars === 1 ? 'resta uma carta para traçar.' : `restam ${requirements.stars} cartas para traçar.`}
+            </p>}
+            {!response && <div className="quest-choices" role="group" aria-label="Respostas da história principal">
+              {entry.choices.map((option, index) => <button key={option.label}
+                data-answer={index} aria-keyshortcuts={String.fromCharCode(65 + index)} onClick={() => pick(index)}>
+                <span aria-hidden="true">{String.fromCharCode(65 + index)}</span>{option.label}
+              </button>)}
+            </div>}
+            {readyForTrial && !finale && <div className="quest-ahead">
+              <p>Adiantar a história</p>
+              <div className="quest-choices"><button data-enter-trial={localTrial} onClick={() => visitField(localTrial)}>
+                Investigar {INVESTIGATIONS[localTrial].title}
+              </button></div>
+            </div>}
           </div>
+          {response && <section id="quest-sidepaths" className="quest-sidepaths" aria-label="Caminhos opcionais" hidden={!sidepathsOpen}
+            onKeyDown={(event) => {
+              if (event.key !== 'Escape') return
+              event.preventDefault()
+              event.stopPropagation()
+              setSidepathsOpen(false)
+              sidepathsButton.current?.focus({ preventScroll: true })
+            }}>
+            <div className="quest-choices">
+              <button onClick={() => { setSidepathsOpen(false); setConversation(display) }}>Conversar com {entry.name.split(' ')[0]}</button>
+              {sceneReady && <button onClick={() => { setSidepathsOpen(false); study(true) }}>Observar {character[display].weapon.name} em 3D</button>}
+              {next && sceneReady && ENCOUNTERS[next].region !== setting && <button data-walk={next}
+                onClick={() => travel(next, true)}>Percorrer a trilha até {ENCOUNTERS[next].name.split(' ')[0]}</button>}
+              {finale && <>
+                {storyFinished && <button onClick={beginEpilogue}>Reler o desfecho de Lia</button>}
+                {chamberOpen && verdict && <button onClick={() => visitField('chamber')}>Revisitar a Câmara da Cartógrafa</button>}
+                {requirements.stars === 0 && <button onClick={() => headToSky()}>Rever as constelações</button>}
+                <button onClick={() => { useShrineStore.getState().clearSelection(); enterFree() }}>Exploração livre</button>
+                {sceneReady && <button onClick={() => useFreeWalk.getState().start()}>Caminhar pelo santuário</button>}
+                <button onClick={onJournal}>Ler as crônicas</button>
+              </>}
+            </div>
+          </section>}
           </>}
         </div>
+        {response && !talking && !studying && <div className="quest-next-action" role="group" aria-label="História principal">
+          <strong>{storyFinished ? 'História concluída' : 'História principal'}</strong>
+          {storyStep && <button className="quest-primary" data-next={next} data-enter-trial={storyStep.kind === 'field' ? storyStep.id : undefined}
+            onClick={() => followStory()}>{storyStep.label} <span aria-hidden="true">→</span></button>}
+          {storyFinished && <span>Você pode voltar aos encontros pelo mapa.</span>}
+        </div>}
       </section>
     </div>}
     </Suspense>
@@ -371,6 +430,7 @@ export function Gamebook({ skyDestination, obscured, onJournal, onReading }: {
       {map && <ExpeditionMap initialRegion={field && field !== 'chamber' ? INVESTIGATIONS[field].region : setting || 'gate'}
         currentEncounter={field || overlook || epilogue ? null : display}
         location={epilogue ? LIA_EPILOGUE_TITLE : field === 'chamber' ? CHAMBER_TITLE : field ? INVESTIGATIONS[field].title : overlook ? 'Observatório' : region?.name}
+        storyLabel={storyStep?.label} onStory={followStory}
         onClose={() => setMap(false)} onMeet={travel} onSky={headToSky}
         onField={visitField} walkingAvailable={sceneReady} onFortress={() => {
           setMap(false)
