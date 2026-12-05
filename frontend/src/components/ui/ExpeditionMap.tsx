@@ -17,7 +17,10 @@ const markers = { gate: '門', archive: '書', oasis: '水', dune: '◇' }
 const labels = { gate: 'Portões', archive: 'Arquivo', oasis: 'Jardins', dune: 'Duna' }
 const ReliefAtlas3D = lazy(() => import('./ReliefAtlas3D').then((module) => ({ default: module.ReliefAtlas3D })))
 
-export function ExpeditionMap({ onClose, onMeet, onSky, onField, onFortress, walkingAvailable }: {
+export function ExpeditionMap({ initialRegion, currentEncounter, location, onClose, onMeet, onSky, onField, onFortress, walkingAvailable }: {
+  initialRegion: Region
+  currentEncounter: EncounterId | null
+  location?: string
   onClose: () => void
   onMeet: (id: EncounterId, walk?: boolean) => void
   onSky: (walk?: boolean) => void
@@ -25,7 +28,6 @@ export function ExpeditionMap({ onClose, onMeet, onSky, onField, onFortress, wal
   onFortress: () => void
   walkingAvailable: boolean
 }) {
-  const active = useExpedition((s) => s.active)
   const answers = useExpedition((s) => s.answers)
   const discoveries = discoveryCount(answers)
   const skyOpen = observatoryUnlocked(answers)
@@ -37,7 +39,7 @@ export function ExpeditionMap({ onClose, onMeet, onSky, onField, onFortress, wal
   const fortressFinished = useFortress((s) => s.opened === FORTRESS_ROOMS.length)
   const dialog = useRef<HTMLDialogElement>(null)
   const closeButton = useRef<HTMLButtonElement>(null)
-  const [selected, setSelected] = useState<Region>(active ? ENCOUNTERS[active].region : 'gate')
+  const [selected, setSelected] = useState<Region>(initialRegion)
   const [walk, setWalk] = useState(false)
   const [relief, setRelief] = useState(false)
   const [reliefFailed, setReliefFailed] = useState(false)
@@ -75,7 +77,7 @@ export function ExpeditionMap({ onClose, onMeet, onSky, onField, onFortress, wal
     <header className="atlas-header">
       <div>
         <h2 id="expedition-map-title">Mapa da travessia</h2>
-        <p>{discoveries} de 9 lembranças registradas</p>
+        <p>{location && <>{location} · </>}{discoveries} de 9 lembranças registradas</p>
       </div>
       <button className="atlas-close" ref={closeButton} aria-label="Fechar mapa" onClick={onClose}>×</button>
     </header>
@@ -138,7 +140,7 @@ export function ExpeditionMap({ onClose, onMeet, onSky, onField, onFortress, wal
         {available.length > 0 && <ol>{available.map((id) => <li key={id}>
           <button data-meet={id} onClick={() => onMeet(id, walk)}>
             <span className="atlas-marker" aria-hidden="true">{answers[id] === undefined ? '◇' : '◆'}</span>
-            <span>{ENCOUNTERS[id].name}<small>{id === active ? 'Você está aqui' : answers[id] !== undefined ? 'Lembrança registrada' : ENCOUNTERS[id].title}</small></span>
+            <span>{ENCOUNTERS[id].name}<small>{id === currentEncounter && selected === initialRegion ? 'Você está aqui' : answers[id] !== undefined ? 'Lembrança registrada' : ENCOUNTERS[id].title}</small></span>
           </button>
         </li>)}</ol>}
         {localTrials.map((id) => {

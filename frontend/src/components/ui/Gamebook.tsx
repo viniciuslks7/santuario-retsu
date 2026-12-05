@@ -340,22 +340,23 @@ export function Gamebook({ skyDestination, obscured, onJournal, onReading }: {
             </button>}
             {next && sceneReady && !studying && ENCOUNTERS[next].region !== setting && <button data-walk={next}
               onClick={() => travel(next, true)}>Percorrer a trilha</button>}
-            {response && sceneReady && !studying && <button onClick={() => study(true)}>Observar {character[display].weapon.name} em 3D</button>}
-            {response && !studying && <button onClick={() => setConversation(display)}>Conversar com {entry.name.split(' ')[0]}</button>}
-            {readyForTrial && !finale && !studying && <button data-enter-trial={localTrial} onClick={() => visitField(localTrial)}>
-              Investigar {INVESTIGATIONS[localTrial].title}
+            {response && !next && !finale && <button className="quest-primary" onClick={() => travel('chosen')}>
+              Retomar a travessia com Chosen
             </button>}
-            {response && !next && !finale && <button onClick={(event) => {
-              event.currentTarget.focus({ preventScroll: true })
-              setMap(true)
-            }}>Escolher outro caminho</button>}
             {finale && <>
               {nextInvestigation && <button className="quest-primary" data-enter-trial={nextInvestigation} onClick={() => visitField(nextInvestigation)}>
                 Investigar {INVESTIGATIONS[nextInvestigation].title} <span aria-hidden="true">↗</span>
               </button>}
               {verdict && <button className="quest-primary" onClick={beginEpilogue}>Seguir os passos de Lia <span aria-hidden="true">↗</span></button>}
               {chamberOpen && <button className={verdict ? undefined : 'quest-primary'} onClick={() => visitField('chamber')}>Entrar na Câmara da Cartógrafa</button>}
-              <button className={!nextInvestigation && requirements.stars > 0 ? 'quest-primary' : undefined} onClick={() => headToSky()}>Voltar ao observatório</button>
+              <button className={!nextInvestigation && requirements.stars > 0 ? 'quest-primary' : undefined} onClick={() => headToSky()}>Ir ao Observatório</button>
+            </>}
+            {response && sceneReady && !studying && <button onClick={() => study(true)}>Observar {character[display].weapon.name} em 3D</button>}
+            {response && !studying && <button onClick={() => setConversation(display)}>Conversar com {entry.name.split(' ')[0]}</button>}
+            {readyForTrial && !finale && !studying && <button data-enter-trial={localTrial} onClick={() => visitField(localTrial)}>
+              Investigar {INVESTIGATIONS[localTrial].title}
+            </button>}
+            {finale && <>
               <button onClick={() => { useShrineStore.getState().clearSelection(); enterFree() }}>Exploração livre</button>
               {sceneReady && <button onClick={() => useFreeWalk.getState().start()}>Caminhar pelo santuário</button>}
               <button onClick={onJournal}>Ler as crônicas</button>
@@ -367,7 +368,10 @@ export function Gamebook({ skyDestination, obscured, onJournal, onReading }: {
     </div>}
     </Suspense>
     <Suspense fallback={<p className="quest-loading-branch" role="status">Abrindo a página…</p>}>
-      {map && <ExpeditionMap onClose={() => setMap(false)} onMeet={travel} onSky={headToSky}
+      {map && <ExpeditionMap initialRegion={field && field !== 'chamber' ? INVESTIGATIONS[field].region : setting || 'gate'}
+        currentEncounter={field || overlook || epilogue ? null : display}
+        location={epilogue ? LIA_EPILOGUE_TITLE : field === 'chamber' ? CHAMBER_TITLE : field ? INVESTIGATIONS[field].title : overlook ? 'Observatório' : region?.name}
+        onClose={() => setMap(false)} onMeet={travel} onSky={headToSky}
         onField={visitField} walkingAvailable={sceneReady} onFortress={() => {
           setMap(false)
           useFreeWalk.getState().start('fortress')

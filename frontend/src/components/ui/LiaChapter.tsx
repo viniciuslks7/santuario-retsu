@@ -45,7 +45,7 @@ export function LiaChapter({ verdict, animatePortrait, leave }: { verdict: Verdi
     <div className="lia-narration" ref={dialog}>
       {finished ? <>
         <p className="lia-speech">{liaLastLine(choices)}</p>
-        <button className="quest-primary" onClick={leave}>Voltar ao santuário</button>
+        <button className="quest-primary" onClick={leave}>Voltar à travessia</button>
       </> : <>
         <p className="lia-speech" tabIndex={-1} ref={speech}>{line}</p>
         <NarrationButton key={line} text={line} pace={.96} />
