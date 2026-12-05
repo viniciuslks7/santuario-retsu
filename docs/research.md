@@ -25,6 +25,8 @@ as decisões; o cenário e a narrativa foram implementados especificamente para 
 - [WAI — Dialog modal pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/):
   modal precisa gerenciar foco e Escape. Aplicação: diário usa dialog nativo; painéis
   de artefatos continuam não modais para permitir navegação no catálogo.
+- [W3C — Pointer Events](https://www.w3.org/TR/pointerevents3/) orientou os controles de toque, a captura durante o arraste e o cancelamento ao interromper o gesto.
+- [Web Speech API — SpeechSynthesisVoice](https://webaudio.github.io/web-speech-api/#speechsynthesisvoice) define a disponibilidade de vozes locais. A narração é oferecida quando há uma voz portuguesa marcada como local no aparelho.
 
 ## Hospedagem gratuita
 
