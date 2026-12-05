@@ -23,7 +23,8 @@ muda o enquadramento do cenário 3D e deixa uma lembrança no mapa.
 Ao concluir a conversa com Chosen, visite o santuário livremente pelo botão **Exploração livre**. As crônicas e os links antigos também dão acesso ao conteúdo de referência.
 
 - Arraste para orbitar; use a roda do mouse ou dois dedos para aproximar.
-- Em **Caminhar pelo santuário**, use `W`, `A`, `S`, `D` ou as setas para andar e `E` para interagir. No celular, use o direcional, deslize para olhar ao redor e toque em **Interagir** quando se aproximar.
+- Em **Caminhar pelo santuário**, ande com `WASD`, mova o mouse para olhar e aperte `F` ao se aproximar de um lugar ou artefato. As setas ↑/↓ avançam e recuam, e ←/→ giram a câmera. No celular, segure o direcional, deslize para olhar e toque em **Interagir**. **Voltar à caminhada** retoma a visita no mesmo ponto e direção.
+- Na caminhada, dois lampiões marcam uma passagem fora do círculo. A primeira visita registra o local no mapa, e as descobertas de cada sala ficam na caderneta da partida.
 - Escolha uma arma no cenário ou no catálogo para inspecionar e conhecer seu herdeiro.
 - Na inspeção, arraste a arma para girá-la; `Esc` retorna ao santuário.
 - Use **Lugares do mundo** para viajar ao portal, ao arquivo e ao oásis.
@@ -73,6 +74,7 @@ Não requer chave de API, banco de dados, servidor pago ou domínio próprio.
 `npm run check:travessia` percorre as investigações, a câmara, os dois desfechos e as etapas de Lia, com uma passagem sem WebGL a 320 px.
 `npm run check:saves` verifica a migração de uma partida antiga e o isolamento entre partidas.
 `npm run check:free-walk` verifica caminhada, toque, rotação da arma e captura em PNG.
+`npm run check:fortress` percorre a areia até a entrada, aciona os três mecanismos no cenário, confere a carta na caderneta e testa a retomada e a perda de WebGL.
 Os testes usam o endereço local do Vite ou a URL fornecida em `RETSU_URL`.
 As capturas locais ficam em `frontend/artifacts/review`, fora do Git.
 O teste de publicação também verifica o build sob o prefixo `/santuario-retsu/`, com a API desligada.

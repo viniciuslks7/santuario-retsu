@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useLayoutEffect, useRef } from 'react'
+import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { OrbitControls } from '@react-three/drei'
 import type { EffectComposer as Composer } from 'postprocessing'
 import { useThree } from '@react-three/fiber'
@@ -16,6 +16,7 @@ import { Shrine } from './Shrine'
 import { FOG_FAR, FOG_NEAR } from '../../lib/storm'
 import { useExperienceSettings } from '../../store/useExperienceSettings'
 import { useShrineStore } from '../../store/useShrineStore'
+import { useObservatory } from '../../store/useObservatory'
 import { useExpedition } from '../../store/useExpedition'
 import { INVESTIGATIONS, isInvestigation, type ChapterSite } from '../../data/investigations'
 import { useInvestigations } from '../../store/useInvestigations'
@@ -27,11 +28,15 @@ import { useScenery } from '../../store/useScenery'
 import { SceneryCapture } from './SceneryCapture'
 import { useFreeWalk } from '../../store/useFreeWalk'
 import { FreeWalkScene } from './FreeWalkScene'
+import { useFortress } from '../../store/useFortress'
+import { FORTRESS_ROOMS } from '../../data/fortress'
+import { createStoneTexture, StoneTextureContext } from '../../lib/useStoneTexture'
 
 const InvestigationRooms = lazy(() => import('./investigation/InvestigationRooms').then((module) => ({ default: module.InvestigationRooms })))
 const CartographerChamber = lazy(() => import('./CartographerChamber').then((module) => ({ default: module.CartographerChamber })))
 const LiaEpilogueScene = lazy(() => import('./LiaEpilogueScene').then((module) => ({ default: module.LiaEpilogueScene })))
 const CinemaEffects = lazy(() => import('./CinemaEffects').then((module) => ({ default: module.CinemaEffects })))
+const FortressInterior = lazy(() => import('./fortress/FortressInterior').then((module) => ({ default: module.FortressInterior })))
 
 function BranchLoading({ setLoading }: { setLoading: (loading: boolean) => void }) {
   useLayoutEffect(() => {
@@ -61,19 +66,22 @@ function FieldWorld({ site, reducedMotion }: { site: ChapterSite; reducedMotion:
 }
 
 function DesertWorld({ reducedMotion, cinematic }: { reducedMotion: boolean; cinematic: boolean }) {
+  const throughLens = useObservatory((s) => s.viewing !== null)
   return <>
     <fog attach="fog" args={['#c97f52', FOG_NEAR, FOG_FAR]} />
     <DesertEnvironment />
-    <Landmarks />
-    <DesertAftermath reducedMotion={reducedMotion} />
-    <EchoRelics />
-    <Observatory />
-    {!reducedMotion && <DustParticles key={cinematic ? 'cinematic' : 'balanced'} count={cinematic ? 260 : 90} />}
-    {/* DesertEnvironment writes fog before SandStorm layers the sand density. */}
-    <SandStorm />
-    <SandBursts />
-    <Shrine />
-    {!reducedMotion && <RaptorBirds />}
+    <group visible={!throughLens}>
+      <Landmarks />
+      <DesertAftermath reducedMotion={reducedMotion} />
+      <EchoRelics />
+      <Observatory />
+      {!reducedMotion && <DustParticles key={cinematic ? 'cinematic' : 'balanced'} count={cinematic ? 260 : 90} />}
+      {/* DesertEnvironment writes fog before SandStorm layers the sand density. */}
+      <SandStorm />
+      <SandBursts />
+      <Shrine />
+      {!reducedMotion && <RaptorBirds />}
+    </group>
   </>
 }
 
@@ -104,6 +112,8 @@ function LiaWorld({ reducedMotion }: { reducedMotion: boolean }) {
 
 export function Experience({ onBranchLoading }: { onBranchLoading: (loading: boolean) => void }) {
   const composer = useRef<Composer>(null)
+  const stone = useMemo(() => createStoneTexture(), [])
+  useEffect(() => () => stone.dispose(), [stone])
   const cinematic = useExperienceSettings((s) => s.quality === 'cinematic')
   const reducedMotion = useExperienceSettings((s) => s.reducedMotion)
   const autoTour = useExperienceSettings((s) => s.autoTour)
@@ -114,6 +124,9 @@ export function Experience({ onBranchLoading }: { onBranchLoading: (loading: boo
   const leg = useTrail((s) => s.leg)
   const lia = useLiaEpilogue((s) => s.active)
   const freeWalk = useFreeWalk((s) => s.active)
+  const fortressRoom = useFortress((s) => s.room)
+  const fortressOpened = useFortress((s) => s.opened)
+  const activateFortress = useFortress((s) => s.activate)
   const postcard = lia && !free && started
   const interior = started && !free && field
   const loading = <BranchLoading setLoading={onBranchLoading} />
@@ -123,16 +136,22 @@ export function Experience({ onBranchLoading }: { onBranchLoading: (loading: boo
       <CameraRig />
       <StageInputs />
       <SceneryCapture composer={composer} />
-      <DesertReflections enabled={!postcard && !interior} />
-      {postcard ? <Suspense fallback={loading}><LiaWorld reducedMotion={reducedMotion} /></Suspense>
+      <DesertReflections enabled={!postcard && !interior && !fortressRoom} />
+      {fortressRoom ? <Suspense fallback={loading}>
+        <FortressInterior room={fortressRoom} activated={fortressOpened > FORTRESS_ROOMS.indexOf(fortressRoom)}
+          onActivate={activateFortress} compact={!cinematic} reducedMotion={reducedMotion} />
+      </Suspense>
+        : postcard ? <Suspense fallback={loading}><LiaWorld reducedMotion={reducedMotion} /></Suspense>
         : interior ? <Suspense fallback={loading}><FieldWorld key={interior} site={interior} reducedMotion={reducedMotion} /></Suspense>
-        : <DesertWorld reducedMotion={reducedMotion} cinematic={cinematic} />}
+        : <StoneTextureContext.Provider value={stone}>
+          <DesertWorld reducedMotion={reducedMotion} cinematic={cinematic} />
+        </StoneTextureContext.Provider>}
       {leg && started && !free && !interior && !postcard && <TrailWalkingScene key={leg.from + ':' + leg.to} leg={leg} />}
       {freeWalk && free && <FreeWalkScene />}
 
       <OrbitControls
         makeDefault
-        autoRotate={free && !freeWalk && autoTour && overview && !reducedMotion}
+        autoRotate={free && !freeWalk && !fortressRoom && autoTour && overview && !reducedMotion}
         autoRotateSpeed={0.45}
         onStart={() => useExperienceSettings.getState().setAutoTour(false)}
         enableDamping={!reducedMotion}

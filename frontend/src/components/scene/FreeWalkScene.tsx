@@ -44,6 +44,7 @@ export function FreeWalkScene() {
 
   useFrame((_, elapsed) => {
     const keys = useFreeWalk.getState()
+    if (!keys.active) return
     const delta = Math.min(.065, elapsed)
     const pose = freeWalkPose
     pose.yaw += keys.turn * 1.45 * delta

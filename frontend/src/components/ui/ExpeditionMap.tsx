@@ -7,6 +7,8 @@ import { CHAMBER_TITLE } from '../../data/cartographer'
 import { INVESTIGATION_IDS, INVESTIGATIONS, type ChapterSite } from '../../data/investigations'
 import { chamberRequirements, pendingWitnesses, useInvestigations } from '../../store/useInvestigations'
 import { useObservatory } from '../../store/useObservatory'
+import { useFortress } from '../../store/useFortress'
+import { FORTRESS_NAME, FORTRESS_ROOMS } from '../../data/fortress'
 import { CONSTELLATION_ORDER } from '../../data/constellations'
 import './echo-atlas.css'
 
@@ -15,11 +17,12 @@ const markers = { gate: '門', archive: '書', oasis: '水', dune: '◇' }
 const labels = { gate: 'Portões', archive: 'Arquivo', oasis: 'Jardins', dune: 'Duna' }
 const ReliefAtlas3D = lazy(() => import('./ReliefAtlas3D').then((module) => ({ default: module.ReliefAtlas3D })))
 
-export function ExpeditionMap({ onClose, onMeet, onSky, onField, walkingAvailable }: {
+export function ExpeditionMap({ onClose, onMeet, onSky, onField, onFortress, walkingAvailable }: {
   onClose: () => void
   onMeet: (id: EncounterId, walk?: boolean) => void
   onSky: (walk?: boolean) => void
   onField: (site: ChapterSite) => void
+  onFortress: () => void
   walkingAvailable: boolean
 }) {
   const active = useExpedition((s) => s.active)
@@ -30,6 +33,8 @@ export function ExpeditionMap({ onClose, onMeet, onSky, onField, walkingAvailabl
   const solved = useInvestigations((s) => s.solved)
   const verdict = useInvestigations((s) => s.verdict)
   const stars = useObservatory((s) => s.completed.length)
+  const fortressFound = useFortress((s) => s.discovered)
+  const fortressFinished = useFortress((s) => s.opened === FORTRESS_ROOMS.length)
   const dialog = useRef<HTMLDialogElement>(null)
   const closeButton = useRef<HTMLButtonElement>(null)
   const [selected, setSelected] = useState<Region>(active ? ENCOUNTERS[active].region : 'gate')
@@ -48,6 +53,7 @@ export function ExpeditionMap({ onClose, onMeet, onSky, onField, walkingAvailabl
     INVESTIGATION_IDS.filter((site) => INVESTIGATIONS[site].region === id).every((site) => solved.includes(site)),
   ).map(({ id }) => id as string)
   if (stars === CONSTELLATION_ORDER.length) completed.push('observatory')
+  if (fortressFinished) completed.push('fortress')
   const fallBackToPlan = useCallback(() => {
     setRelief(false)
     setReliefFailed(true)
@@ -82,8 +88,10 @@ export function ExpeditionMap({ onClose, onMeet, onSky, onField, walkingAvailabl
       <div className="atlas-terrain">
         {relief ? <Suspense fallback={<TerrainMap journey />}>
           <ReliefAtlas3D selected={selected} locked={locked} completed={completed} onFailure={fallBackToPlan}
+            showFortress={fortressFound && walkingAvailable}
             onPick={(id) => {
               if (id === 'observatory') { if (skyOpen) onSky(walk) }
+              else if (id === 'fortress') onFortress()
               else setSelected(id)
             }} />
         </Suspense> : <>
@@ -101,6 +109,11 @@ export function ExpeditionMap({ onClose, onMeet, onSky, onField, walkingAvailabl
           aria-label="Observatório" aria-disabled={!skyOpen} onClick={() => { if (skyOpen) onSky(walk) }}>
           <b aria-hidden="true">✦</b><span>Observatório</span>
         </button>
+        {fortressFound && walkingAvailable && <button className="atlas-pin atlas-fortress-pin"
+          style={mapPosition(MAP_POSITIONS.fortress)} data-solved={fortressFinished}
+          aria-label="Caminhar perto da Biblioteca do Fim" onClick={onFortress}>
+          <b aria-hidden="true">門</b><span>{FORTRESS_NAME}</span>
+        </button>}
         </>}
       </div>
       <section className="atlas-log" aria-label="Encontros da região">
@@ -139,6 +152,10 @@ export function ExpeditionMap({ onClose, onMeet, onSky, onField, walkingAvailabl
               : field === id ? 'Você está aqui' : solved.includes(id) ? 'Peça recuperada' : 'Investigar o mecanismo'}</small></span>
           </button>
         })}
+        {selected === 'dune' && fortressFound && walkingAvailable && <button className="atlas-field" onClick={onFortress}>
+          <span aria-hidden="true">{fortressFinished ? '◆' : '◇'}</span>
+          <span>{FORTRESS_NAME}<small>Retomar a caminhada perto da passagem</small></span>
+        </button>}
         <button className="quest-map-sky" disabled={!skyOpen} onClick={() => onSky(walk)}>
           {skyOpen ? '✦  Subir ao Observatório' : 'Observatório · ' + discoveries + '/3 lembranças'}
         </button>

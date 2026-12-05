@@ -3,6 +3,7 @@ import { fetchLore, LoreError } from '../../lib/api'
 import type { LoreErrorKind, SiblingLore, SiblingStats } from '../../lib/api'
 import { usePanelFocus } from '../../lib/usePanelFocus'
 import { useShrineStore } from '../../store/useShrineStore'
+import { useWalkReturn } from '../../store/useFreeWalk'
 
 const ERROR_COPY: Record<LoreErrorKind, { title: string; hint: string }> = {
   'not-found': {
@@ -60,6 +61,7 @@ export function LoreOverlay({ onJournal }: { onJournal: () => void }) {
   const selected = useShrineStore((s) => s.selectedSibling)
   const isAnimating = useShrineStore((s) => s.isAnimating)
   const clearSelection = useShrineStore((s) => s.clearSelection)
+  const resumeWalk = useWalkReturn('artifact')
   // recompensa da tempestade: a Sem-Nome desperta ganha um adendo que a
   // Biblioteca do Fim nunca escreveu
   const awakened = useShrineStore((s) => s.stormPhase === 'done')
@@ -103,7 +105,8 @@ export function LoreOverlay({ onJournal }: { onJournal: () => void }) {
         open ? 'translate-x-0 opacity-100' : 'pointer-events-none translate-x-16 opacity-0'
       }`}
     >
-      <button className="panel-close" aria-label="Fechar história da lâmina" onClick={clearSelection}>×</button>
+      <button className={resumeWalk ? 'walk-resume' : 'panel-close'} aria-label={resumeWalk ? undefined : 'Fechar história da lâmina'}
+        onClick={resumeWalk ?? clearSelection}>{resumeWalk ? 'Voltar à caminhada' : '×'}</button>
       {!lore && !errorCopy && (
         <p className="m-auto animate-pulse text-xs tracking-[0.4em] text-stone-400 uppercase">
           Consultando a Biblioteca do Fim…
@@ -115,12 +118,12 @@ export function LoreOverlay({ onJournal }: { onJournal: () => void }) {
           <p className="font-display text-lg text-stone-100">{errorCopy.title}</p>
           <p className="mt-3 text-sm leading-relaxed text-stone-400">{errorCopy.hint}</p>
           <button className="mt-5 border border-white/20 px-4 py-2 text-sm text-stone-100" onClick={() => setRetry((n) => n + 1)}>Tentar novamente</button>
-          <button
+          {!resumeWalk && <button
             onClick={clearSelection}
             className="mt-6 cursor-pointer border border-white/20 px-4 py-2 text-xs tracking-[0.25em] uppercase hover:bg-white/10"
           >
             Voltar ao santuário
-          </button>
+          </button>}
         </div>
       )}
 
@@ -212,12 +215,12 @@ export function LoreOverlay({ onJournal }: { onJournal: () => void }) {
           <div className="mt-10 flex items-end justify-between">
             <div className="flex w-full gap-3">
               <ExportBoundary key={lore.id}><Suspense fallback={<span className="text-xs text-stone-400">Preparando exportação…</span>}><ExportStlButton lore={lore} /></Suspense></ExportBoundary>
-              <button
+              {!resumeWalk && <button
                 onClick={clearSelection}
                 className="cursor-pointer border border-white/20 px-4 py-2.5 text-xs tracking-[0.25em] text-stone-300 uppercase transition hover:bg-white/10"
               >
                 Voltar
-              </button>
+              </button>}
             </div>
             <span className="font-display ml-4 flex h-12 w-12 shrink-0 rotate-6 items-center justify-center bg-red-800/90 text-2xl text-red-100 select-none">
               烈

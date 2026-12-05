@@ -728,7 +728,7 @@ export const ENCOUNTER_DIALOGUES: Record<EncounterId, readonly DialogueQuestion[
       options: [
         {
           label: 'Perguntar o que ainda falta no mapa',
-          reply: '«Um lugar em que dê para esperar sem ser contado entre as coisas que precisam de guarda.» Chosen põe uma das mãos aberta sobre o papel, do lado de fora do risco.',
+          reply: '«Um lugar em que dê para esperar sem ser contado entre as coisas que precisam de guarda.» Chosen põe a mão no papel, ao norte da duna. «Quando as pedras do caminho sumirem na areia, procura onde as torres fazem sombra. Ali ainda deixam duas lanternas acesas.»',
           connection: {
             encounter: 'mizuki', answer: 0,
             reply: 'Ao ver a caneca da trilha, Chosen aponta a estrada entre a água e a duna. «Eu passava direto. Agora sei onde dá para parar um pouco antes de escolher se volto.»',

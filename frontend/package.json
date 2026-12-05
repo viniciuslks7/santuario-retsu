@@ -15,7 +15,8 @@
     "check:gamebook": "node scripts/gamebook-check.mjs",
     "check:travessia": "node scripts/travessia-check.mjs",
     "check:saves": "node scripts/save-shelf-check.mjs",
-    "check:free-walk": "node scripts/free-walk-check.mjs"
+    "check:free-walk": "node scripts/free-walk-check.mjs",
+    "check:fortress": "node scripts/fortress-check.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.7",

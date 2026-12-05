@@ -1,4 +1,5 @@
 import type { ChapterSite } from '../data/investigations'
+import type { FortressRoom } from '../components/scene/fortress/fortressViews'
 import { createNoiseBuffer, getAudioContext, isSoundEnabled } from './audioContext'
 
 type Cue = 'turn' | 'try' | 'success' | 'dialogue'
@@ -10,11 +11,16 @@ const CUES: Record<Cue, readonly number[]> = {
   dialogue: [52, 59],
 }
 
-const soundscape: Record<ChapterSite, { chord: readonly number[]; wind: number; resonance: number }> = {
+type SoundscapeSite = ChapterSite | FortressRoom
+
+const soundscape: Record<SoundscapeSite, { chord: readonly number[]; wind: number; resonance: number }> = {
   belfry: { chord: [40, 47, 55], wind: 740, resonance: 0.7 },
   palimpsest: { chord: [36, 43, 50], wind: 190, resonance: 0.85 },
   cistern: { chord: [38, 45, 52], wind: 460, resonance: 0.45 },
   chamber: { chord: [45, 52, 57], wind: 280, resonance: 1.2 },
+  threshold: { chord: [38, 45, 50], wind: 310, resonance: .72 },
+  archive: { chord: [43, 50, 55], wind: 155, resonance: 1.1 },
+  heart: { chord: [33, 40, 52], wind: 120, resonance: .94 },
 }
 
 let sandGrain: AudioBuffer | null = null
@@ -72,7 +78,7 @@ export function playExpeditionCue(cue: Cue, step = 0) {
   })
 }
 
-export function playRoomAmbience(site: ChapterSite) {
+export function playRoomAmbience(site: SoundscapeSite) {
   if (!window.AudioContext || !isSoundEnabled()) return
   const context = getAudioContext()
   if (context.state === 'closed') return

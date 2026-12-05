@@ -11,6 +11,7 @@ export const SITE_LABELS: Record<AtlasSiteId, string> = {
   observatory: 'Observatório',
   dune: 'Duna',
   oasis: 'Jardins',
+  fortress: 'Biblioteca do Fim',
 }
 
 const SCALE_Y = 1.62

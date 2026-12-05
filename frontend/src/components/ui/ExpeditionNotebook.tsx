@@ -4,11 +4,13 @@ import { CONSTELLATIONS, CONSTELLATION_ORDER, type ConstellationId } from '../..
 import { ENCOUNTER_DIALOGUES } from '../../data/encounterDialogues'
 import { ENCOUNTERS, ENCOUNTER_IDS, EXPEDITION_REGIONS, type EncounterId } from '../../data/expedition'
 import { INVESTIGATIONS, INVESTIGATION_IDS, type InvestigationId, type Verdict } from '../../data/investigations'
+import { FORTRESS_NAME, FORTRESS_ROOMS, FORTRESS_STORY, SOLEIRA_LETTER } from '../../data/fortress'
 import { LIA_EPILOGUE_TITLE, LIA_SCENES, LIA_STAGES, liaLastLine } from '../../data/liaEpilogue'
 import { TRAIL_MARKS } from '../../data/trails'
 import { portraitUrl } from '../../lib/assetUrl'
 import { dialogueReply } from '../../lib/dialogueReply'
 import { useDialogues } from '../../store/useDialogues'
+import { useFortress } from '../../store/useFortress'
 import { discoveryCount, observatoryUnlocked, useExpedition } from '../../store/useExpedition'
 import { useInvestigations } from '../../store/useInvestigations'
 import { useLiaEpilogue } from '../../store/useLiaEpilogue'
@@ -171,6 +173,8 @@ function ActsPages({ answers, solved, completed, verdict, onVisit }: {
   const marks = useTrail((state) => state.marks)
   const liaChoices = useLiaEpilogue((state) => state.choices)
   const liaFinished = useLiaEpilogue((state) => state.finished)
+  const fortressDiscovered = useFortress((state) => state.discovered)
+  const fortressOpened = useFortress((state) => state.opened)
   const openedSky = observatoryUnlocked(answers)
   const seenName = openedSky && completed.length === CONSTELLATION_ORDER.length
   const result = verdict && seenName ? CHAMBER_VERDICTS[verdict] : null
@@ -229,6 +233,18 @@ function ActsPages({ answers, solved, completed, verdict, onVisit }: {
         <summary>{TRAIL_MARKS[stop].title}</summary>
         <p>{TRAIL_MARKS[stop].note}</p>
       </details>)}
+    </section>}
+    {fortressDiscovered && <section className="notebook-marks" aria-labelledby="notebook-fortress-title">
+      <h4 id="notebook-fortress-title">{FORTRESS_NAME}</h4>
+      {fortressOpened === 0 && <p>A porta de pedra fica sob as torres flutuantes, ao norte da Duna da Sem-Nome.</p>}
+      {FORTRESS_ROOMS.slice(0, fortressOpened).map((room) => <details key={room}>
+        <summary>{FORTRESS_STORY[room].title}</summary>
+        <p>{FORTRESS_STORY[room].discovery}</p>
+      </details>)}
+      {fortressOpened === FORTRESS_ROOMS.length && <details>
+        <summary>{SOLEIRA_LETTER.title}</summary>
+        <p>{SOLEIRA_LETTER.quote}</p>
+      </details>}
     </section>}
   </section>
 }

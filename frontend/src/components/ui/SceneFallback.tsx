@@ -6,6 +6,8 @@ import { useInvestigations } from '../../store/useInvestigations'
 import { liaStage, useLiaEpilogue } from '../../store/useLiaEpilogue'
 import { useObservatory } from '../../store/useObservatory'
 import { useShrineStore } from '../../store/useShrineStore'
+import { useFortress } from '../../store/useFortress'
+import { FORTRESS_ROOMS } from '../../data/fortress'
 
 export interface ReadingActions {
   onJournal: () => void
@@ -39,6 +41,12 @@ export function SceneFallback({ onJournal, onAtlas }: ReadingActions) {
   const verdict = useInvestigations((s) => s.verdict)
   const assembled = useInvestigations((s) => s.assembly.length === 3)
   const lia = useLiaEpilogue((s) => s.active ? liaStage(s.stageIndex) : null)
+  const fortress = useFortress((s) => s.room)
+  const fortressOpened = useFortress((s) => s.opened)
+  if (fortress) return <div className="fortress-scene-fallback" aria-hidden="true" style={{
+    backgroundImage: 'linear-gradient(180deg, #16202315, #1321236b),url("' +
+      assetUrl('stages/biblioteca-' + fortress + (fortressOpened > FORTRESS_ROOMS.indexOf(fortress) ? '-opened' : '') + '.webp') + '")',
+  }} />
   if (gamebook) {
     const site = started ? active : null
     const backdrop = lia && started ? 'stages/lia-' + lia + '.webp'

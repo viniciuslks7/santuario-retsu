@@ -62,6 +62,10 @@ async function sameRegion(page, text) {
   await page.waitForFunction((name) => document.querySelector('.free-walk-target [role="status"]')?.textContent.includes(name), {}, text)
 }
 
+async function heading(page, expected) {
+  await page.waitForFunction((name) => document.querySelector('.free-walk-compass')?.textContent === name, {}, expected)
+}
+
 async function download(page) {
   const folder = await mkdtemp(path.join(tmpdir(), 'retsu-cena-'))
   const client = await page.createCDPSession()
@@ -119,13 +123,30 @@ try {
   await click(page, 'Caminhar pelo santuário')
   await page.waitForSelector('.free-walk', { visible: true })
   assert.match(await page.$eval('.free-walk-target p', (el) => el.textContent), /Aproxime-se/)
+  await page.mouse.move(540, 350)
+  await page.mouse.move(690, 350, { steps: 6 })
+  await heading(page, 'NE')
+  await page.mouse.move(540, 350, { steps: 6 })
+  await heading(page, 'N')
   await page.keyboard.down('w')
   await sameRegion(page, 'Portões da Última Vigília')
   await page.keyboard.up('w')
-  await page.keyboard.press('e')
+  await page.mouse.move(650, 350, { steps: 5 })
+  await heading(page, 'NE')
+  await page.keyboard.press('f')
   await page.waitForSelector('.location-panel[aria-hidden="false"]', { visible: true })
   assert.match(await page.$eval('.location-panel h2', (el) => el.textContent), /Última Vigília/)
-  console.log('OK · Narração local, arma girada por arraste, PNG da cena e caminhada com interação por teclado.')
+  await click(page, 'Voltar à caminhada')
+  await sameRegion(page, 'Portões da Última Vigília')
+  await heading(page, 'NE')
+  await page.keyboard.press('f')
+  await page.waitForSelector('.location-panel[aria-hidden="false"]', { visible: true })
+  await page.keyboard.press('Escape')
+  await sameRegion(page, 'Portões da Última Vigília')
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('.free-walk', { hidden: true })
+  console.log('OK · Narração, arma em 3D, PNG, olhar com mouse livre, F e retorno ao mesmo lugar e direção.')
+  await page.close()
 
   const guest = await browser.createBrowserContext()
   const mobile = await guest.newPage()
@@ -136,6 +157,16 @@ try {
   const { x, y, width, height } = await step.boundingBox()
   const client = await mobile.createCDPSession()
   try {
+    await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 70, y: 200 }] })
+    for (const x of [95, 120, 145, 170, 195]) {
+      await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: 200 }] })
+    }
+    await heading(mobile, 'NE')
+    for (const x of [170, 145, 120, 95, 70]) {
+      await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: 200 }] })
+    }
+    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await heading(mobile, 'N')
     await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x + width / 2, y: y + height / 2 }] })
     await sameRegion(mobile, 'Portões da Última Vigília')
   } finally {
@@ -144,8 +175,10 @@ try {
   }
   await click(mobile, 'Interagir', true)
   await mobile.waitForSelector('.location-panel[aria-hidden="false"]', { visible: true })
+  await click(mobile, 'Voltar à caminhada', true)
+  await sameRegion(mobile, 'Portões da Última Vigília')
   assert.deepEqual(errors, [])
-  console.log('OK · Caminhada e interação por toque a 320 × 568.')
+  console.log('OK · Olhar com um dedo, andar, interagir e retomar por toque a 320 × 568.')
 } finally {
   await browser.close()
 }

@@ -3,9 +3,11 @@ import { WORLD_LOCATIONS } from '../../data/world'
 import { ECHOES } from '../../data/echoes'
 import { useEchoes } from '../../store/useEchoes'
 import { useShrineStore } from '../../store/useShrineStore'
+import { useWalkReturn } from '../../store/useFreeWalk'
 
 export function LocationOverlay({ onJournal }: { onJournal: () => void }) {
   const active = useShrineStore((s) => s.activeLandmark)
+  const resumeWalk = useWalkReturn('place')
   const animating = useShrineStore((s) => s.isAnimating)
   const place = WORLD_LOCATIONS.find((item) => item.id === active)
   const solved = useEchoes((s) => s.solved)
@@ -20,7 +22,8 @@ export function LocationOverlay({ onJournal }: { onJournal: () => void }) {
     return () => { if (previous?.isConnected) previous.focus({ preventScroll: true }) }
   }, [open, active])
   return <aside className={`location-panel lore-panel ${open ? 'panel-open' : 'panel-hidden'}`} inert={!open} aria-hidden={!open} aria-label={place?.name ?? 'Lugar do deserto'}>
-    <button className="panel-close" aria-label="Fechar lugar" onClick={() => useShrineStore.getState().clearSelection()}>×</button>
+    <button className={resumeWalk ? 'walk-resume' : 'panel-close'} aria-label={resumeWalk ? undefined : 'Fechar lugar'}
+      onClick={resumeWalk ?? useShrineStore.getState().clearSelection}>{resumeWalk ? 'Voltar à caminhada' : '×'}</button>
     {place && <div className="location-content" ref={body}>
       <p className="eyebrow">UM VESTÍGIO DO MUNDO ANTIGO</p><h2 ref={title} tabIndex={-1}>{place.name}</h2><p className="location-subtitle">{place.subtitle}</p>
       <button className="place-echo" data-echo={place.id} onClick={(event) => {

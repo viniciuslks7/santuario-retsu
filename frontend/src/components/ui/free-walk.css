@@ -1,7 +1,21 @@
 .experience-shell[data-free-walk=true] > :not(.scene-viewport):not(.free-walk) { display: none !important; }
 .free-walk { position: absolute; inset: 0; z-index: 32; pointer-events: none; color: #f4e4c8; }
-.free-walk-look { position: absolute; inset: 0; pointer-events: auto; touch-action: none; cursor: grab; }
-.free-walk-look:active { cursor: grabbing; }
+.free-walk-look { position: absolute; inset: 0; pointer-events: auto; touch-action: none; cursor: crosshair; }
+.walk-resume {
+  flex: 0 0 auto;
+  align-self: flex-end;
+  min-height: 44px;
+  padding: .45rem .75rem;
+  border: 1px solid #b69b72;
+  background: #202d2d;
+  color: #f5e2bf;
+  font-size: .85rem;
+}
+.lore-panel > .walk-resume, .clan-panel > .walk-resume { margin: .35rem .5rem 0; }
+.experience-shell:has(.walk-resume) .back-button kbd { display: none; }
+.location-panel:has(> .walk-resume) { display: flex; flex-direction: column; }
+.walk-resume + .location-content { flex: 1; min-height: 0; }
+.walk-resume:hover { background: #384b49; }
 .free-walk-heading {
   position: absolute;
   top: max(14px, env(safe-area-inset-top));
@@ -46,7 +60,7 @@
 .free-walk-target p { font: 500 clamp(.9rem,2vw,1.12rem)/1.25 var(--font-display); }
 .free-walk-target button { background: #d9bd8f; color: #292517; }
 .free-walk-target button:hover { background: #edd4aa; }
-.free-walk-target kbd { font-size: .72rem; border: 1px solid #92794b; padding: .12rem .32rem; margin-left: .25rem; }
+.free-walk-target kbd { color: inherit; font-size: .72rem; border: 1px solid #92794b; padding: .12rem .32rem; margin-left: .25rem; }
 .free-walk-pad { display: grid; grid-template-columns: repeat(3,44px); gap: 4px; }
 .free-walk-pad button { touch-action: none; user-select: none; font-size: 1.12rem; padding: 0; }
 .free-walk-pad button:first-child { grid-column: 2; }

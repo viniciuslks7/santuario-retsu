@@ -3,6 +3,7 @@ import { fetchClan } from '../../lib/api'
 import type { ClanLore } from '../../lib/api'
 import { usePanelFocus } from '../../lib/usePanelFocus'
 import { useShrineStore } from '../../store/useShrineStore'
+import { useWalkReturn } from '../../store/useFreeWalk'
 
 /** Painel do clã: desliza da esquerda quando o monólito central é clicado.
  *  Conteúdo de GET /api/clan (prólogo das Crônicas). */
@@ -10,6 +11,7 @@ export function ClanOverlay({ onJournal }: { onJournal: () => void }) {
   const clanOpen = useShrineStore((s) => s.clanOpen)
   const isAnimating = useShrineStore((s) => s.isAnimating)
   const clearSelection = useShrineStore((s) => s.clearSelection)
+  const resumeWalk = useWalkReturn('archive')
   const discoveredCount = useShrineStore((s) => s.discovered.size)
   const [clan, setClan] = useState<ClanLore | null>(null)
   const [failed, setFailed] = useState(false)
@@ -42,7 +44,8 @@ export function ClanOverlay({ onJournal }: { onJournal: () => void }) {
         open ? 'translate-x-0 opacity-100' : 'pointer-events-none -translate-x-16 opacity-0'
       }`}
     >
-      <button className="panel-close" aria-label="Fechar história do clã" onClick={clearSelection}>×</button>
+      <button className={resumeWalk ? 'walk-resume' : 'panel-close'} aria-label={resumeWalk ? undefined : 'Fechar história do clã'}
+        onClick={resumeWalk ?? clearSelection}>{resumeWalk ? 'Voltar à caminhada' : '×'}</button>
       {!clan && !failed && <p role="status" className="m-auto px-8 text-sm text-stone-400">Abrindo as crônicas do clã…</p>}
       {failed && (
         <div className="m-auto px-10 text-center">
@@ -51,12 +54,12 @@ export function ClanOverlay({ onJournal }: { onJournal: () => void }) {
             Não conseguimos recuperar esta história. Verifique sua conexão e tente novamente.
           </p>
           <button className="mt-5 border border-white/20 px-4 py-2 text-sm text-stone-100" onClick={() => setRetry((n) => n + 1)}>Tentar novamente</button>
-          <button
+          {!resumeWalk && <button
             onClick={clearSelection}
             className="mt-6 cursor-pointer border border-white/20 px-4 py-2 text-xs tracking-[0.25em] uppercase hover:bg-white/10"
           >
             Voltar ao santuário
-          </button>
+          </button>}
         </div>
       )}
 
@@ -93,12 +96,12 @@ export function ClanOverlay({ onJournal }: { onJournal: () => void }) {
           </section>
 
           <button className="text-action mt-6" onClick={onJournal}>Ler as crônicas completas ↗</button>
-          <button
+          {!resumeWalk && <button
             onClick={clearSelection}
             className="mt-8 cursor-pointer border border-white/20 px-4 py-2.5 text-xs tracking-[0.25em] text-stone-300 uppercase transition hover:bg-white/10"
           >
             Voltar ao santuário
-          </button>
+          </button>}
         </div>
       )}
     </aside>

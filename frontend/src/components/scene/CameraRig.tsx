@@ -14,6 +14,8 @@ import { useTrail } from '../../store/useTrail'
 import { liaStage, useLiaEpilogue } from '../../store/useLiaEpilogue'
 import { useScenery } from '../../store/useScenery'
 import { useFreeWalk } from '../../store/useFreeWalk'
+import { useFortress } from '../../store/useFortress'
+import { FORTRESS_VIEWS } from './fortress/fortressViews'
 
 export function CameraRig() {
   const camera = useThree((s) => s.camera)
@@ -43,6 +45,8 @@ export function CameraRig() {
   const previousPostcard = useRef(false)
   const panorama = useScenery((s) => s.active)
   const freeWalk = useFreeWalk((s) => s.active)
+  const fortressRoom = useFortress((s) => s.room)
+  const fortressFraming = useRef(false)
   const studying = useExpedition((s) => s.studying)
   const weaponClose = useExpedition((s) => s.weaponClose)
   const overlook = useExpedition((s) => !s.free && s.overlook)
@@ -77,6 +81,29 @@ export function CameraRig() {
 
   useEffect(() => {
     if (!controls) return
+    if (fortressRoom && camera instanceof PerspectiveCamera) {
+      fortressFraming.current = true
+      const view = FORTRESS_VIEWS[fortressRoom]
+      controls.enabled = false
+      camera.position.set(...view.position)
+      controls.target.set(...view.target)
+      camera.lookAt(controls.target)
+      camera.fov = view.fov + Math.max(0, .55 - aspect) * 48
+      const shortLandscape = aspect > 1 && height <= 544
+      if (width > 0 && height > 0) {
+        camera.setViewOffset(width, height, shortLandscape ? width * .14 : 0,
+          shortLandscape ? 0 : height * (aspect < 1 ? .14 : .075), width, height)
+      } else camera.updateProjectionMatrix()
+      camera.updateMatrixWorld()
+      useShrineStore.getState().setAnimating(false)
+      invalidate()
+      return
+    }
+    if (fortressFraming.current && camera instanceof PerspectiveCamera) {
+      fortressFraming.current = false
+      camera.fov = 45
+      camera.clearViewOffset()
+    }
     if (panorama) {
       if (camera instanceof PerspectiveCamera) camera.clearViewOffset()
       const distance = camera.position.distanceTo(controls.target)
@@ -182,6 +209,6 @@ export function CameraRig() {
     tl.to(camera.position, position, 0)
     tl.to(controls.target, { x: tx, y: ty, z: tz }, 0)
     return () => { tl.kill() }
-  }, [selected, clanOpen, landmark, revision, entered, aspect, height, width, controls, camera, invalidate, viewing, tracing, gamebook, encounter, studying, weaponClose, overlook, returnedToGate, interior, walking, postcard, panorama, freeWalk, reducedMotion, springRunning])
+  }, [selected, clanOpen, landmark, revision, entered, aspect, height, width, controls, camera, invalidate, viewing, tracing, gamebook, encounter, studying, weaponClose, overlook, returnedToGate, interior, walking, postcard, panorama, freeWalk, fortressRoom, reducedMotion, springRunning])
   return null
 }

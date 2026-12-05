@@ -4,6 +4,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { AtlasMiniatures } from './AtlasMiniatures'
 import { getGlowTexture } from '../../../lib/particleTextures'
+import { makeBufferGeometry } from '../../../lib/makeBufferGeometry'
+import { GeometryAttachment } from '../GeometryAttachment'
 import { ATLAS_ROUTES, atlasHeight, atlasZoom, makeContourLines, makeRelief, makeRoute, type AtlasSiteId } from './atlasGeometry'
 
 const TARGET: [number, number, number] = [0, 3.15, 0]
@@ -23,7 +25,7 @@ function FitCamera() {
 
 function MapTray() {
   const relief = useMemo(() => makeRelief(), [])
-  const contours = useMemo(() => makeContourLines(), [])
+  const contours = useMemo(() => makeBufferGeometry(makeContourLines()), [])
   const shadow = useMemo(() => getGlowTexture(), [])
   useEffect(() => () => {
     relief.top.dispose()
@@ -51,7 +53,7 @@ function MapTray() {
       <meshStandardMaterial vertexColors roughness={.9} side={THREE.DoubleSide} />
     </mesh>
     <lineSegments>
-      <bufferGeometry><bufferAttribute attach="attributes-position" args={[contours, 3]} /></bufferGeometry>
+      <GeometryAttachment geometry={contours} />
       <lineBasicMaterial color="#dbc5a1" transparent opacity={.29} depthWrite={false} />
     </lineSegments>
     {[-1, 1].flatMap((side) => [-1, 1].map((end) => <mesh key={side + ':' + end} position={[53.57 * side, -.42, 39.25 * end]}>
@@ -153,7 +155,10 @@ function SanctuaryEmblem() {
 }
 
 function AtlasRoutes({ selected, locked, completed }: { selected: string; locked: readonly string[]; completed: readonly string[] }) {
-  const paths = useMemo(() => ATLAS_ROUTES.map((route) => makeRoute(route.from, route.to, route.via)), [])
+  const paths = useMemo(() => ATLAS_ROUTES.map((route) => {
+    const { positions, indices } = makeRoute(route.from, route.to, route.via)
+    return makeBufferGeometry(positions, {}, indices)
+  }), [])
   return <group name="Trajetos gravados">
     {ATLAS_ROUTES.map(({ from, to }, index) => {
       const closed = locked.includes(from) || locked.includes(to)
@@ -161,10 +166,7 @@ function AtlasRoutes({ selected, locked, completed }: { selected: string; locked
       const explored = completed.includes(from) && completed.includes(to)
       const tone = explored ? '#a8d3bc' : closed ? '#939b87' : '#d2ae77'
       return <mesh key={from + to}>
-        <bufferGeometry>
-          <bufferAttribute attach="attributes-position" args={[paths[index].positions, 3]} />
-          <bufferAttribute attach="index" args={[paths[index].indices, 1]} />
-        </bufferGeometry>
+        <GeometryAttachment geometry={paths[index]} />
         <meshBasicMaterial color={tone} opacity={closed ? .50 : tracked ? 1 : .79} transparent
           side={THREE.DoubleSide} depthWrite={false} />
       </mesh>
@@ -172,13 +174,14 @@ function AtlasRoutes({ selected, locked, completed }: { selected: string; locked
   </group>
 }
 
-export function ReliefAtlasScene({ selected, locked, completed, reducedMotion, largeText, onPick }: {
+export function ReliefAtlasScene({ selected, locked, completed, reducedMotion, largeText, onPick, showFortress }: {
   selected: string
   locked: readonly string[]
   completed: readonly string[]
   reducedMotion: boolean
   largeText: boolean
   onPick: (id: AtlasSiteId) => void
+  showFortress: boolean
 }) {
   return <>
     <color attach="background" args={['#203430']} />
@@ -190,7 +193,7 @@ export function ReliefAtlasScene({ selected, locked, completed, reducedMotion, l
     <Compass />
     <SanctuaryEmblem />
     <AtlasRoutes selected={selected} locked={locked} completed={completed} />
-    <AtlasMiniatures selected={selected} locked={locked} completed={completed} onPick={onPick} largeText={largeText} />
+    <AtlasMiniatures selected={selected} locked={locked} completed={completed} onPick={onPick} largeText={largeText} showFortress={showFortress} />
     <OrbitControls target={TARGET} enableDamping={!reducedMotion} dampingFactor={.092}
       enablePan={false} enableZoom={false} rotateSpeed={.55}
       minPolarAngle={.37} maxPolarAngle={1.03} minAzimuthAngle={-1.21} maxAzimuthAngle={1.21} />

@@ -175,6 +175,8 @@
 
 .expedition-map .atlas-terrain [aria-pressed=true] b { background: #dcc094; color: #213032; }
 .expedition-map .atlas-pin[data-locked=true], .expedition-map .atlas-pin[aria-disabled=true] { opacity: .6; }
+.expedition-map .atlas-fortress-pin { transform: translate(-50%, 0); }
+.expedition-map .atlas-fortress-pin span { max-width: 7rem; width: max-content; text-align: center; }
 .quest-map-sky { padding: .55rem .8rem; border: 1px solid #ae946a; color: #f1d8aa; background: #263a3f; text-align: left; }
 .quest-map-sky:disabled { cursor: default; }
 .atlas-field { display: flex; align-items: center; gap: .55rem; padding: .6rem .65rem; border: 1px solid #9f8863; background: #f5e9cf; text-align: left; color: #2d453c; font: 600 1rem/1.25 var(--font-display); }

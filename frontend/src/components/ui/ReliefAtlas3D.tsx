@@ -99,19 +99,20 @@ function AtlasCanvas({ children, onFailure }: { children: ReactNode; onFailure: 
   return <canvas ref={surface} />
 }
 
-export function ReliefAtlas3D({ selected, locked, completed, onPick, onFailure }: {
+export function ReliefAtlas3D({ selected, locked, completed, onPick, onFailure, showFortress }: {
   selected: string
   locked: readonly string[]
   completed: readonly string[]
   onPick: (id: AtlasSiteId) => void
   onFailure: () => void
+  showFortress: boolean
 }) {
   const reducedMotion = useExperienceSettings((state) => state.reducedMotion)
   const largeText = useExperienceSettings((state) => state.largeText)
   return <div className="relief-atlas" aria-hidden="true">
     <AtlasCanvas onFailure={onFailure}>
       <ReliefAtlasScene selected={selected} locked={locked} completed={completed}
-        onPick={onPick} reducedMotion={reducedMotion} largeText={largeText} />
+        onPick={onPick} reducedMotion={reducedMotion} largeText={largeText} showFortress={showFortress} />
     </AtlasCanvas>
     <span className="relief-atlas-instructions">Arraste para girar</span>
     <div className="relief-atlas-legend">

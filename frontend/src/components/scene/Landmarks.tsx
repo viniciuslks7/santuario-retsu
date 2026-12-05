@@ -8,6 +8,8 @@ import { useShrineStore } from '../../store/useShrineStore'
 import { useExperienceSettings } from '../../store/useExperienceSettings'
 import { BRONZE, DARK_STONE, WOOD, DesertDetails, OasisWater, StoneInstances, StoneLantern } from './WorldDetails'
 import { LibraryArchitecture, LibraryIsland } from './landmarks/LibraryArchitecture'
+import { LibraryApproach } from './landmarks/LibraryApproach'
+import { FORTRESS_TOWERS } from '../../lib/fortressPosition'
 import { makeRoofSlope, mergeLandmarkParts, WINDOW_GLOW } from './landmarks/pagodaGeometry'
 import { SceneryInstances, type SceneryPiece } from './SceneryInstances'
 
@@ -59,26 +61,33 @@ export function WindowWall({ w, h, z, cols, rows }: { w: number; h: number; z: n
   return <instancedMesh ref={ref} args={[undefined, undefined, transforms.length]}><boxGeometry /><meshBasicMaterial color={WINDOW_GLOW} toneMapped={false} /></instancedMesh>
 }
 
-/** A Biblioteca do Fim: fortaleza-pagode ciclópica levitando sobre uma ilha
- *  rochosa invertida e runas de gravidade que giram. Recortada no horizonte. */
+/** A fortaleza do clã flutua atrás da passagem que emerge das dunas. */
 function LibraryOfTheEnd() {
   const ref = useRef<THREE.Group>(null)
   const runesRef = useRef<THREE.Group>(null)
   const openClan = useShrineStore((s) => s.openClan)
   const hovered = useShrineStore((s) => s.hoveredSibling === '__library__')
   const reducedMotion = useExperienceSettings((s) => s.reducedMotion)
+  const arcMarks = useMemo(() => Array.from({ length: 40 }, (_, i) => {
+    const angle = i / 40 * Math.PI * 2
+    return {
+      position: [Math.cos(angle) * 18.05, .018, Math.sin(angle) * 18.05] as [number, number, number],
+      scale: [i % 5 ? .29 : .78, .028, i % 5 ? .074 : .125] as [number, number, number],
+      rotation: [0, -angle, 0] as [number, number, number],
+    }
+  }), [])
   useCursor(hovered)
   useFrame(({ clock }, delta) => {
     const t = reducedMotion ? 0 : clock.elapsedTime
     // flutua baixo, de modo que o corpo das torres assente no horizonte
-    if (ref.current) ref.current.position.y = 15 + Math.sin(t * 0.15) * 0.7
+    if (ref.current) ref.current.position.y = 17.6 + Math.sin(t * 0.15) * 0.55
     if (runesRef.current && !reducedMotion) runesRef.current.rotation.y += delta * 0.08
   })
 
   return (
     <group
-      position={[46, 0, -118]}
-      rotation-y={-0.5}
+      position={[FORTRESS_TOWERS[0], 0, FORTRESS_TOWERS[1]]}
+      rotation-y={-.19}
       onClick={(e) => {
         e.stopPropagation()
         openClan()
@@ -97,19 +106,21 @@ function LibraryOfTheEnd() {
           </div>
         </Html>
       )}
-      <group ref={ref} position-y={15}>
+      <group ref={ref} position-y={17.6} scale={.76}>
         <LibraryIsland />
         <LibraryArchitecture />
       </group>
 
       {/* ── runas de gravidade girando sob a fortaleza ── */}
-      <group ref={runesRef} position-y={8}>
-        {[0, 1, 2].map((i) => (
-          <mesh key={i} rotation-x={-Math.PI / 2} position-y={-i * 3}>
-            <ringGeometry args={[17 - i * 3, 19 - i * 3, 64, 1, 0, Math.PI * 1.6]} />
-            <meshBasicMaterial color="#d4a017" transparent opacity={0.55 - i * 0.13} side={THREE.DoubleSide} />
-          </mesh>
-        ))}
+      <group ref={runesRef} position-y={7.5} scale={.76}>
+        {[0, 1, 2].map((i) => <group key={i} position-y={-i * 2.4}>
+          {[0, 1, 2].map((part) => <mesh key={part} rotation-x={-Math.PI / 2}>
+            <ringGeometry args={[17.2 - i * 3, 17.43 - i * 3, 36, 1, part * Math.PI * 2 / 3 + i * .34, Math.PI * .59]} />
+            <meshBasicMaterial color={i === 1 ? '#91b4ad' : '#e5ba63'} transparent opacity={.62 - i * .12}
+              side={THREE.DoubleSide} depthWrite={false} />
+          </mesh>)}
+        </group>)}
+        <SceneryInstances pieces={arcMarks}><boxGeometry /><meshBasicMaterial color="#e4bb75" transparent opacity={.64} depthWrite={false} /></SceneryInstances>
       </group>
     </group>
   )
@@ -288,6 +299,7 @@ export function Landmarks() {
   const ruins = useRuins()
   return (
     <group>
+      <LibraryApproach />
       <LibraryOfTheEnd />
       <DesertDetails />
       <VisitablePlaces />

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
-import type { PointerEvent as PointerInput } from 'react'
+import type { MouseEvent as MouseInput, PointerEvent as PointerInput } from 'react'
 import { useFreeWalk } from '../../store/useFreeWalk'
 import './free-walk.css'
 
@@ -18,14 +18,20 @@ const pad: readonly { direction: Move; label: string; symbol: string }[] = [
 
 function axis(positive: boolean, negative: boolean) { return positive === negative ? 0 : positive ? 1 : -1 }
 
+function turnByPixels(dx: number, dy: number) {
+  useFreeWalk.getState().face(dx * .0049, -dy * .0035)
+}
+
 export function FreeWalkView() {
   const site = useFreeWalk((s) => s.target)
   const compass = useFreeWalk((s) => s.compass)
   const exitButton = useRef<HTMLButtonElement>(null)
+  const lookSurface = useRef<HTMLDivElement>(null)
   const keys = useRef(new Set<string>())
   const hands = useRef(new Map<number, Move>())
   const keyboardPulses = useRef(new Map<Move, number>())
   const cameraDrag = useRef<{ pointer: number; x: number; y: number }>(null)
+  const mouse = useRef<{ x: number; y: number } | null>(null)
 
   const sync = useCallback(() => {
     const current = new Set<Move>()
@@ -44,7 +50,7 @@ export function FreeWalkView() {
     const down = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey) return
       const key = event.key.toLowerCase()
-      if (key === 'e') {
+      if (key === 'f' || key === 'e') {
         event.preventDefault()
         if (!event.repeat) useFreeWalk.getState().interact()
       } else if (Object.hasOwn(bindings, key)) {
@@ -62,18 +68,40 @@ export function FreeWalkView() {
       for (const timeout of keyboardPulses.current.values()) clearTimeout(timeout)
       keyboardPulses.current.clear()
       cameraDrag.current = null
+      mouse.current = null
       sync()
+    }
+    const surface = lookSurface.current
+    let captured = false
+    const lockChanged = () => {
+      const locked = surface !== null && document.pointerLockElement === surface
+      if (captured && !locked) {
+        release()
+        // Some browsers consume Escape to release the mouse before delivering a key event.
+        if (document.hasFocus() && !document.hidden && useFreeWalk.getState().active) useFreeWalk.getState().close()
+      }
+      captured = locked
+    }
+    const lockedLook = (event: MouseEvent) => {
+      if (surface && document.pointerLockElement === surface) {
+        turnByPixels(event.movementX, event.movementY)
+      }
     }
     window.addEventListener('keydown', down)
     window.addEventListener('keyup', up)
     window.addEventListener('blur', release)
     document.addEventListener('visibilitychange', release)
+    document.addEventListener('pointerlockchange', lockChanged)
+    document.addEventListener('mousemove', lockedLook)
     return () => {
       release()
       window.removeEventListener('keydown', down)
       window.removeEventListener('keyup', up)
       window.removeEventListener('blur', release)
       document.removeEventListener('visibilitychange', release)
+      document.removeEventListener('pointerlockchange', lockChanged)
+      document.removeEventListener('mousemove', lockedLook)
+      if (surface && document.pointerLockElement === surface) document.exitPointerLock()
     }
   }, [sync])
 
@@ -98,20 +126,38 @@ export function FreeWalkView() {
     sync()
   }
 
-  function look(event: PointerInput<HTMLDivElement>) {
+  function mouseLook(event: MouseInput<HTMLDivElement>) {
+    if (document.pointerLockElement) return
+    const previous = mouse.current
+    if (previous) turnByPixels(event.clientX - previous.x, event.clientY - previous.y)
+    mouse.current = { x: event.clientX, y: event.clientY }
+  }
+
+  function beginLook(event: PointerInput<HTMLDivElement>) {
+    if (event.pointerType === 'mouse') {
+      if (event.button === 0 && !document.pointerLockElement) {
+        // Browsers without capture (including embedded visits) still support mouseLook.
+        try { event.currentTarget.requestPointerLock?.()?.catch(() => {}) } catch { /* Keep the cursor free. */ }
+      }
+      return
+    }
+    if (cameraDrag.current) return
+    event.preventDefault()
+    event.currentTarget.setPointerCapture(event.pointerId)
+    cameraDrag.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY }
+  }
+
+  function touchLook(event: PointerInput<HTMLDivElement>) {
     const position = cameraDrag.current
     if (position?.pointer !== event.pointerId) return
-    useFreeWalk.getState().face((event.clientX - position.x) * .0049, (position.y - event.clientY) * .0035)
+    turnByPixels(event.clientX - position.x, event.clientY - position.y)
     position.x = event.clientX
     position.y = event.clientY
   }
 
   return <section className="free-walk" aria-label="Caminhada livre pelo santuário">
-    <div className="free-walk-look" aria-hidden="true" onPointerDown={(event) => {
-      if (cameraDrag.current) return
-      event.currentTarget.setPointerCapture(event.pointerId)
-      cameraDrag.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY }
-    }} onPointerMove={look}
+    <div ref={lookSurface} className="free-walk-look" aria-hidden="true" onPointerDown={beginLook}
+    onMouseMove={mouseLook} onMouseLeave={() => { mouse.current = null }} onPointerMove={touchLook}
     onLostPointerCapture={(event) => { if (cameraDrag.current?.pointer === event.pointerId) cameraDrag.current = null }} />
     <header className="free-walk-heading">
       <button ref={exitButton} onClick={() => useFreeWalk.getState().close()}>Voltar à vista geral</button>
@@ -121,8 +167,8 @@ export function FreeWalkView() {
     <div className="free-walk-dock">
       <div className="free-walk-target">
         <p role="status">{site?.name ?? 'Aproxime-se de um lugar ou de uma lâmina.'}</p>
-        {site && <button aria-label="Interagir" onClick={() => useFreeWalk.getState().interact()}>
-          Interagir <kbd>E</kbd>
+        {site && <button aria-label="Interagir" aria-keyshortcuts="F" onClick={() => useFreeWalk.getState().interact()}>
+          Interagir <kbd>F</kbd>
         </button>}
       </div>
       <div className="free-walk-pad" role="group" aria-label="Mover no santuário">
@@ -131,7 +177,7 @@ export function FreeWalkView() {
           onPointerCancel={release} onLostPointerCapture={release}
           onClick={(event) => { if (event.detail === 0) step(direction) }}>{symbol}</button>)}
       </div>
-      <p className="free-walk-help">WASD para andar. Arraste ou use ←/→ para olhar.</p>
+      <p className="free-walk-help">WASD para andar. Mova o mouse ou use ←/→ para olhar. F para interagir. Clique no cenário para girar sem limite. Esc para sair.</p>
       <p className="free-walk-touch-help">Segure uma seta para andar. Arraste o cenário para olhar.</p>
     </div>
   </section>

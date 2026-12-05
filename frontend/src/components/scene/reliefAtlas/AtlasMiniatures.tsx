@@ -153,12 +153,34 @@ function makeObservatory() {
   })
 }
 
+function makeFortress() {
+  return sculpt(({ block, cast, post }) => {
+    cast(new THREE.ConeGeometry(3.7, 3.9, 7), [0, 3.96, -.52], '#414b44', [Math.PI, .2, 0])
+    post([0, 5.42, -.52], 3.66, 2.71, .73, '#616552', 8)
+    for (const [x, z, height] of [[0, -.73, 3.18], [-2.03, -.37, 1.90], [2.04, -.35, 2.07]]) {
+      const y = 5.64 + height / 2
+      block([x, y, z], [1.61, height, 1.31], '#956e50')
+      for (let row = 0; row < 3; row++) {
+        block([x, 5.94 + row * height * .26, z + .69], [.68, .14, .10], '#dfb574')
+      }
+      cast(new THREE.CylinderGeometry(.44, 1.45, .56, 4), [x, 5.70 + height, z], '#457466', [0, Math.PI / 4, 0])
+      post([x, 6.22 + height, z], .053, .18, .52, BRASS, 5)
+    }
+    for (const side of [-1, 1]) {
+      block([side * .74, .65, 1.84], [.31, 1.27, .56], STONE)
+      post([side * 1.63, .35, 2.31], .17, .25, .63, '#c19859', 5)
+    }
+    block([0, 1.39, 1.84], [1.78, .31, .58], STONE)
+  })
+}
+
 const prototypes: Record<AtlasSiteId, () => THREE.BufferGeometry> = {
   gate: makeGate,
   archive: makeArchive,
   oasis: makeOasis,
   dune: makeDune,
   observatory: makeObservatory,
+  fortress: makeFortress,
 }
 
 function labelTexture(site: AtlasSiteId, state: SiteStatus) {
@@ -236,13 +258,15 @@ function Miniature({ site, state, selected, onPick, largeText }: {
   </group>
 }
 
-export function AtlasMiniatures({ selected, locked, completed, onPick, largeText }: {
+export function AtlasMiniatures({ selected, locked, completed, onPick, largeText, showFortress }: {
   selected: string
   locked: readonly string[]
   completed: readonly string[]
   largeText: boolean
   onPick: (id: AtlasSiteId) => void
+  showFortress: boolean
 }) {
-  return <>{ATLAS_SITE_IDS.map((site) => <Miniature key={site} site={site} selected={selected === site} largeText={largeText}
+  const sites = showFortress ? [...ATLAS_SITE_IDS, 'fortress' as const] : ATLAS_SITE_IDS
+  return <>{sites.map((site) => <Miniature key={site} site={site} selected={selected === site} largeText={largeText}
     state={locked.includes(site) ? 'locked' : completed.includes(site) ? 'completed' : 'ready'} onPick={onPick} />)}</>
 }

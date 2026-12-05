@@ -20,7 +20,9 @@ import { useTrail } from './store/useTrail'
 import { useLiaEpilogue } from './store/useLiaEpilogue'
 import { useScenery } from './store/useScenery'
 import { SceneryView } from './components/ui/SceneryView'
-import { useFreeWalk } from './store/useFreeWalk'
+import { returnFromFortress, useFreeWalk } from './store/useFreeWalk'
+import { useFortress } from './store/useFortress'
+import { FortressChapter } from './components/ui/FortressChapter'
 import { FreeWalkView } from './components/ui/FreeWalkView'
 import { SceneBoundary, SceneFallback, SceneLoading } from './components/ui/SceneFallback'
 import { supportsScene } from './lib/webgl'
@@ -37,6 +39,7 @@ function App() {
   const studying = useExpedition((s) => s.studying)
   const panorama = useScenery((s) => s.active)
   const freeWalk = useFreeWalk((s) => s.active)
+  const fortress = useFortress((s) => s.room)
   const field = useInvestigations((s) => s.active)
   const reducedMotion = useExperienceSettings((s) => s.reducedMotion)
   const largeText = useExperienceSettings((s) => s.largeText)
@@ -67,6 +70,10 @@ function App() {
   useEffect(() => {
     const escape = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('dialog[open]')) return
+      if (useFortress.getState().room) {
+        returnFromFortress()
+        return
+      }
       if (useScenery.getState().active) {
         useScenery.getState().close()
         return
@@ -92,7 +99,12 @@ function App() {
         return
       }
       if (useObservatory.getState().active) {
-        useObservatory.getState().close()
+        if (useFreeWalk.getState().visit?.kind === 'observatory') useFreeWalk.getState().resume()
+        else useObservatory.getState().close()
+        return
+      }
+      if (useFreeWalk.getState().visit) {
+        useFreeWalk.getState().resume()
         return
       }
       if (useExpedition.getState().studying) {
@@ -112,14 +124,14 @@ function App() {
     data-weapon-study={studying && !free && !viewing} data-panorama={panorama} data-free-walk={freeWalk}
     data-inspecting={free && inspecting && !viewing} data-reduced={reducedMotion} data-large-text={largeText}
     data-reading-expanded={readingExpanded} data-sky-view={Boolean(viewing)} data-sky-tracing={tracing}>
-    <div className="scene-viewport" aria-label="Santuário 3D interativo">
+    <div className="scene-viewport" aria-label={fortress ? 'Biblioteca do Fim em 3D' : 'Santuário 3D interativo'}>
       {sceneSupported ? <SceneBoundary onJournal={openJournal} onAtlas={openAtlas}>
         <Suspense fallback={<SceneLoading onJournal={openJournal} onAtlas={openAtlas} />}>
           <SceneStage onJournal={openJournal} onAtlas={openAtlas} reading={atlasOpen || echoOpen || journalOpen || chartOpen || storyReading} />
         </Suspense>
       </SceneBoundary> : <SceneFallback onJournal={openJournal} onAtlas={openAtlas} />}
     </div>
-    {free ? <>
+    {fortress ? <FortressChapter room={fortress} /> : free ? <>
       <div className="scene-shade" />
       <Hud onJournal={openJournal} onAtlas={openAtlas} />
       {inspecting && <button className="reader-toggle" aria-pressed={readingExpanded} onClick={() => setReadingExpanded(!readingExpanded)}>{readingExpanded ? 'Ver cena 3D ↗' : 'Ampliar leitura ↗'}</button>}

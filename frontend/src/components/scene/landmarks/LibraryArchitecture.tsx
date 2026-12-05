@@ -146,34 +146,67 @@ export function LibraryArchitecture() {
 }
 
 export function LibraryIsland() {
+  const stone = useStoneTexture()
   const model = useMemo(() => {
-    const crown = new THREE.ConeGeometry(9, 12, 6).rotateY(.4).rotateX(Math.PI).translate(0, -13, 0)
-    const stalactites = [0, 2.4, 4.2].map((angle, index) => new THREE.ConeGeometry(1.4, 5 + index, 5)
-      .rotateX(Math.PI).translate(Math.cos(angle) * 5, -17, Math.sin(angle) * 5))
+    const ledges = [
+      [-.9, 15.6, 12.8, .12, .25, '#5d5341'],
+      [-3.2, 15.15, 11.7, -.14, .12, '#443b33'],
+      [-6.5, 12.94, 10.17, .2, -.22, '#534638'],
+      [-8.1, 11.81, 9.28, -.31, -.55, '#392f29'],
+      [-11.4, 9.1, 7.63, .7, -.58, '#4c3c30'],
+      [-13.0, 7.2, 5.67, .64, .17, '#3d332b'],
+      [-16.45, 4.18, 3.75, -.5, -.18, '#504339'],
+      [-19.1, .63, .53, -.23, -.63, '#42352c'],
+    ] as const
+    const positions: number[] = [], colors: number[] = [], uv: number[] = [], indices: number[] = []
+    const sides = 15, rowSize = sides + 1
+    ledges.forEach(([y, rx, rz, x, z, color], row) => {
+      const hue = new THREE.Color(color)
+      for (let column = 0; column <= sides; column++) {
+        const turn = column % sides / sides * Math.PI * 2
+        const splinter = 1 + Math.sin(turn * 5 + .43) * .085 + Math.cos(turn * 3 + row * .41) * .065
+        positions.push(x + Math.cos(turn) * rx * splinter, y + Math.sin(turn * 3 + row * .56) * .51, z + Math.sin(turn) * rz * splinter)
+        hue.clone().multiplyScalar(.86 + .20 * Math.cos(turn * 4 + row * 1.7)).toArray(colors, colors.length)
+        uv.push(column * 3 / sides, row * .38)
+        if (row + 1 < ledges.length && column < sides) {
+          const near = row * rowSize + column, far = near + rowSize
+          indices.push(near, near + 1, far, far, near + 1, far + 1)
+        }
+      }
+    })
+    const rim = (ledges.length - 1) * rowSize
+    const [baseY, , , baseX, baseZ, baseColor] = ledges[ledges.length - 1]
+    positions.push(baseX, baseY - .16, baseZ)
+    new THREE.Color(baseColor).toArray(colors, colors.length)
+    uv.push(1.5, (ledges.length - 1) * .38)
+    for (let i = 0; i < sides; i++) indices.push(rim + i, rim + i + 1, rim + rowSize)
+    const rock = new THREE.BufferGeometry()
+    rock.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+    rock.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
+    rock.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+    rock.setIndex(indices)
+    rock.computeVertexNormals()
     const fragments = Array.from({ length: 3 }, (_, index) => {
       const angle = index * Math.PI * 2 / 3
       const orbit = 19 + index * 2
       return new THREE.DodecahedronGeometry(1.1).rotateY(angle * 2).rotateX(angle)
         .translate(Math.cos(angle) * orbit, 8 + index * 4, Math.sin(angle) * orbit)
     })
-    return { peak: mergeLandmarkParts([crown, ...stalactites]), orbit: mergeLandmarkParts(fragments) }
+    return { rock, orbit: mergeLandmarkParts(fragments) }
   }, [])
   useEffect(() => () => {
-    model.peak.dispose()
+    model.rock.dispose()
     model.orbit.dispose()
   }, [model])
 
   return <>
-    <mesh position-y={-7} castShadow>
-      <cylinderGeometry args={[15, 9, 7, 8]} />
-      <meshStandardMaterial color="#241d16" roughness={.95} flatShading />
-    </mesh>
-    <mesh geometry={model.peak}>
-      <meshStandardMaterial color="#1d1711" roughness={1} flatShading />
+    <mesh geometry={model.rock} castShadow receiveShadow>
+      <meshStandardMaterial vertexColors bumpMap={stone} bumpScale={.17} roughness={.97} flatShading
+        emissive="#52443b" emissiveIntensity={.36} side={THREE.DoubleSide} />
     </mesh>
     <mesh position-y={1} castShadow receiveShadow>
       <boxGeometry args={[30, 4, 24]} />
-      <meshStandardMaterial color="#2a221b" roughness={.88} />
+      <meshStandardMaterial color="#51483d" bumpMap={stone} bumpScale={.14} roughness={.88} emissive="#4f4439" emissiveIntensity={.19} />
     </mesh>
     <mesh geometry={model.orbit}>
       <meshStandardMaterial color="#2a221b" roughness={.95} emissive="#d4a017" emissiveIntensity={.12} flatShading />

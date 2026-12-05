@@ -1,5 +1,6 @@
 import { ARTIFACT_SEEDS, pedestalPosition } from './artifacts'
 import { duneHeight } from './dunes'
+import { FORTRESS_ENTRY } from './fortressPosition'
 import { MAP_POSITIONS } from './mapPosition'
 
 type Position = readonly [number, number]
@@ -12,6 +13,7 @@ const MAX_CLIMB = .5
 const [GATE_X, GATE_Z] = MAP_POSITIONS.gate
 const [ARCHIVE_X, ARCHIVE_Z] = MAP_POSITIONS.archive
 const [OASIS_X, OASIS_Z] = MAP_POSITIONS.oasis
+const [ENTRY_X, ENTRY_Z] = FORTRESS_ENTRY
 const ARCHIVE_COS = Math.cos(.28)
 const ARCHIVE_SIN = Math.sin(.28)
 
@@ -43,6 +45,10 @@ const CIRCLES: readonly Circle[] = [
     return [Math.sin(angle) * 12, Math.cos(angle) * 12, .52]
   }),
   [OASIS_X + 5.8, OASIS_Z + 1.2, .57],
+  [ENTRY_X - 1.37, ENTRY_Z, .5],
+  [ENTRY_X + 1.37, ENTRY_Z, .5],
+  [ENTRY_X - 2.52, ENTRY_Z + 2.35, .42],
+  [ENTRY_X + 2.52, ENTRY_Z + 2.35, .42],
 ]
 
 // Archive walls and furniture are in the pavilion's rotated coordinate frame.
@@ -53,23 +59,27 @@ const ARCHIVE_BOXES: readonly Box[] = [
   [0, -2.49, 3.55, .07],
 ]
 
+function crossesBox(x: number, z: number, [cx, cz, halfWidth, halfDepth]: Box) {
+  const dx = Math.max(0, Math.abs(x - cx) - halfWidth)
+  const dz = Math.max(0, Math.abs(z - cz) - halfDepth)
+  return dx ** 2 + dz ** 2 < BODY_RADIUS ** 2
+}
+
+const FORTRESS_WALL: Box = [ENTRY_X, ENTRY_Z - .52, 3.45, .45]
+
 function blocked(x: number, z: number): boolean {
   for (const [cx, cz, radius] of CIRCLES) {
     if ((x - cx) ** 2 + (z - cz) ** 2 < (radius + BODY_RADIUS) ** 2) return true
   }
   // The basin encloses the water and its stone bank.
   if (((x - OASIS_X) / (5.65 + BODY_RADIUS)) ** 2 + ((z - OASIS_Z) / (4.05 + BODY_RADIUS)) ** 2 < 1) return true
+  if (crossesBox(x, z, FORTRESS_WALL)) return true
 
   const deltaX = x - ARCHIVE_X
   const deltaZ = z - ARCHIVE_Z
   const localX = ARCHIVE_COS * deltaX - ARCHIVE_SIN * deltaZ
   const localZ = ARCHIVE_SIN * deltaX + ARCHIVE_COS * deltaZ
-  for (const [cx, cz, halfWidth, halfDepth] of ARCHIVE_BOXES) {
-    const dx = Math.max(0, Math.abs(localX - cx) - halfWidth)
-    const dz = Math.max(0, Math.abs(localZ - cz) - halfDepth)
-    if (dx ** 2 + dz ** 2 < BODY_RADIUS ** 2) return true
-  }
-  return false
+  return ARCHIVE_BOXES.some((box) => crossesBox(localX, localZ, box))
 }
 
 function canAdvance(x: number, z: number, nextX: number, nextZ: number) {

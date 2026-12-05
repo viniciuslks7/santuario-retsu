@@ -1,0 +1,202 @@
+.fortress-chapter {
+  position: absolute;
+  z-index: 20;
+  inset: 0;
+  color: #fff0d7;
+  pointer-events: none;
+  font-family: var(--font-body, system-ui, sans-serif);
+}
+
+.fortress-chapter::before {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background: linear-gradient(180deg, #0a1719d9, transparent 29%, transparent 68%, #0a171997);
+  pointer-events: none;
+}
+
+.fortress-heading {
+  position: absolute;
+  inset: max(.75rem, env(safe-area-inset-top)) max(.85rem, env(safe-area-inset-right)) auto max(.85rem, env(safe-area-inset-left));
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .8rem;
+}
+
+.fortress-heading p {
+  margin: .2rem 0 .25rem;
+  color: #f1c68b;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  font-size: .67rem;
+  font-weight: 700;
+}
+
+.fortress-heading h1 {
+  margin: 0;
+  font-family: var(--font-display, Georgia, serif);
+  font-size: clamp(1.55rem, 1.16rem + 2vw, 3.4rem);
+  line-height: 1.05;
+  text-shadow: 0 2px 14px #0009;
+}
+
+.fortress-heading h1:focus { outline: none; }
+.fortress-heading .fortress-format { margin-top: .46rem; color: #e9d9bc; letter-spacing: .03em; text-transform: none; }
+
+.fortress-exit,.fortress-action,.fortress-rooms button {
+  min-height: 2.75rem;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.fortress-exit {
+  display: flex;
+  align-items: center;
+  gap: .48rem;
+  max-width: 11.2rem;
+  padding: .46rem .65rem;
+  color: #fff2dc;
+  background: #132b2c;
+  border: 1px solid #947957;
+  text-align: left;
+  font-size: .78rem;
+  line-height: 1.2;
+}
+
+.fortress-exit:hover { background-color: #1c3838; }
+.fortress-action:hover { background-color: #274747; }
+.fortress-chapter button:focus-visible { outline: 2px solid #e79a28; outline-offset: 2px; }
+
+.fortress-notes {
+  position: absolute;
+  bottom: max(.7rem, env(safe-area-inset-bottom));
+  inset-inline: max(.75rem, env(safe-area-inset-left)) max(.75rem, env(safe-area-inset-right));
+  display: grid;
+  gap: .6rem;
+  max-width: 48rem;
+  margin-inline: auto;
+  padding: .65rem .8rem .75rem;
+  border: 1px solid #c39b63;
+  outline: 1px solid #0d1e1d9e;
+  background:
+    repeating-linear-gradient(-3deg, #5e391a08 0 1px, transparent 1px 6px),
+    linear-gradient(112deg, #f6e8ca, #eddbb6 75%, #e1c79b);
+  box-shadow: 0 16px 38px #040b0bc9, inset 0 0 32px #91602a25;
+  color: #242b23;
+  pointer-events: auto;
+}
+
+.fortress-rooms {
+  display: flex;
+  align-items: stretch;
+  gap: .3rem;
+  border-bottom: 1px solid #a27e4b5c;
+}
+
+.fortress-rooms button {
+  flex: 1;
+  padding: .25rem .3rem;
+  border: 1px solid transparent;
+  border-bottom: 2px solid transparent;
+  color: #344b40;
+  font-size: clamp(.69rem, .61rem + .38vw, .86rem);
+  line-height: 1.16;
+}
+
+.fortress-rooms button[aria-current] {
+  border-bottom-color: #3d6255;
+  color: #153d36;
+  font-weight: 750;
+}
+
+.fortress-rooms button:disabled { color: #655746; cursor: default; }
+.fortress-rooms button:hover:not(:disabled) { background-color: #dbc29980; }
+
+.fortress-copy {
+  max-height: min(28dvh, 13rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: .05rem .05rem .15rem;
+  font-size: clamp(.86rem, .79rem + .3vw, 1.05rem);
+  line-height: 1.4;
+}
+
+[data-large-text="true"] .fortress-copy { font-size: 1.12rem; }
+.fortress-copy p { margin: 0; }
+.fortress-copy:focus-visible { outline: 2px solid #7e572a; outline-offset: 2px; }
+.fortress-chapter[data-room="heart"][data-activated="true"] .fortress-copy {
+  max-height: min(39dvh, 16rem);
+  scrollbar-color: #926f41 transparent;
+}
+.fortress-copy blockquote {
+  margin: .55rem .1rem .05rem;
+  padding-left: .65rem;
+  border-left: 2px solid #a47532;
+  font-family: var(--font-display, Georgia, serif);
+}
+.fortress-copy blockquote strong { display: block; margin-bottom: .2rem; }
+.fortress-copy cite { color: #45594a; }
+
+.fortress-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: .4rem .85rem;
+}
+
+.fortress-actions .quest-narration { margin-right: auto; }
+.fortress-actions .quest-narration button { min-height: 2.75rem; }
+
+.fortress-action {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  padding: .38rem .75rem;
+  border: 1px solid #698473;
+  background: #203d38;
+  color: #fff4de;
+  font-weight: 650;
+  font-size: .9rem;
+}
+
+.fortress-action kbd {
+  padding: .03rem .31rem;
+  border: 1px solid #879486;
+  color: #fff5d7;
+  font-size: .73rem;
+  font-family: inherit;
+}
+
+@media (pointer: coarse) {
+  .fortress-action kbd { display: none; }
+}
+
+@media (orientation: landscape) and (max-height: 34rem) {
+  .fortress-heading { inset-inline-end: .7rem; }
+  .fortress-notes { inset-inline-start: auto; max-width: min(22rem, 45vw); }
+  .fortress-copy { max-height: 37dvh; }
+}
+
+.fortress-scene-fallback {
+  position: absolute;
+  inset: 0;
+  background-color: #171f21;
+  background-size: cover;
+  background-position: center 48%;
+}
+
+@keyframes fortress-arrival {
+  from { opacity: .68; }
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-reduced="false"] .fortress-arrival {
+    position: absolute;
+    inset: 0;
+    background: #091819;
+    animation: fortress-arrival .62s ease-out both;
+  }
+}

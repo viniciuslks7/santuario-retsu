@@ -1,6 +1,8 @@
 import { create } from 'zustand'
 import type { RoamSite } from '../data/roamSites'
+import { FORTRESS_ENTRY } from '../lib/fortressPosition'
 import { observatoryUnlocked, useExpedition } from './useExpedition'
+import { useFortress } from './useFortress'
 import { useObservatory } from './useObservatory'
 import { useShrineStore, type LandmarkId } from './useShrineStore'
 
@@ -14,13 +16,15 @@ export const freeWalkPose = { x: 0, z: 30, yaw: 0, pitch: -.035 }
 
 interface FreeWalkState {
   active: boolean
+  visit: RoamSite | null
   target: RoamSite | null
   compass: Compass
   forward: Axis
   side: Axis
   turn: Axis
-  start: () => void
+  start: (from?: 'fortress') => void
   close: () => void
+  resume: () => void
   face: (dx: number, dy: number) => void
   input: (forward: Axis, side: Axis, turn: Axis) => void
   report: (target: RoamSite | null, yaw: number) => void
@@ -28,17 +32,29 @@ interface FreeWalkState {
 }
 
 export const useFreeWalk = create<FreeWalkState>((set, get) => ({
-  active: false, target: null, compass: 'N', forward: 0, side: 0, turn: 0,
-  start: () => {
+  active: false, visit: null, target: null, compass: 'N', forward: 0, side: 0, turn: 0,
+  start: (from) => {
     if (!useObservatory.getState().sceneReady) return
     const story = useExpedition.getState()
     if (story.answers.chosen === undefined) return
+    if (from === 'fortress') {
+      if (!useFortress.getState().discovered) return
+      const [x, z] = FORTRESS_ENTRY
+      Object.assign(freeWalkPose, { x, z: z + 6.2, yaw: 0, pitch: -.035 })
+    }
     useShrineStore.getState().clearSelection()
     story.enterFree()
-    set({ active: true, forward: 0, side: 0, turn: 0 })
+    set({ active: true, visit: null, forward: 0, side: 0, turn: 0 })
   },
-  close: () => set({ active: false, target: null, forward: 0, side: 0, turn: 0 }),
+  close: () => set({ active: false, visit: null, target: null, forward: 0, side: 0, turn: 0 }),
+  resume: () => {
+    if (!get().visit) return
+    set({ active: useObservatory.getState().sceneReady, visit: null, target: null, forward: 0, side: 0, turn: 0 })
+    useObservatory.getState().close()
+    useShrineStore.getState().clearSelection()
+  },
   face: (dx, dy) => {
+    if (!get().active) return
     freeWalkPose.yaw += Math.max(-.3, Math.min(.3, dx))
     freeWalkPose.pitch = Math.max(-.68, Math.min(.55, freeWalkPose.pitch + dy))
   },
@@ -49,16 +65,40 @@ export const useFreeWalk = create<FreeWalkState>((set, get) => ({
     set((state) => state.target === target && state.compass === compass ? state : { target, compass })
   },
   interact: () => {
-    const { target, active, close } = get()
+    const { target, active } = get()
     if (!active || !target) return
     if (target.kind === 'observatory' && !observatoryUnlocked(useExpedition.getState().answers)) return
-    close()
+    set({ active: false, visit: target, target: null, forward: 0, side: 0, turn: 0 })
     const shrine = useShrineStore.getState()
     switch (target.kind) {
       case 'artifact': shrine.select(target.id); break
       case 'place': shrine.visitLandmark(target.id as LandmarkId); break
       case 'archive': shrine.openClan(); break
       case 'observatory': useObservatory.getState().open(); break
+      case 'fortress': useFortress.getState().enter(); break
     }
   },
 }))
+
+// A visitor can also choose another site or the overview through the shrine HUD.
+useShrineStore.subscribe((state, previous) => {
+  if (previous.currentView !== 'inspecting') return
+  const { visit, close } = useFreeWalk.getState()
+  if (!visit) return
+  if ((visit.kind === 'place' && state.activeLandmark !== visit.id)
+    || (visit.kind === 'artifact' && state.selectedSibling !== visit.id)
+    || (visit.kind === 'archive' && !state.clanOpen)) close()
+})
+
+export function useWalkReturn(kind: RoamSite['kind']) {
+  return useFreeWalk((state) => state.visit?.kind === kind ? state.resume : null)
+}
+
+export function returnFromFortress() {
+  useFortress.getState().leave()
+  if (useObservatory.getState().sceneReady) useFreeWalk.getState().resume()
+  else {
+    useFreeWalk.getState().close()
+    useExpedition.getState().returnToStory()
+  }
+}

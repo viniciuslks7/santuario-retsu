@@ -366,7 +366,10 @@ export function Gamebook({ skyDestination, onJournal, onReading }: {
     </Suspense>
     <Suspense fallback={<p className="quest-loading-branch" role="status">Abrindo a página…</p>}>
       {map && <ExpeditionMap onClose={() => setMap(false)} onMeet={travel} onSky={headToSky}
-        onField={visitField} walkingAvailable={sceneReady} />}
+        onField={visitField} walkingAvailable={sceneReady} onFortress={() => {
+          setMap(false)
+          useFreeWalk.getState().start('fortress')
+        }} />}
       {notebook && <ExpeditionNotebook onClose={() => setNotebook(false)} onVisit={travel} />}
       {saves && <ExpeditionSaves onClose={() => setSaves(false)} />}
     </Suspense>
