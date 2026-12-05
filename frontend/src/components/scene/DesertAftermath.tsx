@@ -121,9 +121,12 @@ function RouteNotice({ shared }: { shared: boolean }) {
   </group>
 }
 
+const basinProfile = [[.008, 0], [.3, 0], [.42, .075], [.61, .295], [.64, .34], [.58, .375], [.516, .326], [.37, .138], [.008, .125]]
+  .map(([radius, height]) => new THREE.Vector2(radius, height))
+
 function SpringChannel({ reducedMotion }: { reducedMotion: boolean }) {
   const cinematic = useExperienceSettings((s) => s.quality === 'cinematic')
-  const { geometry, uniforms, bankStones } = useMemo(() => {
+  const { geometry, uniforms, bankStones, basin, intake } = useMemo(() => {
     const heightAt = (x: number, z: number) => duneSurfaceHeight(x, z, duneSegments(cinematic))
     const centerZ = (t: number) => 12.8 + Math.sin(t * 3.1) * .68 + t * 1.2
     const positions = [], uv = [], indices = []
@@ -148,7 +151,13 @@ function SpringChannel({ reducedMotion }: { reducedMotion: boolean }) {
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
     geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
     geometry.setIndex(indices)
-    return { geometry, uniforms: { time: { value: 0 } }, bankStones }
+    const basinX = 21.25
+    const intakeX = 27.02
+    return {
+      geometry, uniforms: { time: { value: 0 } }, bankStones,
+      basin: new THREE.Vector3(basinX, heightAt(basinX, centerZ(1)) - .07, centerZ(1)),
+      intake: new THREE.Vector3(intakeX, heightAt(intakeX, 12.63) + .16, 12.63),
+    }
   }, [cinematic])
   useEffect(() => () => geometry.dispose(), [geometry])
   useFrame(({ clock }) => { uniforms.time.value = reducedMotion ? 0 : clock.elapsedTime })
@@ -168,6 +177,20 @@ function SpringChannel({ reducedMotion }: { reducedMotion: boolean }) {
             #include <colorspace_fragment>
           }`} />
     </mesh>
+    <mesh position={intake} rotation-y={.31} castShadow receiveShadow>
+      <boxGeometry args={[.46, .25, .68]} /><meshStandardMaterial color="#847e68" roughness={.89} />
+    </mesh>
+    <group position={basin}>
+      <mesh castShadow receiveShadow>
+        <latheGeometry args={[basinProfile, 20]} /><meshStandardMaterial color="#797461" roughness={.91} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh position-y={.255} rotation-x={-Math.PI / 2}>
+        <circleGeometry args={[.466, 24]} /><meshStandardMaterial color="#679d8e" metalness={.34} roughness={.23} />
+      </mesh>
+      <mesh position-y={.268} rotation-x={-Math.PI / 2}>
+        <ringGeometry args={[.264, .278, 28]} /><meshBasicMaterial color="#b0d4bd" transparent opacity={.62} depthWrite={false} />
+      </mesh>
+    </group>
   </group>
 }
 
