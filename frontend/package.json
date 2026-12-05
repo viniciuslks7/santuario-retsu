@@ -13,6 +13,7 @@
     "check:observatory": "node scripts/observatory-check.mjs",
     "check:sky-tracing": "node scripts/sky-tracing-check.mjs",
     "check:gamebook": "node scripts/gamebook-check.mjs",
+    "check:routes": "node scripts/story-routes-check.mjs",
     "check:portraits": "node scripts/portrait-motion-check.mjs",
     "check:travessia": "node scripts/travessia-check.mjs",
     "check:saves": "node scripts/save-shelf-check.mjs",

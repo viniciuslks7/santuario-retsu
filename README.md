@@ -68,6 +68,7 @@ Não requer chave de API, banco de dados, servidor pago ou domínio próprio.
 
 `npm run check:experience` executa a revisão de navegador com Chrome no Windows.
 `npm run check:gamebook` testa as duas rotas iniciais, as travas, os dez encontros e retratos, a retomada e o livro-jogo por toque sem WebGL.
+`npm run check:routes` percorre as 1.024 combinações de respostas na lógica dos encontros e joga duas partidas no navegador para conferir as 80 respostas opcionais e os registros na caderneta.
 `npm run check:echoes` percorre os três enigmas por teclado e toque, testa o retorno à expedição e abre um link de eco com WebGL desabilitado.
 `npm run check:observatory` abre o astrolábio pelo cenário, traça as nove constelações, verifica o nome em estrelas na lente e confere o SVG baixado. Também abre a carta por link direto com WebGL desabilitado.
 `npm run check:sky-tracing` testa estrelas clicáveis, tentativas, traçado parcial, recarga e troca entre carta e céu.

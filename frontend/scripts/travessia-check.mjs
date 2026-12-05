@@ -175,6 +175,12 @@ try {
     seen.add(id)
   }
   await openInvestigation(page, 'Arquivo das Vozes', 'palimpsest')
+  await activate(page, aria('Mapa'))
+  await page.waitForSelector(mapDialog, { visible: true })
+  assert.match(await page.$eval('.atlas-header p', (el) => el.textContent), /Arquivo Inferior/)
+  assert.match(await page.$eval('.atlas-log h3', (el) => el.textContent), /Arquivo das Vozes/)
+  assert.match(await page.$eval('[data-field="palimpsest"]', (el) => el.textContent), /Você está aqui/)
+  await activate(page, aria('Fechar mapa'))
   await activate(page, '[data-control="0"]')
   assert.deepEqual(await readValues(page), [2, 1, 0], 'O primeiro cilindro deveria arrastar o seguinte')
   await solve(page, 'palimpsest')
@@ -219,6 +225,10 @@ try {
   assert.deepEqual((await saved(page, 'retsu-lia-epilogue-v1')).choices, [1, 1, 1])
   await page.reload({ waitUntil: 'domcontentloaded' })
   await activate(page, aria('Continuar travessia'))
+  await page.waitForSelector('[data-lia-finished="true"]', { visible: true })
+  await activate(page, aria('Voltar à travessia'))
+  await stage(page, 'chosen')
+  await activate(page, aria('Seguir os passos de Lia'))
   await page.waitForSelector('[data-lia-finished="true"]', { visible: true })
   console.log('OK · Três investigações, nove constelações, câmara final e escolha preservada após recarregar.')
 
