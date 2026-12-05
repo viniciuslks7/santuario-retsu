@@ -33,7 +33,7 @@ const ExpeditionNotebook = lazy(() => import('./ExpeditionNotebook').then((m) =>
 const ExpeditionSaves = lazy(() => import('./ExpeditionSaves').then((m) => ({ default: m.ExpeditionSaves })))
 const LiaChapter = lazy(() => import('./LiaChapter').then((m) => ({ default: m.LiaChapter })))
 
-type StoryDestination = TrailDestination | { kind: 'field'; id: ChapterSite } | { kind: 'lia' }
+export type StoryDestination = TrailDestination | { kind: 'field'; id: ChapterSite } | { kind: 'lia' }
 
 const character = Object.fromEntries(siblings.map((sibling) => [sibling.id, sibling]))
 
@@ -430,7 +430,11 @@ export function Gamebook({ skyDestination, obscured, onJournal, onReading }: {
       {map && <ExpeditionMap initialRegion={field && field !== 'chamber' ? INVESTIGATIONS[field].region : setting || 'gate'}
         currentEncounter={field || overlook || epilogue ? null : display}
         location={epilogue ? LIA_EPILOGUE_TITLE : field === 'chamber' ? CHAMBER_TITLE : field ? INVESTIGATIONS[field].title : overlook ? 'Observatório' : region?.name}
-        storyLabel={storyStep?.label} onStory={followStory}
+        story={storyStep} onStory={followStory} onEcho={(id) => {
+          setMap(false)
+          enterFree()
+          useShrineStore.getState().visitLandmark(id)
+        }}
         onClose={() => setMap(false)} onMeet={travel} onSky={headToSky}
         onField={visitField} walkingAvailable={sceneReady} onFortress={() => {
           setMap(false)

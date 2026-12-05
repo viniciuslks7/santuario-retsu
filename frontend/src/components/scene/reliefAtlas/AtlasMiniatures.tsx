@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Html } from '@react-three/drei'
+import { AtlasMarks, type AtlasGuidance } from '../../ui/AtlasMarks'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -208,15 +210,20 @@ function labelTexture(site: AtlasSiteId, state: SiteStatus) {
   return texture
 }
 
-function Miniature({ site, state, selected, onPick, largeText }: {
+function Miniature({ site, main, optional, state, selected, showLabel, onPick, largeText }: {
   site: AtlasSiteId
+  main: boolean
+  optional: boolean
   state: SiteStatus
   selected: boolean
+  showLabel: boolean
   largeText: boolean
   onPick: (id: AtlasSiteId) => void
 }) {
   const canvas = useThree((context) => context.gl.domElement)
+  const portal = useMemo(() => canvas.parentElement ? { current: canvas.parentElement } : undefined, [canvas])
   const zoom = useThree(({ size }) => atlasZoom(size.width, size.height))
+  const press = useRef<[number, number] | null>(null)
   const [hovered, setHovered] = useState(false)
   const silhouette = useMemo(() => prototypes[site](), [site])
   const label = useMemo(() => labelTexture(site, state), [site, state])
@@ -252,13 +259,27 @@ function Miniature({ site, state, selected, onPick, largeText }: {
       <meshStandardMaterial vertexColors color={stoneTint} roughness={.79} metalness={.17} />
     </mesh>
     <mesh position={[0, 4.4, 0]} visible={false}><boxGeometry args={[hitWidth, 10.5, hitWidth]} /></mesh>
-    {(selected || hovered) && <sprite position={[0, 9.4 + 4.8 * labelScale, 0]} scale={[119 * labelScale, 26 * labelScale, 1]} renderOrder={12}>
+    {(main || optional) && <Html center portal={portal} position={[0, 1.1, 0]} zIndexRange={[6, 2]}>
+      <button type="button" className="relief-mark" data-site={site} aria-label={SITE_LABELS[site]}
+        aria-description={[main && 'Próximo objetivo', optional && 'Descoberta opcional'].filter(Boolean).join('. ')}
+        onPointerDown={(event) => { press.current = [event.clientX, event.clientY] }}
+        onClick={(event) => {
+          event.stopPropagation()
+          const start = press.current
+          press.current = null
+          if (!event.detail || !start || Math.hypot(event.clientX - start[0], event.clientY - start[1]) < 5) onPick(site)
+        }}>
+        <AtlasMarks main={main} optional={optional} />
+      </button>
+    </Html>}
+    {(showLabel || hovered) && <sprite position={[0, 9.4 + 4.8 * labelScale, 0]} scale={[119 * labelScale, 26 * labelScale, 1]} renderOrder={12}>
       <spriteMaterial map={label} transparent depthTest={false} depthWrite={false} toneMapped={false} />
     </sprite>}
   </group>
 }
 
-export function AtlasMiniatures({ selected, locked, completed, onPick, largeText, showFortress }: {
+export function AtlasMiniatures({ guidance, selected, locked, completed, onPick, largeText, showFortress }: {
+  guidance: AtlasGuidance
   selected: string
   locked: readonly string[]
   completed: readonly string[]
@@ -267,6 +288,7 @@ export function AtlasMiniatures({ selected, locked, completed, onPick, largeText
   showFortress: boolean
 }) {
   const sites = showFortress ? [...ATLAS_SITE_IDS, 'fortress' as const] : ATLAS_SITE_IDS
-  return <>{sites.map((site) => <Miniature key={site} site={site} selected={selected === site} largeText={largeText}
+  return <>{sites.map((site) => <Miniature key={site} site={site} main={site === guidance.objective} optional={guidance.optional.includes(site)}
+    showLabel={site === (guidance.objective ?? selected)} selected={selected === site} largeText={largeText}
     state={locked.includes(site) ? 'locked' : completed.includes(site) ? 'completed' : 'ready'} onPick={onPick} />)}</>
 }

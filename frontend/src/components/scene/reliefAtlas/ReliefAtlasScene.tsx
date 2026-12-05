@@ -1,3 +1,4 @@
+import type { AtlasGuidance } from '../../ui/AtlasMarks'
 import { OrbitControls, RoundedBox } from '@react-three/drei'
 import { useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
@@ -174,15 +175,17 @@ function AtlasRoutes({ selected, locked, completed }: { selected: string; locked
   </group>
 }
 
-export function ReliefAtlasScene({ selected, locked, completed, reducedMotion, largeText, onPick, showFortress }: {
+export function ReliefAtlasScene({ guidance, selected, locked, completed, reducedMotion, largeText, onPick, showFortress }: {
   selected: string
   locked: readonly string[]
   completed: readonly string[]
+  guidance: AtlasGuidance
   reducedMotion: boolean
   largeText: boolean
   onPick: (id: AtlasSiteId) => void
   showFortress: boolean
 }) {
+  const canvas = useThree((state) => state.gl.domElement)
   return <>
     <color attach="background" args={['#203430']} />
     <hemisphereLight args={['#c0d1ba', '#405b56', 1.15]} />
@@ -193,8 +196,8 @@ export function ReliefAtlasScene({ selected, locked, completed, reducedMotion, l
     <Compass />
     <SanctuaryEmblem />
     <AtlasRoutes selected={selected} locked={locked} completed={completed} />
-    <AtlasMiniatures selected={selected} locked={locked} completed={completed} onPick={onPick} largeText={largeText} showFortress={showFortress} />
-    <OrbitControls target={TARGET} enableDamping={!reducedMotion} dampingFactor={.092}
+    <AtlasMiniatures guidance={guidance} selected={selected} locked={locked} completed={completed} onPick={onPick} largeText={largeText} showFortress={showFortress} />
+    <OrbitControls domElement={canvas.parentElement ?? canvas} target={TARGET} enableDamping={!reducedMotion} dampingFactor={.092}
       enablePan={false} enableZoom={false} rotateSpeed={.55}
       minPolarAngle={.37} maxPolarAngle={1.03} minAzimuthAngle={-1.21} maxAzimuthAngle={1.21} />
   </>

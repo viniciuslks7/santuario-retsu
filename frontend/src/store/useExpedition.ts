@@ -97,7 +97,7 @@ export const useExpedition = create<ExpeditionState>((set) => ({
   weaponClose: false,
   overlook: false,
   start: () => set((state) => ({ started: true, free: false, active: state.active ?? 'iwao' })),
-  enterFree: () => set({ free: true, studying: false, overlook: false }),
+  enterFree: () => set({ free: true, studying: false }),
   returnToStory: () => set({ free: false }),
   meet: (active) => set((state) => canMeet(active, state.answers)
     ? { active, started: true, studying: false, overlook: false, free: false }

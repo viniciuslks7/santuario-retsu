@@ -32,3 +32,28 @@
   .atlas-terrain { aspect-ratio: 104/76; min-height: 0; }
   .atlas-log { padding: 19px; gap: 12px; } .atlas-log li button { min-height: 44px; }
 }
+
+.expedition-map .atlas-sheet { align-self: start; min-width: 0; background: #21362e; }
+.expedition-map .atlas-terrain { aspect-ratio: 104 / 76; min-height: 0; }
+.atlas-key { display: flex; flex-wrap: wrap; gap: .3rem .95rem; align-items: center; padding: .48rem .72rem; background: #1d302b; border-bottom: 1px solid #a8986f66; color: #f7e9d3; font-size: .8rem; }
+.atlas-key > span, .atlas-current-goal { display: inline-flex; align-items: center; gap: .35rem; }
+.atlas-marks { display: inline-flex; align-items: center; gap: 2px; font-style: normal; }
+.atlas-marks:empty { display: none; }
+.atlas-marks i { display: inline-grid; place-items: center; width: 18px; height: 18px; font: bold 15px/1 Arial,sans-serif; border-radius: 50%; box-shadow: 0 0 0 1px #1b322b; }
+.atlas-objective { color: #382c19; background: #ffda89; border: 1px solid #fff1c8; }
+.atlas-discovery { color: #e9ffed; background: #215849; border: 1px solid #aedfc2; }
+.atlas-pin > .atlas-marks { position: absolute; right: -4px; top: -2px; pointer-events: none; }
+.atlas-pin:has(.atlas-objective) b { outline: 2px solid #ffda89; outline-offset: 2px; }
+.expedition-map .atlas-fortress-pin > span { top: 4px; right: calc(50% + 22px); width: max-content; }
+.relief-mark { display: grid; place-items: center; min-width: 44px; min-height: 44px; border: 0; background: transparent; cursor: pointer; }
+.relief-mark:focus-visible { outline: 2px solid #fff1bd; }
+.atlas-log .atlas-unread, .atlas-log .atlas-local-note { color: #2c5948; }
+.atlas-log .atlas-current-goal { margin: .42rem 0 0; font-weight: 600; font-size: .91rem; color: #4b401f; }
+.atlas-log .atlas-local-note { font-size: .86rem; margin: 0; }
+@media (max-width: 480px) {
+  .atlas-key { column-gap: .65rem; padding-inline: .5rem; }
+  .atlas-key > span { gap: .27rem; }
+}
+
+.expedition-map .atlas-log { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.atlas-region-select select { max-width: 100%; }

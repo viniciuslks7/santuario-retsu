@@ -2,6 +2,15 @@ import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { ENCOUNTERS, EXPEDITION_REGIONS, type EncounterId } from '../../data/expedition'
 import { canMeet, discoveryCount, observatoryUnlocked, useExpedition } from '../../store/useExpedition'
 import { MAP_POSITIONS, mapPosition } from '../../lib/mapPosition'
+import { AtlasMarks, type AtlasGuidance } from './AtlasMarks'
+import type { StoryDestination } from './Gamebook'
+import { useDialogues } from '../../store/useDialogues'
+import { ENCOUNTER_DIALOGUES } from '../../data/encounterDialogues'
+import { ECHO_ORDER } from '../../data/echoes'
+import { useEchoes } from '../../store/useEchoes'
+import type { LandmarkId } from '../../store/useShrineStore'
+import { useTrail } from '../../store/useTrail'
+import type { TrailStop } from '../../data/trails'
 import { TerrainMap } from './TerrainMap'
 import { CHAMBER_TITLE } from '../../data/cartographer'
 import { INVESTIGATION_IDS, INVESTIGATIONS, type ChapterSite } from '../../data/investigations'
@@ -17,11 +26,12 @@ const markers = { gate: '門', archive: '書', oasis: '水', dune: '◇' }
 const labels = { gate: 'Portões', archive: 'Arquivo', oasis: 'Jardins', dune: 'Duna' }
 const ReliefAtlas3D = lazy(() => import('./ReliefAtlas3D').then((module) => ({ default: module.ReliefAtlas3D })))
 
-export function ExpeditionMap({ initialRegion, currentEncounter, location, storyLabel, onStory, onClose, onMeet, onSky, onField, onFortress, walkingAvailable }: {
+export function ExpeditionMap({ initialRegion, currentEncounter, location, story, onEcho, onStory, onClose, onMeet, onSky, onField, onFortress, walkingAvailable }: {
   initialRegion: Region
   currentEncounter: EncounterId | null
   location?: string
-  storyLabel?: string
+  story: (StoryDestination & { label: string }) | null
+  onEcho: (id: LandmarkId) => void
   onStory: (walk: boolean) => void
   onClose: () => void
   onMeet: (id: EncounterId, walk?: boolean) => void
@@ -31,6 +41,9 @@ export function ExpeditionMap({ initialRegion, currentEncounter, location, story
   walkingAvailable: boolean
 }) {
   const answers = useExpedition((s) => s.answers)
+  const records = useDialogues((s) => s.records)
+  const waymarks = useTrail((s) => s.marks)
+  const echoes = useEchoes((s) => s.solved)
   const discoveries = discoveryCount(answers)
   const skyOpen = observatoryUnlocked(answers)
   const field = useInvestigations((s) => s.active)
@@ -58,6 +71,26 @@ export function ExpeditionMap({ initialRegion, currentEncounter, location, story
   ).map(({ id }) => id as string)
   if (stars === CONSTELLATION_ORDER.length) completed.push('observatory')
   if (fortressFinished) completed.push('fortress')
+  const objective: AtlasGuidance['objective'] = !story ? null
+    : story.kind === 'meet' ? (story.id === 'chosen' && answers.chosen === 1 ? 'gate' : ENCOUNTERS[story.id].region)
+    : story.kind === 'field' ? (story.id === 'chamber' ? 'observatory' : INVESTIGATIONS[story.id].region)
+    : story.kind === 'lia' ? 'gate' : 'observatory'
+  const unread = (id: EncounterId) => answers[id] === undefined ? 0
+    : ENCOUNTER_DIALOGUES[id].filter((topic) => records[id]?.[topic.id] === undefined).length
+  const pendingEcho = (id: Region) => answers.chosen === undefined ? undefined
+    : ECHO_ORDER.find((site) => site === id && !echoes.includes(site))
+  const pendingMark = (id: TrailStop) => walkingAvailable && !locked.includes(id) && !waymarks.includes(id)
+    && EXPEDITION_REGIONS.some((other) => other.id !== id && !locked.includes(other.id))
+  const optional: (keyof typeof MAP_POSITIONS)[] = EXPEDITION_REGIONS
+    .filter(({ id, encounters }) => !locked.includes(id) && (encounters.some(unread) || pendingEcho(id) || pendingMark(id)))
+    .map(({ id }) => id)
+  if (pendingMark('observatory')) optional.push('observatory')
+  if (fortressFound && walkingAvailable && !fortressFinished) optional.push('fortress')
+  const guidance: AtlasGuidance = { objective, optional }
+  const regionEcho = pendingEcho(selected)
+  function markDescription(id: keyof typeof MAP_POSITIONS) {
+    return [id === objective && 'Próximo objetivo', optional.includes(id) && 'Descoberta opcional'].filter(Boolean).join('. ') || undefined
+  }
   const fallBackToPlan = useCallback(() => {
     setRelief(false)
     setReliefFailed(true)
@@ -84,8 +117,8 @@ export function ExpeditionMap({ initialRegion, currentEncounter, location, story
       <button className="atlas-close" ref={closeButton} aria-label="Fechar mapa" onClick={onClose}>×</button>
     </header>
     <div className="atlas-story">
-      <strong>{storyLabel ? 'História principal' : 'História concluída'}</strong>
-      {storyLabel && <button onClick={() => onStory(walk)}>{storyLabel} <span aria-hidden="true">→</span></button>}
+      <strong>{story ? 'História principal' : 'História concluída'}</strong>
+      {story && <button onClick={() => onStory(walk)}>{story.label} <span aria-hidden="true">→</span></button>}
     </div>
     {walkingAvailable && !reliefFailed && <div className="atlas-view-toggle" role="group" aria-label="Visualização do mapa">
       <button aria-pressed={!relief} onClick={() => setRelief(false)}>Planta</button>
@@ -93,9 +126,14 @@ export function ExpeditionMap({ initialRegion, currentEncounter, location, story
     </div>}
     {reliefFailed && <p className="atlas-plan-fallback" role="status">O relevo 3D ficou indisponível. A planta continua aberta.</p>}
     <div className="atlas-layout">
+      <div className="atlas-sheet">
+      <div className="atlas-key" aria-label="Legenda do mapa">
+        <span><AtlasMarks main optional={false} /> Próximo objetivo</span>
+        <span><AtlasMarks main={false} optional /> Descoberta opcional</span>
+      </div>
       <div className="atlas-terrain">
         {relief ? <Suspense fallback={<TerrainMap journey />}>
-          <ReliefAtlas3D selected={selected} locked={locked} completed={completed} onFailure={fallBackToPlan}
+          <ReliefAtlas3D guidance={guidance} selected={selected} locked={locked} completed={completed} onFailure={fallBackToPlan}
             showFortress={fortressFound && walkingAvailable}
             onPick={(id) => {
               if (id === 'observatory') { if (skyOpen) onSky(walk) }
@@ -107,26 +145,28 @@ export function ExpeditionMap({ initialRegion, currentEncounter, location, story
         <span className="atlas-north" aria-hidden="true">N<i /></span>
         {EXPEDITION_REGIONS.map(({ id, name, encounters }) => <button
           key={id} className="atlas-pin" style={mapPosition(MAP_POSITIONS[id])}
-          aria-pressed={selected === id} aria-label={name}
+          aria-pressed={selected === id} aria-label={name} aria-description={markDescription(id)} data-site={id}
           data-locked={!encounters.some((encounter) => canMeet(encounter, answers))}
           onClick={() => setSelected(id)}
         >
-          <b aria-hidden="true">{markers[id]}</b><span>{labels[id]}</span>
+          <b aria-hidden="true">{markers[id]}</b><span>{labels[id]}</span><AtlasMarks main={id === objective} optional={optional.includes(id)} />
         </button>)}
         <button className="atlas-pin expedition-sky-pin" style={mapPosition(MAP_POSITIONS.observatory)}
-          aria-label="Observatório" aria-disabled={!skyOpen} onClick={() => { if (skyOpen) onSky(walk) }}>
-          <b aria-hidden="true">✦</b><span>Observatório</span>
+          aria-label="Observatório" data-site="observatory" aria-description={markDescription('observatory')} aria-disabled={!skyOpen} onClick={() => { if (skyOpen) onSky(walk) }}>
+          <b aria-hidden="true">☾</b><span>Observatório</span><AtlasMarks main={objective === 'observatory'} optional={optional.includes('observatory')} />
         </button>
         {fortressFound && walkingAvailable && <button className="atlas-pin atlas-fortress-pin"
           style={mapPosition(MAP_POSITIONS.fortress)} data-solved={fortressFinished}
-          aria-label="Caminhar perto da Biblioteca do Fim" onClick={onFortress}>
-          <b aria-hidden="true">門</b><span>{FORTRESS_NAME}</span>
+          data-site="fortress" aria-description={markDescription('fortress')} aria-label="Caminhar perto da Biblioteca do Fim" onClick={onFortress}>
+          <b aria-hidden="true">門</b><span>{FORTRESS_NAME}</span><AtlasMarks main={false} optional={optional.includes('fortress')} />
         </button>}
         </>}
+      </div>
       </div>
       <section className="atlas-log" aria-label="Encontros da região">
         <div>
           <h3>{region.name}</h3>
+          {objective === selected && story && <button className="atlas-current-goal" onClick={() => onStory(walk)}><AtlasMarks main optional={false} /> {story.label} →</button>}
           <p>{available.length > 0 ? region.caption : selected === 'dune'
             ? 'Registre as nove lembranças para encontrar a Décima Irmã.'
             : selected === 'archive' ? 'Duas lembranças abrem o Arquivo.' : 'A sentinela dos Portões conhece o caminho.'}</p>
@@ -136,7 +176,7 @@ export function ExpeditionMap({ initialRegion, currentEncounter, location, story
             const region = EXPEDITION_REGIONS.find(({ id }) => id === event.target.value)
             if (region) setSelected(region.id)
           }}>
-            {EXPEDITION_REGIONS.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+            {EXPEDITION_REGIONS.map(({ id, name }) => <option key={id} value={id}>{name}{markDescription(id) ? ' · ' + markDescription(id) : ''}</option>)}
           </select>
         </label>}
         {walkingAvailable && <label className="atlas-walk-mode">
@@ -146,9 +186,14 @@ export function ExpeditionMap({ initialRegion, currentEncounter, location, story
         {available.length > 0 && <ol>{available.map((id) => <li key={id}>
           <button data-meet={id} onClick={() => onMeet(id, walk)}>
             <span className="atlas-marker" aria-hidden="true">{answers[id] === undefined ? '◇' : '◆'}</span>
-            <span>{ENCOUNTERS[id].name}<small>{id === currentEncounter && selected === initialRegion ? 'Você está aqui' : answers[id] !== undefined ? 'Lembrança registrada' : ENCOUNTERS[id].title}</small></span>
+            <span>{ENCOUNTERS[id].name}<small>{id === currentEncounter && selected === initialRegion ? 'Você está aqui' : answers[id] !== undefined ? 'Lembrança registrada' : ENCOUNTERS[id].title}</small>
+              {unread(id) > 0 && <small className="atlas-unread">+ {unread(id) === 1 ? '1 assunto por conversar' : unread(id) + ' assuntos por conversar'}</small>}</span>
           </button>
         </li>)}</ol>}
+        {pendingMark(selected) && <p className="atlas-local-note">+ Há um marco por examinar na trilha que chega a esta região.</p>}
+        {regionEcho && <button className="atlas-field" data-visit-echo={regionEcho} onClick={() => onEcho(regionEcho)}>
+          <span aria-hidden="true">+</span><span>Investigar o eco deste lugar<small>Exploração livre</small></span>
+        </button>}
         {localTrials.map((id) => {
           const trial = INVESTIGATIONS[id]
           const pending = pendingWitnesses(id, answers)
@@ -167,6 +212,7 @@ export function ExpeditionMap({ initialRegion, currentEncounter, location, story
         <button className="quest-map-sky" disabled={!skyOpen} onClick={() => onSky(walk)}>
           {skyOpen ? '✦  Subir ao Observatório' : 'Observatório · ' + discoveries + '/3 lembranças'}
         </button>
+        {pendingMark('observatory') && <p className="atlas-local-note">+ Há um marco na trilha até o Observatório.</p>}
         {solved.length > 0 && <button className="atlas-field" data-field="chamber" disabled={!chamberOpen} onClick={() => onField('chamber')}>
           <span aria-hidden="true">{verdict ? '◆' : '◇'}</span>
           <span>{CHAMBER_TITLE}<small>{chamberOpen ? verdict ? 'Mapa guardado na caderneta' : 'Entrada liberada' :

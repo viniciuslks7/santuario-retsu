@@ -1,3 +1,4 @@
+import type { AtlasGuidance } from './AtlasMarks'
 import { Component, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot, events, extend, type ReconcilerRoot, type RootStore } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -96,10 +97,11 @@ function AtlasCanvas({ children, onFailure }: { children: ReactNode; onFailure: 
     store.current.getState().setSize(width, height, top, left)
   }, [children, onFailure, sceneRoot])
 
-  return <canvas ref={surface} />
+  return <canvas aria-hidden="true" ref={surface} />
 }
 
-export function ReliefAtlas3D({ selected, locked, completed, onPick, onFailure, showFortress }: {
+export function ReliefAtlas3D({ guidance, selected, locked, completed, onPick, onFailure, showFortress }: {
+  guidance: AtlasGuidance
   selected: string
   locked: readonly string[]
   completed: readonly string[]
@@ -109,9 +111,9 @@ export function ReliefAtlas3D({ selected, locked, completed, onPick, onFailure, 
 }) {
   const reducedMotion = useExperienceSettings((state) => state.reducedMotion)
   const largeText = useExperienceSettings((state) => state.largeText)
-  return <div className="relief-atlas" aria-hidden="true">
+  return <div className="relief-atlas" aria-label="Relevo do santuário" role="group">
     <AtlasCanvas onFailure={onFailure}>
-      <ReliefAtlasScene selected={selected} locked={locked} completed={completed}
+      <ReliefAtlasScene guidance={guidance} selected={selected} locked={locked} completed={completed}
         onPick={onPick} reducedMotion={reducedMotion} largeText={largeText} showFortress={showFortress} />
     </AtlasCanvas>
     <span className="relief-atlas-instructions">Arraste para girar</span>
