@@ -3,6 +3,8 @@
 import puppeteer from 'puppeteer-core'
 
 const [url] = process.argv.slice(2)
+const destination = new URL(url)
+destination.searchParams.set('modo', 'livre')
 
 const browser = await puppeteer.launch({
   executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -28,7 +30,7 @@ try {
   })
   await page.setViewport({ width: 1600, height: 900 })
   // 'load' em vez de 'networkidle0': HMR do Vite nunca deixa o idle fechar
-  await page.goto(url, { waitUntil: 'load' })
+  await page.goto(destination.href, { waitUntil: 'load' })
   await new Promise((r) => setTimeout(r, 6000))
 
   const findButton = async () => {

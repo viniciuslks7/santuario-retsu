@@ -4,6 +4,11 @@ import path from 'node:path'
 import puppeteer from 'puppeteer-core'
 
 const base = process.env.RETSU_URL || 'http://127.0.0.1:5173/'
+function freeUrl(params = {}) {
+  const url = new URL(base)
+  for (const [key, value] of Object.entries({ modo: 'livre', ...params })) url.searchParams.set(key, value)
+  return url.href
+}
 await mkdir('artifacts/review', { recursive: true })
 const out = await mkdtemp(path.resolve('artifacts/review/run-'))
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true })
@@ -24,7 +29,7 @@ try {
   page.on('request', (request) => requests.push(request.url()))
   page.on('response', (response) => { if (response.status() >= 400 && response.url().startsWith(base)) badResponses.push([response.status(), response.url()]) })
   await page.setViewport({ width: 1600, height: 900 })
-  await page.goto(base, { waitUntil: 'load' })
+  await page.goto(freeUrl(), { waitUntil: 'load' })
   await ready(page)
   assert.equal(await page.$$eval('.artifact-card', (els) => els.length), 9)
   assert.equal(await page.$$eval('aside[inert]', (els) => els.length), 3)
@@ -106,10 +111,10 @@ try {
   await page.waitForSelector('dialog[open]')
   await page.screenshot({ path: path.join(out, 'mobile-journal.png') })
   await page.keyboard.press('Escape')
-  await page.goto(`${base}?focus=invalid`, { waitUntil: 'load' })
+  await page.goto(freeUrl({ focus: 'invalid' }), { waitUntil: 'load' })
   await ready(page)
   assert.equal(await page.$eval('main', (el) => el.dataset.inspecting), 'false')
-  await page.goto(`${base}?place=oasis`, { waitUntil: 'load' })
+  await page.goto(freeUrl({ place: 'oasis' }), { waitUntil: 'load' })
   await ready(page)
   await page.waitForFunction(() => document.querySelector('.location-panel')?.getAttribute('aria-hidden') === 'false')
   const fallback = await browser.newPage()
@@ -119,7 +124,7 @@ try {
       return type === 'webgl2' || type === 'webgl' ? null : original.call(this, type, ...args)
     }
   })
-  await fallback.goto(base, { waitUntil: 'load' })
+  await fallback.goto(freeUrl(), { waitUntil: 'load' })
   await fallback.waitForFunction(() => document.querySelector('.scene-status')?.textContent.includes('Não foi possível'))
   assert.equal(await fallback.$('.scene-loading'), null)
   await fallback.click('.scene-status .text-action')

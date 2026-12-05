@@ -3,6 +3,8 @@
 import puppeteer from 'puppeteer-core'
 
 const [url, out] = process.argv.slice(2)
+const destination = new URL(url)
+destination.searchParams.set('modo', 'livre')
 
 const browser = await puppeteer.launch({
   executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -14,7 +16,7 @@ try {
   const page = await browser.newPage()
   page.on('pageerror', (err) => console.error('[pageerror]', err.message))
   await page.setViewport({ width: 1600, height: 900 })
-  await page.goto(url, { waitUntil: 'load' })
+  await page.goto(destination.href, { waitUntil: 'load' })
   await new Promise((r) => setTimeout(r, 6000))
   // clique raso na areia (fora do círculo do santuário)
   await page.mouse.click(380, 750)

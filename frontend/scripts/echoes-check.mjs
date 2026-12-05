@@ -26,6 +26,7 @@ const solved = () => page.evaluate(() => JSON.parse(localStorage.getItem('retsu-
 
 async function load(place) {
   const url = new URL(base)
+  url.searchParams.set('modo', 'livre')
   if (place) url.searchParams.set('place', place)
   await page.goto(url.href, { waitUntil: 'domcontentloaded' })
   await page.waitForSelector('canvas', { visible: true, timeout: 60000 })

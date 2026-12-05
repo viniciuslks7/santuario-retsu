@@ -6,12 +6,20 @@ import { setTimeout as wait } from 'node:timers/promises'
 import puppeteer from 'puppeteer-core'
 
 const base = new URL(process.env.RETSU_URL ?? 'http://127.0.0.1:5173/')
+const free = new URL('?modo=livre', base)
 const captures = process.env.RETSU_CAPTURES
 const dialog = 'dialog.star-chart[open]'
 const trace = dialog + ' [data-trace-length]'
 const discovery = dialog + ' .star-discovery'
 const entry = '::-p-aria(Observatório[role="button"])'
 const errors = []
+const unlocked = { active: 'tsumugi', answers: { iwao: 0, setsuna: 1, tsumugi: 0 } }
+
+function seedExpedition(page) {
+  return page.evaluateOnNewDocument((save) => {
+    if (!localStorage.getItem('retsu-gamebook-v1')) localStorage.setItem('retsu-gamebook-v1', JSON.stringify(save))
+  }, unlocked)
+}
 
 const browser = await puppeteer.launch({
   executablePath: process.env.CHROME_PATH ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -86,12 +94,14 @@ async function verifyDownload(page) {
       const doc = new DOMParser().parseFromString(source, 'image/svg+xml')
       return {
         root: doc.documentElement.localName,
-        shapes: [...doc.querySelectorAll('polyline')].filter((line) => line.points.numberOfItems >= 3).length,
+        shapes: doc.querySelectorAll('polyline[data-chart]').length,
+        fragments: doc.querySelectorAll('polyline[data-lyana-fragment]').length,
         caption: [...doc.querySelectorAll('text')].map((label) => label.textContent).join(' '),
       }
     }, svg)
     assert.equal(result.root, 'svg')
-    assert.equal(result.shapes, 3, 'Carta exportada sem os três desenhos')
+    assert.equal(result.shapes, 9, 'Carta exportada sem os nove desenhos')
+    assert.equal(result.fragments, 9, 'Carta exportada sem a inscrição em nove traços')
     for (const name of ['Garça', 'Cântaro', 'Tear']) assert.ok(result.caption.includes(name), 'Carta sem ' + name)
     await rm(path.join(folder, file))
   } finally {
@@ -106,9 +116,10 @@ async function verifyDownload(page) {
 try {
   const page = await browser.newPage()
   observe(page)
+  await seedExpedition(page)
   await page.setViewport({ width: 1280, height: 800 })
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
-  await page.goto(base.href, { waitUntil: 'domcontentloaded' })
+  await page.goto(free.href, { waitUntil: 'domcontentloaded' })
   await page.waitForSelector('canvas', { visible: true, timeout: 60000 })
   await page.waitForFunction(() => !document.querySelector('.scene-loading'), { timeout: 60000 })
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
@@ -192,20 +203,34 @@ try {
   await activate(page, '::-p-aria(Voltar à carta[role="button"])', true)
   await page.waitForSelector(discovery, { visible: true })
   assert.equal(await page.$eval(dialog + ' [data-chart-id="heron"]', (el) => el.getAttribute('aria-pressed')), 'true')
-  await selectChapter(page, 'loom', true)
-  await finishTrace(page, true)
+  for (const id of ['loom', 'seed', 'pendulum', 'crescent', 'bolt', 'hammer', 'chain']) {
+    await selectChapter(page, id, true)
+    await finishTrace(page, true)
+  }
+  await activate(page, dialog + ' ::-p-aria(Revelar o nome[role="button"])', true)
   await page.waitForSelector(dialog + ' .star-coda', { visible: true })
+  assert.equal(await page.$$eval('[data-lyana-fragment]', (parts) => parts.length), 9)
+  assert.equal(await page.$eval('#inscription-title', (heading) => heading.textContent), 'LYANA')
+  await capture(page, 'lyana-inscricao')
   await verifyDownload(page)
+  await activate(page, dialog + ' ::-p-aria(Ver LYANA no céu 3D[role="button"])', true)
+  await page.waitForSelector('.sky-view h2', { visible: true })
+  assert.match(await page.$eval('.sky-view h2', (el) => el.textContent), /LYANA/)
+  await capture(page, 'lyana-ceu')
+  await activate(page, '::-p-aria(Voltar à carta[role="button"])', true)
+  await page.waitForSelector(dialog + ' .star-coda', { visible: true })
   const shared = new URL(base)
   shared.searchParams.set('ceu', 'loom')
   await page.goto(shared.href, { waitUntil: 'domcontentloaded' })
-  await page.waitForSelector(dialog + ' .star-coda', { visible: true })
   await page.waitForSelector(discovery, { visible: true })
-  console.log('OK · toque, três cartas, epílogo e progresso após nova visita.')
+  await activate(page, dialog + ' ::-p-aria(Sobrepor cartas[role="button"])', true)
+  await page.waitForSelector(dialog + ' .star-coda', { visible: true })
+  console.log('OK · toque, nove cartas, LYANA em nove traços, lente 3D, SVG e progresso após nova visita.')
 
   const guest = await browser.createBrowserContext()
   const reader = await guest.newPage()
   observe(reader)
+  await seedExpedition(reader)
   await reader.evaluateOnNewDocument(() => {
     const getContext = HTMLCanvasElement.prototype.getContext
     HTMLCanvasElement.prototype.getContext = function (type, ...args) {
