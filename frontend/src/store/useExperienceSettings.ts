@@ -8,31 +8,56 @@ interface ExperienceSettings {
   timeOfDay: TimeOfDay
   reducedMotion: boolean
   autoTour: boolean
+  largeText: boolean
   setQuality: (quality: Quality) => void
   setTimeOfDay: (timeOfDay: TimeOfDay) => void
   setReducedMotion: (reducedMotion: boolean) => void
   setAutoTour: (autoTour: boolean) => void
+  setLargeText: (largeText: boolean) => void
 }
 
 const motionKey = 'retsu-motion-v1'
+const qualityKey = 'retsu-quality-v1'
+const textKey = 'retsu-text-v1'
+
+function option(key: string) {
+  try { return localStorage.getItem(key) } catch { return null }
+}
+
+function remember(key: string, value: string) {
+  try { localStorage.setItem(key, value) } catch { /* Keep the in-memory choice. */ }
+}
+
 function initialMotion() {
-  try {
-    const saved = localStorage.getItem(motionKey)
-    if (saved === 'play' || saved === 'pause') return saved === 'pause'
-  } catch { /* Storage can be unavailable in private browsing. */ }
+  const saved = option(motionKey)
+  if (saved === 'play' || saved === 'pause') return saved === 'pause'
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
+function initialQuality(): Quality {
+  const saved = option(qualityKey)
+  if (saved === 'balanced' || saved === 'cinematic') return saved
+  return window.matchMedia('(max-width: 760px), (pointer: coarse)').matches ? 'balanced' : 'cinematic'
+}
+
 export const useExperienceSettings = create<ExperienceSettings>((set) => ({
-  quality: window.matchMedia('(max-width: 760px), (pointer: coarse)').matches ? 'balanced' : 'cinematic',
+  quality: initialQuality(),
   timeOfDay: 'sunset',
   reducedMotion: initialMotion(),
   autoTour: true,
-  setQuality: (quality) => set({ quality }),
+  largeText: option(textKey) === 'large',
+  setQuality: (quality) => {
+    remember(qualityKey, quality)
+    set({ quality })
+  },
   setTimeOfDay: (timeOfDay) => set({ timeOfDay }),
   setReducedMotion: (reducedMotion) => {
-    try { localStorage.setItem(motionKey, reducedMotion ? 'pause' : 'play') } catch { /* Keep the in-memory preference. */ }
+    remember(motionKey, reducedMotion ? 'pause' : 'play')
     set({ reducedMotion })
   },
   setAutoTour: (autoTour) => set({ autoTour }),
+  setLargeText: (largeText) => {
+    remember(textKey, largeText ? 'large' : 'regular')
+    set({ largeText })
+  },
 }))

@@ -1,8 +1,9 @@
 import { create } from 'zustand'
+import { progressKey } from '../lib/expeditionSaves'
 import { ENCOUNTERS, ENCOUNTER_IDS, type EncounterId } from '../data/expedition'
 
 type Answers = Partial<Record<EncounterId, number>>
-const SAVE_KEY = 'retsu-gamebook-v1'
+const SAVE_KEY = progressKey('retsu-gamebook-v1')
 
 function isEncounter(id: unknown): id is EncounterId {
   return typeof id === 'string' && Object.hasOwn(ENCOUNTERS, id)
@@ -56,8 +57,8 @@ function readSave(): { answers: Answers; active: EncounterId | null } {
       const reply = save?.answers?.[id]
       if (validAnswer(id, reply)) candidates[id] = reply
     }
-    for (const id of ENCOUNTER_IDS) {
-      if (candidates[id] !== undefined && canMeet(id, candidates)) answers[id] = candidates[id]
+    for (const id of Object.keys(save?.answers ?? {})) {
+      if (isEncounter(id) && candidates[id] !== undefined && canMeet(id, candidates)) answers[id] = candidates[id]
     }
     const active = isEncounter(save?.active) && canMeet(save.active, answers) ? save.active : null
     return { answers, active }
@@ -70,6 +71,8 @@ interface ExpeditionState {
   active: EncounterId | null
   studying: boolean
   weaponTurn: number
+  weaponPitch: number
+  weaponClose: boolean
   overlook: boolean
   answers: Answers
   start: () => void
@@ -79,6 +82,8 @@ interface ExpeditionState {
   answer: (index: number) => void
   study: (study: boolean) => void
   turnWeapon: () => void
+  dragWeapon: (yaw: number, pitch: number) => void
+  toggleWeaponClose: () => void
   visitObservatory: (visit: boolean) => void
 }
 
@@ -88,6 +93,8 @@ export const useExpedition = create<ExpeditionState>((set) => ({
   free: false,
   studying: false,
   weaponTurn: 0,
+  weaponPitch: 0,
+  weaponClose: false,
   overlook: false,
   start: () => set((state) => ({ started: true, free: false, active: state.active ?? 'iwao' })),
   enterFree: () => set({ free: true, studying: false, overlook: false }),
@@ -100,8 +107,13 @@ export const useExpedition = create<ExpeditionState>((set) => ({
     if (!active || answers[active] !== undefined || !validAnswer(active, index)) return state
     return { answers: { ...answers, [active]: index } }
   }),
-  study: (studying) => set({ studying, weaponTurn: 0 }),
+  study: (studying) => set({ studying, weaponTurn: 0, weaponPitch: 0, weaponClose: false }),
   turnWeapon: () => set((state) => ({ weaponTurn: state.weaponTurn + Math.PI / 3 })),
+  dragWeapon: (yaw, pitch) => set((state) => ({
+    weaponTurn: state.weaponTurn + yaw,
+    weaponPitch: Math.max(-.55, Math.min(.55, state.weaponPitch + pitch)),
+  })),
+  toggleWeaponClose: () => set((state) => ({ weaponClose: !state.weaponClose })),
   visitObservatory: (visit) => set((state) => ({ overlook: visit && observatoryUnlocked(state.answers), studying: false })),
 }))
 

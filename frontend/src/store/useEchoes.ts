@@ -1,8 +1,9 @@
 import { create } from 'zustand'
+import { progressKey } from '../lib/expeditionSaves'
 import { ECHO_ORDER } from '../data/echoes'
 import type { LandmarkId } from './useShrineStore'
 
-const storageKey = 'retsu-echoes-v1'
+const storageKey = progressKey('retsu-echoes-v1')
 
 function readSolved(): LandmarkId[] {
   try {

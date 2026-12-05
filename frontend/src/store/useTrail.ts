@@ -1,0 +1,82 @@
+import { create } from 'zustand'
+import { progressKey } from '../lib/expeditionSaves'
+import { ENCOUNTERS } from '../data/expedition'
+import { TRAIL_MARKS, type TrailDestination, type TrailStop } from '../data/trails'
+import type { ChapterSite } from '../data/investigations'
+import { canMeet, observatoryUnlocked, useExpedition } from './useExpedition'
+import { useInvestigations } from './useInvestigations'
+import { useLiaEpilogue } from './useLiaEpilogue'
+
+const STORAGE_KEY = progressKey('retsu-waymarks-v1')
+const stops = Object.keys(TRAIL_MARKS) as TrailStop[]
+
+function readMarks(): TrailStop[] {
+  try {
+    const result = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]')
+    return Array.isArray(result) ? stops.filter((stop) => result.includes(stop)) : []
+  } catch { return [] }
+}
+
+export interface TrailLeg {
+  from: TrailStop
+  to: TrailStop
+  destination: TrailDestination
+  returnTo: 'observatory' | 'lia' | ChapterSite | null
+}
+
+interface TrailState {
+  leg: TrailLeg | null
+  marks: TrailStop[]
+  progress: number
+  direction: -1 | 0 | 1
+  look: -1 | 0 | 1
+  stride: number
+  inspecting: boolean
+  begin: (from: TrailStop, destination: TrailDestination) => boolean
+  leave: () => void
+  cancel: () => void
+  report: (progress: number) => void
+  step: (delta: number) => void
+  hold: (direction: -1 | 0 | 1) => void
+  turn: (look: -1 | 0 | 1) => void
+  inspectMark: () => void
+  hideMark: () => void
+}
+
+export const useTrail = create<TrailState>((set, get) => ({
+  leg: null, progress: 0, direction: 0, look: 0, stride: 0, inspecting: false,
+  marks: readMarks(),
+  begin: (from, destination) => {
+    const { answers, overlook } = useExpedition.getState()
+    const available = destination.kind === 'meet' ? canMeet(destination.id, answers) : observatoryUnlocked(answers)
+    const to = destination.kind === 'meet' ? ENCOUNTERS[destination.id].region : 'observatory'
+    if (!available || from === to) return false
+    const returnTo = useLiaEpilogue.getState().active ? 'lia' : overlook ? 'observatory' : useInvestigations.getState().active
+    set({ leg: { from, to, destination, returnTo }, progress: 0, direction: 0, look: 0, stride: 0, inspecting: false })
+    return true
+  },
+  leave: () => set({ leg: null, direction: 0, look: 0, stride: 0, inspecting: false }),
+  cancel: () => {
+    const leg = get().leg
+    if (!leg) return
+    get().leave()
+    if (leg.returnTo === 'lia') useLiaEpilogue.getState().begin()
+    else if (leg.returnTo === 'observatory') useExpedition.getState().visitObservatory(true)
+    else if (leg.returnTo) useInvestigations.getState().open(leg.returnTo)
+  },
+  report: (progress) => { if (get().progress !== progress) set({ progress }) },
+  step: (delta) => set((state) => state.inspecting ? state : { stride: state.stride + delta }),
+  hold: (direction) => set({ direction }),
+  turn: (look) => set({ look }),
+  inspectMark: () => set((state) => {
+    const { leg, marks, progress } = state
+    if (!leg || progress < 92 || state.inspecting) return state
+    return { inspecting: true, direction: 0, look: 0, marks: marks.includes(leg.to) ? marks : [...marks, leg.to] }
+  }),
+  hideMark: () => set({ inspecting: false, direction: 0, look: 0 }),
+}))
+
+useTrail.subscribe(({ marks }, previous) => {
+  if (marks === previous.marks) return
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(marks)) } catch { /* Keep marks for the current visit. */ }
+})

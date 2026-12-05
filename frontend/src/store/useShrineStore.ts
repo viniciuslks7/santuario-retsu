@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { progressKey } from '../lib/expeditionSaves'
 import type { SiblingSummary } from '../lib/api'
 import { ARTIFACT_SEEDS, CHOSEN_SEED } from '../lib/artifacts'
 
@@ -6,7 +7,7 @@ export type ShrineView = 'overview' | 'inspecting'
 export type StormPhase = 'idle' | 'raging' | 'done'
 export type LandmarkId = 'gate' | 'archive' | 'oasis'
 export const CLAN_FOCUS = '__clan__'
-const PROGRESS_KEY = 'retsu-expedition-v1'
+const PROGRESS_KEY = progressKey('retsu-expedition-v1')
 const validArtifacts = new Set([...ARTIFACT_SEEDS, CHOSEN_SEED].map((s) => s.id))
 const validLandmarks = new Set(['gate', 'archive', 'oasis'])
 
