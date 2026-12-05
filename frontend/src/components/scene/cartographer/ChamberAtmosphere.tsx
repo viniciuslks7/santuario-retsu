@@ -2,6 +2,8 @@ import { useFrame } from '@react-three/fiber'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { getGlowTexture, getSparkTexture } from '../../../lib/particleTextures'
+import { makeBufferGeometry } from '../../../lib/makeBufferGeometry'
+import { GeometryAttachment } from '../GeometryAttachment'
 import { chamberRandom } from './chamberTextures'
 
 const TAU = Math.PI * 2
@@ -48,7 +50,7 @@ export function ChamberSky() {
       star.set(hues[i % hues.length]).multiplyScalar(.30 + random() ** 3 * 1.5)
       star.toArray(colors, colors.length)
     }
-    return { positions: new Float32Array(positions), colors: new Float32Array(colors) }
+    return makeBufferGeometry(new Float32Array(positions), { color: new THREE.Float32BufferAttribute(colors, 3) })
   }, [])
 
   return <group name="Céu do deserto além das arcadas">
@@ -57,10 +59,7 @@ export function ChamberSky() {
       <shaderMaterial side={THREE.BackSide} vertexShader={skyVertex} fragmentShader={skyFragment} depthWrite={false} toneMapped={false} />
     </mesh>
     <points>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[stars.positions, 3]} />
-        <bufferAttribute attach="attributes-color" args={[stars.colors, 3]} />
-      </bufferGeometry>
+      <GeometryAttachment geometry={stars} />
       <pointsMaterial vertexColors size={.27} transparent opacity={.84} map={texture} depthWrite={false}
         toneMapped={false} fog={false} blending={THREE.AdditiveBlending} />
     </points>
@@ -89,13 +88,10 @@ function HorizonDunes({ radius, color, profile }: { radius: number; color: strin
       vertices.push(x, -9, z, x, profile + slope, z)
       if (step > 0) indices.push(step * 2 - 2, step * 2, step * 2 - 1, step * 2 - 1, step * 2, step * 2 + 1)
     }
-    return { vertices: new Float32Array(vertices), indices: new Uint16Array(indices) }
+    return makeBufferGeometry(new Float32Array(vertices), {}, new Uint16Array(indices))
   }, [radius, profile])
   return <mesh>
-    <bufferGeometry>
-      <bufferAttribute attach="attributes-position" args={[geometry.vertices, 3]} />
-      <bufferAttribute attach="index" args={[geometry.indices, 1]} />
-    </bufferGeometry>
+    <GeometryAttachment geometry={geometry} />
     <meshBasicMaterial color={color} side={THREE.DoubleSide} toneMapped={false} fog={false} />
   </mesh>
 }
@@ -147,7 +143,7 @@ export function ChamberDust({ verdict, reducedMotion }: { verdict: 'share' | 'ar
       const radius = .6 + random() * 6.7
       points.push(Math.cos(azimuth) * radius, 1 + random() * 6.1, Math.sin(azimuth) * radius - 1.4)
     }
-    return new Float32Array(points)
+    return makeBufferGeometry(new Float32Array(points))
   }, [])
   const time = useRef(0)
   useFrame((_, delta) => {
@@ -157,7 +153,7 @@ export function ChamberDust({ verdict, reducedMotion }: { verdict: 'share' | 'ar
     dust.current.position.y = Math.sin(time.current * .42) * .18
   })
   return <points ref={dust}>
-    <bufferGeometry><bufferAttribute attach="attributes-position" args={[positions, 3]} /></bufferGeometry>
+    <GeometryAttachment geometry={positions} />
     <pointsMaterial size={.095} map={glow} color={verdict === 'archive' ? '#acdcca' : '#e1bb8c'}
       transparent opacity={verdict === 'share' ? .52 : .32} depthWrite={false} toneMapped={false} blending={THREE.AdditiveBlending} />
   </points>

@@ -4,6 +4,8 @@ import * as THREE from 'three'
 import { LYANA_FRAGMENTS } from '../../../data/lyana'
 import { INVESTIGATION_IDS, type InvestigationId } from '../../../data/investigations'
 import { getGlowTexture, getSparkTexture } from '../../../lib/particleTextures'
+import { makeBufferGeometry } from '../../../lib/makeBufferGeometry'
+import { GeometryAttachment } from '../GeometryAttachment'
 import { AssemblyBench } from './AssemblyBench'
 
 type Verdict = 'share' | 'archive' | null
@@ -36,10 +38,10 @@ function DialEngraving() {
       const y = Math.sin(a) * 1.67
       positions.push(x - .07, y, .22, x + .07, y, .22, x, y - .14, .22, x, y + .14, .22)
     }
-    return new Float32Array(positions)
+    return makeBufferGeometry(new Float32Array(positions))
   }, [])
   return <lineSegments>
-    <bufferGeometry><bufferAttribute attach="attributes-position" args={[ticks, 3]} /></bufferGeometry>
+    <GeometryAttachment geometry={ticks} />
     <lineBasicMaterial color="#dec391" transparent opacity={.86} />
   </lineSegments>
 }
@@ -189,7 +191,7 @@ function RadiantSignature({ reducedMotion, verdict }: { reducedMotion: boolean; 
       for (const point of path) positions.push(...point)
       for (let i = 0; i < path.length - 1; i++) segments.push(...path[i], ...path[i + 1])
     }
-    return { dots: new Float32Array(positions), lines: new Float32Array(segments) }
+    return { dots: makeBufferGeometry(new Float32Array(positions)), lines: makeBufferGeometry(new Float32Array(segments)) }
   }, [])
 
   const shared = verdict === 'share'
@@ -206,11 +208,11 @@ function RadiantSignature({ reducedMotion, verdict }: { reducedMotion: boolean; 
 
   return <group ref={group} name="Nome de Lyana projetado pelo óculo" position={[0, 6.18, -.20]} visible={shared && reducedMotion}>
     <lineSegments>
-      <bufferGeometry><bufferAttribute attach="attributes-position" args={[geometry.lines, 3]} /></bufferGeometry>
+      <GeometryAttachment geometry={geometry.lines} />
       <lineBasicMaterial ref={lines} color="#ffda96" transparent depthWrite={false} toneMapped={false} opacity={reducedMotion ? wantedOpacity : 0} />
     </lineSegments>
     <points>
-      <bufferGeometry><bufferAttribute attach="attributes-position" args={[geometry.dots, 3]} /></bufferGeometry>
+      <GeometryAttachment geometry={geometry.dots} />
       <pointsMaterial ref={stars} color="#fff2c4" size={.25} map={glow} transparent depthWrite={false} toneMapped={false}
         blending={THREE.AdditiveBlending} opacity={reducedMotion ? wantedOpacity : 0} />
     </points>

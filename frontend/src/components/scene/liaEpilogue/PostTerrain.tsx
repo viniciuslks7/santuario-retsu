@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { getGlowTexture } from '../../../lib/particleTextures'
+import { makeBufferGeometry } from '../../../lib/makeBufferGeometry'
+import { GeometryAttachment } from '../GeometryAttachment'
 import { Masonry } from '../investigation/RoomPrimitives'
 import { seeded, type Block } from '../investigation/roomGeometry'
 import { postHeight, WATCH_STONES } from './postGeometry'
@@ -210,7 +212,7 @@ function DesertPollen({ reducedMotion }: { reducedMotion: boolean }) {
       positions[index + 1] = .2 + random() * 4.4
       positions[index + 2] = (random() - .5) * 24
     }
-    return positions
+    return makeBufferGeometry(positions)
   }, [])
   useFrame(({ clock }) => {
     if (!grains.current || reducedMotion) return
@@ -218,7 +220,7 @@ function DesertPollen({ reducedMotion }: { reducedMotion: boolean }) {
     grains.current.position.set(Math.sin(time * .17) * .44, Math.cos(time * .29) * .18, Math.sin(time * .12) * .31)
   })
   return <points ref={grains}>
-    <bufferGeometry><bufferAttribute attach="attributes-position" args={[points, 3]} /></bufferGeometry>
+    <GeometryAttachment geometry={points} />
     <pointsMaterial color="#ead4a7" size={.092} opacity={.39} transparent map={sprite} depthWrite={false} blending={THREE.AdditiveBlending} />
   </points>
 }

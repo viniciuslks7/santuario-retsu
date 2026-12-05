@@ -3,6 +3,8 @@ import { useFrame } from '@react-three/fiber'
 import { useCursor } from '@react-three/drei'
 import * as THREE from 'three'
 import { getGlowTexture } from '../../../lib/particleTextures'
+import { makeBufferGeometry } from '../../../lib/makeBufferGeometry'
+import { GeometryAttachment } from '../GeometryAttachment'
 import { assembleParts, buildArch, makeGrain, seeded, type Block, type ControlIndex, type Point } from './roomGeometry'
 
 export function Masonry({ pieces, seed = 4 }: { pieces: readonly Block[]; seed?: number }) {
@@ -278,7 +280,7 @@ export function AirDust({ color, reducedMotion, seed = 412 }: {
       result[index + 1] = .5 + random() * 6
       result[index + 2] = -9 + random() * 13
     }
-    return result
+    return makeBufferGeometry(result)
   }, [seed])
   const sprite = useMemo(() => getGlowTexture(), [])
   useFrame(({ clock }) => {
@@ -287,9 +289,7 @@ export function AirDust({ color, reducedMotion, seed = 412 }: {
     dust.current.position.y = Math.sin(clock.elapsedTime * .26) * .15
   })
   return <points ref={dust}>
-    <bufferGeometry>
-      <bufferAttribute attach="attributes-position" args={[coords, 3]} />
-    </bufferGeometry>
+    <GeometryAttachment geometry={coords} />
     <pointsMaterial color={color} map={sprite} size={.09} opacity={.45} transparent depthWrite={false}
       blending={THREE.AdditiveBlending} />
   </points>
