@@ -57,3 +57,12 @@
 
 .expedition-map .atlas-log { min-width: 0; grid-template-columns: minmax(0, 1fr); }
 .atlas-region-select select { max-width: 100%; }
+
+@media (max-width: 480px) and (orientation: portrait) {
+  .quest .expedition-map { width: calc(100vw - 12px); max-width: calc(100vw - 12px); max-height: calc(100dvh - 12px); }
+  .expedition-map .atlas-header { align-items: center; padding: .45rem .65rem; }
+  .expedition-map .atlas-header h2 { font-size: 1.4rem; line-height: 1.12; }
+  .expedition-map .atlas-header p { margin: .17rem 0 0; font-size: .88rem; line-height: 1.3; }
+  .expedition-map .atlas-view-toggle { padding: .15rem .55rem; }
+  .expedition-map .atlas-key { padding: .32rem .5rem; }
+}
