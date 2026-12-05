@@ -122,9 +122,10 @@ export function Gamebook({ skyDestination, onJournal }: { skyDestination?: Const
       <h1>O nome que<br />o céu guardou</h1>
       <p>Você chega ao santuário com um mapa sem assinatura. A sentinela reconhece a letra.</p>
       {skyDestination && !skyOpen && <p className="quest-invitation">A carta deste link está no observatório. Reúna três lembranças para subir até lá.</p>}
-      <button className="quest-primary" onClick={skyDestination && skyOpen ? openSky : start}>
-        {skyDestination && skyOpen ? 'Abrir carta celeste' : count || active ? 'Continuar travessia' : 'Chegar aos portões'} <span aria-hidden="true">↗</span>
+      <button className="quest-primary" onClick={start}>
+        {count || active ? 'Continuar travessia' : 'Chegar aos portões'} <span aria-hidden="true">↗</span>
       </button>
+      {skyDestination && skyOpen && <button className="quest-text-action" onClick={openSky}>Abrir carta celeste</button>}
       {answers.chosen !== undefined && <button className="quest-text-action" onClick={enterFree}>Exploração livre</button>}
     </section> : <div className="quest-stage">
       <div className="quest-vista" key={display}>

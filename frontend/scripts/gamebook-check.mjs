@@ -115,6 +115,9 @@ try {
   await page.goto(shared.href, { waitUntil: 'domcontentloaded' })
   await page.waitForSelector(chart, { visible: true })
   assert.equal(await page.$eval('[data-chart-id="loom"]', (el) => el.getAttribute('aria-pressed')), 'true')
+  await page.keyboard.press('Escape')
+  await activate(page, '::-p-aria(Continuar travessia[role="button"])')
+  await see(page, 'chosen')
   console.log('OK · trava no link, nove lembranças, Décima Irmã, passeio pelo mapa, armas, dez retratos e retomada após recarregar.')
 
   const guest = await browser.createBrowserContext()
