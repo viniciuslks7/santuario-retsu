@@ -1,10 +1,10 @@
 import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { DoubleSide, type Mesh } from 'three'
-import { GARDEN_BEND, GARDEN_DISH } from '../../lib/gardenPassage'
+import { GARDEN_BEND, GARDEN_DISH } from '../../lib/walkPassage'
 import { duneSegments, duneSurfaceHeight } from '../../lib/dunes'
 import { getAudioContext, isSoundEnabled } from '../../lib/audioContext'
-import { useRainDish } from '../../store/useRainDish'
+import { usePathChoices } from '../../store/usePathChoices'
 import { TrailWaymark } from './TrailWaymark'
 
 function waterDrop(volume: number) {
@@ -27,7 +27,7 @@ function waterDrop(volume: number) {
 export function GardenPath({ showDish, walking, reduced, cinematic }: { showDish: boolean; walking: boolean; reduced: boolean; cinematic: boolean }) {
   const ribbon = useRef<Mesh>(null)
   const nextDrop = useRef(0)
-  const chosen = useRainDish((s) => Boolean(s.choice))
+  const chosen = usePathChoices(s => s.choices.saucer !== undefined)
   const segments = duneSegments(cinematic)
   const [dx,dz] = GARDEN_DISH
   const [bx,bz] = GARDEN_BEND

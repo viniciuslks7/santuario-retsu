@@ -95,3 +95,17 @@
 .free-walk-pad [data-move=right] { grid-column: 3; grid-row: 2; }
 .free-walk button { touch-action: manipulation; }
 .free-walk-pad [data-move] { touch-action: none; }
+.walk-discovery {
+  margin: auto auto max(12px, env(safe-area-inset-bottom));
+  width: min(29rem, calc(100% - 1.5rem)); max-height: 65dvh; overflow: auto;
+  padding: 1rem; pointer-events: auto; color: #342c24;
+  background: linear-gradient(115deg,#f2e4c4,#dcc79f); border: 1px solid #bca16c;
+}
+.free-walk:has(.walk-discovery[open]) :is(.free-walk-heading, .free-walk-marker, .free-guide-position, .free-walk-dock) { visibility: hidden; }
+.walk-discovery h2 { font: 500 1.35rem/1.2 var(--font-display); margin-bottom: .45rem; }
+.walk-discovery .walk-resume { margin-top: .8rem; }
+.walk-discovery::backdrop { background: #131b201f; }
+@media (max-width: 480px) {
+  .free-walk-dock:has(.walk-examine) .free-walk-target { grid-column: 1/-1; grid-row: 1; }
+  .free-walk-dock:has(.walk-examine) .free-walk-pad { grid-row: 2; }
+}

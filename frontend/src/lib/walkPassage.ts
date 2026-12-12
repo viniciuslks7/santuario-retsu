@@ -1,9 +1,13 @@
 import { canCrossSand } from './walkableTerrain'
-import { MAP_POSITIONS } from './mapPosition'
+import { MAP_POSITIONS, type MapSite } from './mapPosition'
 import { TRAIL_MARKS, trailRoute, type TrailPoint } from '../data/trails'
 
 export const GARDEN_DISH: TrailPoint = [24.3, 14.8]
-const shore = TRAIL_MARKS.oasis.position
+// End on walkable ground, facing the interaction rather than its solid centre.
+const approaches: Record<MapSite, TrailPoint> = {
+  gate: MAP_POSITIONS.gate, oasis: TRAIL_MARKS.oasis.position, archive: [-27.5, -14.5],
+  dune: [25, -14], observatory: [-3, -15.9], fortress: [36, -33.9],
+}
 export const GARDEN_BEND = trailRoute('gate', 'oasis')[1]
 const distance = (a: TrailPoint, b: TrailPoint) => Math.hypot(a[0] - b[0], a[1] - b[1])
 const clear = (a: TrailPoint, b: TrailPoint) => canCrossSand(a[0], a[1], b[0], b[1])
@@ -45,10 +49,10 @@ function detour(start: TrailPoint, end: TrailPoint): TrailPoint[] {
   return []
 }
 
-export function gardenPassage(start: TrailPoint, site: 'gate' | 'oasis') {
+export function walkPassage(start: TrailPoint, site: MapSite) {
   const points: TrailPoint[] = []
   if (site === 'oasis' && start[0] < GARDEN_BEND[0] - 1 && distance(start, MAP_POSITIONS.gate) < 12) points.push(GARDEN_BEND)
-  points.push(site === 'gate' ? MAP_POSITIONS.gate : shore)
+  points.push(approaches[site])
   const turns: TrailPoint[] = []
   let last = start
   for (const next of points) {
@@ -64,18 +68,18 @@ export function passageGuide() {
   let turns: TrailPoint[] = []
   let lastSite: string | null = null
   let checked: TrailPoint = [Infinity,Infinity]
-  return (x: number, z: number, site: 'gate' | 'oasis') => {
+  return (x: number, z: number, site: MapSite) => {
     const at: TrailPoint = [x,z]
     while (turns.length > 1 && distance(at,turns[0]) < 1.15 && clear(at,turns[1])) turns.shift()
     if (site !== lastSite || distance(at, checked) > .75) {
-      if (site !== lastSite || !turns.length || !clear(at,turns[0]) || distance(at,checked) > 5) turns = gardenPassage(at,site)
+      if (site !== lastSite || !turns.length || !clear(at,turns[0]) || distance(at,checked) > 5) turns = walkPassage(at,site)
       lastSite = site
       checked = at
     }
     if (!turns.length) return null
     let meters = distance(at,turns[0])
     for (let i=1;i<turns.length;i++) meters += distance(turns[i-1],turns[i])
-    const aim = turns.length === 1 && meters < 1 && site === 'oasis' ? GARDEN_DISH : turns[0]
+    const aim = turns.length === 1 && meters < 1 ? (site === 'oasis' ? GARDEN_DISH : MAP_POSITIONS[site]) : turns[0]
     return { aim, meters }
   }
 }

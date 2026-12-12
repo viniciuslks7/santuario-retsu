@@ -1,4 +1,4 @@
-import { RainDishChoice } from './RainDishChoice'
+import { PathChoice } from './PathChoice'
 import { useEffect, useRef } from 'react'
 import { WORLD_LOCATIONS } from '../../data/world'
 import { ECHOES } from '../../data/echoes'
@@ -27,7 +27,7 @@ export function LocationOverlay({ onJournal }: { onJournal: () => void }) {
       onClick={resumeWalk ?? useShrineStore.getState().clearSelection}>{resumeWalk ? 'Voltar à caminhada' : '×'}</button>
     {place && <div className="location-content" ref={body}>
       <p className="eyebrow">UM VESTÍGIO DO MUNDO ANTIGO</p><h2 ref={title} tabIndex={-1}>{place.name}</h2><p className="location-subtitle">{place.subtitle}</p>
-      {place.id === 'oasis' && <RainDishChoice />}
+      {place.id === 'oasis' && <PathChoice path="saucer" />}
       <button className="place-echo" data-echo={place.id} onClick={(event) => {
         event.currentTarget.focus({ preventScroll: true })
         useEchoes.getState().open(place.id)

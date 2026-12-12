@@ -1,6 +1,8 @@
 import { useWaypoint } from '../../store/useWaypoint'
-import { passageGuide } from '../../lib/gardenPassage'
-import { MAP_POSITIONS } from '../../lib/mapPosition'
+import { GARDEN_DISH, passageGuide } from '../../lib/walkPassage'
+import { pathBetween } from '../../data/pathStories'
+import { PathWaymark } from './PathWaymark'
+import { MAP_POSITIONS, type MapSite } from '../../lib/mapPosition'
 import { useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { MathUtils, Vector3 } from 'three'
@@ -15,6 +17,11 @@ import { useShrineStore } from '../../store/useShrineStore'
 
 const WALK_SPEED = 5.4
 const EYE = 1.92
+// Set the trail object beside the approach, away from doorways and interaction targets.
+const relicSites: Record<MapSite, readonly [number, number]> = {
+  gate: [1.35, 23.9], oasis: [23.6, 16.1], archive: [-27.25, -15.7],
+  dune: [24.8, -15.2], observatory: [-2, -16.4], fortress: [37.3, -32.8],
+}
 
 function reachableSite(x: number, z: number, forwardX: number, forwardZ: number) {
   const { answers } = useExpedition.getState()
@@ -40,6 +47,11 @@ export function FreeWalkScene() {
   const camera = useThree((s) => s.camera)
   const reduced = useExperienceSettings((s) => s.reducedMotion)
   const segments = useExperienceSettings((s) => duneSegments(s.quality === 'cinematic'))
+  const pin = useWaypoint(s => s.site)
+  const origin = useWaypoint(s => s.origin)
+  const path = pin && origin && pathBetween(origin, pin)
+  const gardenDish = path === 'saucer' && pin === 'oasis'
+  const relic = pin && (gardenDish ? GARDEN_DISH : relicSites[pin])
   const target = useFreeWalk((s) => s.target)
   const gaze = useMemo(() => new Vector3(), [])
   const distance = useRef({ total: 0, sinceStep: 0, foot: 1 as 1 | -1 })
@@ -76,6 +88,13 @@ export function FreeWalkScene() {
     camera.position.set(x, y, z)
     ready.current = true
     gaze.set(x + forwardX * 10, y + Math.tan(pose.pitch) * 10, z + forwardZ * 10)
+    if (keys.examining && relic) {
+      const [rx, rz] = relic
+      const floor = duneSurfaceHeight(rx, rz, segments)
+      // Keep tall ribbons and flat pages in view above the sheet without changing the saved pose.
+      camera.position.set(rx + 1.6, floor + 2.2, rz + 3.9)
+      gaze.set(rx, floor + .67, rz)
+    }
     camera.lookAt(gaze)
     const nearby = reachableSite(x, z, forwardX, forwardZ)
     keys.report(nearby, pose.yaw)
@@ -83,21 +102,23 @@ export function FreeWalkScene() {
     let arrived = false
     if (waypoint.site) {
       const site = waypoint.site
-      const guided = site === 'gate' || site === 'oasis'
-      const passage = guided ? guide(x,z,site) : null
+      const passage = guide(x, z, site)
       const [gx, gz] = passage?.aim ?? MAP_POSITIONS[site]
       const bearing = Math.atan2(gx - x, z - gz) - pose.yaw
       arrived = nearby?.id === (waypoint.site === 'dune' ? 'chosen' : waypoint.site)
-      waypoint.report(passage?.meters ?? Math.hypot(gx - x, gz - z), bearing, arrived, guided && !passage)
+      waypoint.report(passage?.meters ?? Math.hypot(gx - x, gz - z), bearing, arrived, !passage)
     }
     blockedTime.current = keys.cruising && step < stride * .1 ? blockedTime.current + delta : 0
     if (keys.cruising && (arrived || blockedTime.current > .4)) keys.setCruising(false, !arrived)
   })
 
-  return target ? <group position={[target.x, duneSurfaceHeight(target.x, target.z, segments) + .12, target.z]}>
+  return <>
+    {path && relic && !gardenDish && <group position={[relic[0], duneSurfaceHeight(...relic, segments), relic[1]]} scale={1.4}><PathWaymark path={path} /></group>}
+    {target && <group position={[target.x, duneSurfaceHeight(target.x, target.z, segments) + .12, target.z]}>
     <mesh rotation-x={-Math.PI / 2}>
       <ringGeometry args={[.95, 1.03, 32]} />
       <meshBasicMaterial color="#f7cd88" toneMapped={false} transparent opacity={.68} depthWrite={false} />
     </mesh>
-  </group> : null
+  </group>}
+  </>
 }

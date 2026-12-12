@@ -1,4 +1,4 @@
-import { GARDEN_DISH } from '../../lib/gardenPassage'
+import { GARDEN_DISH } from '../../lib/walkPassage'
 import { useWaypoint } from '../../store/useWaypoint'
 import { watchCheckpoint } from '../../lib/walkCheckpoint'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
@@ -10,6 +10,8 @@ import { playSandStep } from '../../lib/expeditionAudio'
 import { type TrailLeg, useTrail } from '../../store/useTrail'
 import { useExperienceSettings } from '../../store/useExperienceSettings'
 import { TrailWaymark } from './TrailWaymark'
+import { PathWaymark } from './PathWaymark'
+import { pathBetween } from '../../data/pathStories'
 
 const PACE = 6.4
 const EYE_HEIGHT = 2.15
@@ -67,13 +69,13 @@ export function TrailWalkingScene({ leg }: { leg: TrailLeg }) {
   const curve = useMemo(() => new CatmullRomCurve3(trailRoute(leg.from, leg.to).map(([x, z]) => new Vector3(x, 0, z)), false, 'centripetal'), [leg])
   const length = curve.getLength()
   const destination = TRAIL_MARKS[leg.to]
-  const marked = useTrail((s) => s.marks.includes(leg.to))
+  const path = pathBetween(leg.from, leg.to)!
   const marker = useMemo(() => {
     const end = curve.getPointAt(1)
     const tangent = curve.getTangentAt(1)
-    const [x,z] = leg.to === 'oasis' ? GARDEN_DISH : [end.x + tangent.x * 1.65 + tangent.z * .65, end.z + tangent.z * 1.65 - tangent.x * .65]
+    const [x,z] = leg.to === 'oasis' && path === 'saucer' ? GARDEN_DISH : [end.x + tangent.x * 1.65 + tangent.z * .65, end.z + tangent.z * 1.65 - tangent.x * .65]
     return { position: new Vector3(x, duneSurfaceHeight(x, z, segments), z), yaw: Math.atan2(-tangent.x, -tangent.z) }
-  }, [curve, segments, leg.to])
+  }, [curve, segments, leg.to, path])
   const vectors = useMemo(() => ({
     point: new Vector3(), tangent: new Vector3(), view: new Vector3(),
     arrival: new Vector3(), up: new Vector3(0, 1, 0), aim: new Vector3(),
@@ -81,10 +83,9 @@ export function TrailWalkingScene({ leg }: { leg: TrailLeg }) {
   const walker = useRef({ distance: (leg.resumeAt?.fraction ?? 0) * length, yaw: leg.resumeAt?.yaw ?? 0, previousStride: 0, travel: 0, foot: 1 as -1 | 1, settled: false, focus: 0 })
 
   useEffect(() => {
-    const { from, to, destination } = leg
-    if (destination.kind !== 'meet' || !((from === 'gate' && to === 'oasis') || (from === 'oasis' && to === 'gate'))) return
+    const { from, destination, returnTo } = leg
     return watchCheckpoint(() => useTrail.getState().leg === leg ? {
-      kind: 'trail', from, encounter: destination.id, fraction: walker.current.distance / length, yaw: walker.current.yaw,
+      kind: 'trail', from, destination, returnTo, inspecting: useTrail.getState().inspecting, fraction: walker.current.distance / length, yaw: walker.current.yaw,
     } : null)
   }, [leg,length])
 
@@ -121,24 +122,25 @@ export function TrailWalkingScene({ leg }: { leg: TrailLeg }) {
     motion.focus = reduced ? Number(inspecting) : MathUtils.damp(motion.focus, Number(inspecting), 7, delta)
     if (motion.focus > .001) {
       arrival.copy(marker.position)
-      // Leave the porcelain above the choice sheet on a portrait screen.
-      arrival.y += leg.to === 'oasis' && portrait ? .30 : .68
+      // Keep the trail object above the choice sheet on a portrait screen.
+      arrival.y += portrait ? .30 : .68
       arrival.sub(camera.position).normalize().multiplyScalar(12).add(camera.position)
       aim.lerp(arrival, motion.focus)
     }
     camera.lookAt(aim)
     const waypoint = useWaypoint.getState()
-    if (waypoint.site === leg.to) {
-      const bearing = Math.atan2(tangent.x, -tangent.z) - Math.atan2(view.x, -view.z)
-      waypoint.report(length - motion.distance, bearing, progress >= .92)
-    }
+    const bearing = Math.atan2(tangent.x, -tangent.z) - Math.atan2(view.x, -view.z)
+    waypoint.report(length - motion.distance, bearing, progress >= .92)
     useTrail.getState().report(Math.floor(progress * 100))
   })
 
   return <>
     <TrailLights curve={curve} segments={segments} />
-    <group position={marker.position} scale={leg.to === 'oasis' ? 1.4 : 1} rotation-y={marker.yaw} name={destination.title}>
-      <TrailWaymark stop={leg.to} saved={marked} />
+    <group position={marker.position} scale={1.4} rotation-y={marker.yaw} name={destination.title}>
+      <PathWaymark path={path} />
+      {leg.to !== 'oasis' && <group position={[1.18, 0, -.7]} scale={.78}>
+        <TrailWaymark stop={leg.to} saved={false} />
+      </group>}
     </group>
   </>
 }

@@ -1,10 +1,10 @@
-import { RainDishChoice } from './RainDishChoice'
+import { PathChoice } from './PathChoice'
+import { PATH_STORIES, pathBetween } from '../../data/pathStories'
+import { usePathChoices } from '../../store/usePathChoices'
 import { WaypointGuide } from './WaypointGuide'
-import { useWaypoint } from '../../store/useWaypoint'
 import { useEffect, useRef } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { ENCOUNTERS } from '../../data/expedition'
-import { TRAIL_MARKS } from '../../data/trails'
 import { playExpeditionCue } from '../../lib/expeditionAudio'
 import { useTrail, type TrailLeg } from '../../store/useTrail'
 import './trail-walk.css'
@@ -12,9 +12,10 @@ import './trail-walk.css'
 const movements = new Set(['w', 's', 'a', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'])
 
 export function TrailWalk({ leg, arrive, cancel }: { leg: TrailLeg; arrive: () => void; cancel: () => void }) {
-  const pinned = useWaypoint((s) => s.site === leg.to)
+  const path = pathBetween(leg.from, leg.to)!
   const progress = useTrail((s) => s.progress)
-  const savedMark = useTrail((s) => s.marks.includes(leg.to))
+  const savedMark = usePathChoices(s => s.choices[path] !== undefined)
+  const examined = useTrail(s => s.examined)
   const reading = useTrail((s) => s.inspecting)
   const title = useRef<HTMLHeadingElement>(null)
   const note = useRef<HTMLHeadingElement>(null)
@@ -59,6 +60,8 @@ export function TrailWalk({ leg, arrive, cancel }: { leg: TrailLeg; arrive: () =
     window.addEventListener('keyup', keyUp)
     window.addEventListener('blur', clear)
     document.addEventListener('visibilitychange', clear)
+    document.addEventListener('freeze', clear)
+    window.addEventListener('pagehide', clear)
     return () => {
       clear()
       window.clearTimeout(arrowTimer.current)
@@ -66,6 +69,8 @@ export function TrailWalk({ leg, arrive, cancel }: { leg: TrailLeg; arrive: () =
       window.removeEventListener('keyup', keyUp)
       window.removeEventListener('blur', clear)
       document.removeEventListener('visibilitychange', clear)
+      document.removeEventListener('freeze', clear)
+      window.removeEventListener('pagehide', clear)
     }
   }, [])
 
@@ -92,13 +97,13 @@ export function TrailWalk({ leg, arrive, cancel }: { leg: TrailLeg; arrive: () =
   return <section className="trail-stage" aria-labelledby="trail-title">
     <div className="trail-banner">
       <div><p>Caminho pelo deserto</p><h1 id="trail-title" ref={title} tabIndex={-1}>{goal}</h1></div>
-      {pinned && !reading && <WaypointGuide />}
+      {!reading && <WaypointGuide destination={leg.to} />}
       <button onClick={cancel}>Voltar</button>
     </div>
     <div className="trail-dock" data-inspecting={reading}>
       {reading && <aside className="trail-note" aria-labelledby="trail-note-title">
-        <h2 id="trail-note-title" ref={note} tabIndex={-1}>{TRAIL_MARKS[leg.to].title}</h2>
-        {leg.to === 'oasis' ? <RainDishChoice /> : <p>{TRAIL_MARKS[leg.to].note}</p>}
+        <h2 id="trail-note-title" ref={note} tabIndex={-1}>{PATH_STORIES[path].title}</h2>
+        <PathChoice path={path} />
       </aside>}
       <div className="trail-status">
         <label htmlFor="trail-progress">{closeToMarker ? 'Você chegou' : 'Siga os marcos de bronze'}</label>
@@ -124,7 +129,7 @@ export function TrailWalk({ leg, arrive, cancel }: { leg: TrailLeg; arrive: () =
           if (reading) { useTrail.getState().hideMark(); return }
           useTrail.getState().inspectMark()
           playExpeditionCue('dialogue')
-        }}>{reading ? 'Fechar anotação' : savedMark ? 'Rever marco' : 'Examinar marco'}</button>}
+        }}>{reading ? 'Fechar anotação' : (savedMark || examined) ? 'Rever marco' : 'Examinar marco'}</button>}
         <button className="quest-primary" onClick={arrive}>{closeToMarker ? 'Continuar' : 'Ir direto'}</button>
       </div>
     </div>

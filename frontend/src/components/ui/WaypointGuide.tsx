@@ -1,10 +1,11 @@
-import { SITE_LABELS } from '../../lib/mapPosition'
+import { SITE_LABELS, type MapSite } from '../../lib/mapPosition'
 import { useWaypoint } from '../../store/useWaypoint'
 import './waypoint.css'
 
 const bearings = ['Em frente', 'À frente, à direita', 'À direita', 'Atrás, à direita', 'Atrás', 'Atrás, à esquerda', 'À esquerda', 'À frente, à esquerda']
-export function WaypointGuide() {
-  const { site, meters, angle, arrived, obstructed } = useWaypoint()
+export function WaypointGuide({ destination }: { destination?: MapSite }) {
+  const { site: pinned, meters, angle, arrived, obstructed } = useWaypoint()
+  const site = destination ?? pinned
   if (!site || meters === null) return null
   const direction = bearings[Math.round(angle / 45) % 8]
   return <div className="waypoint-guide" data-waypoint={site} data-arrived={arrived}>

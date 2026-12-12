@@ -1,4 +1,7 @@
 import { useWaypoint } from '../../store/useWaypoint'
+import { pathBetween } from '../../data/pathStories'
+import { usePathChoices } from '../../store/usePathChoices'
+import { WalkDiscovery } from './WalkDiscovery'
 import { WalkChart } from './WalkChart'
 import { WaypointGuide } from './WaypointGuide'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -44,9 +47,16 @@ function WalkAction({ activate, ...props }: Omit<ComponentProps<'button'>, 'onCl
 
 export function FreeWalkView() {
   const [mapOpen, setMapOpen] = useState(false)
+  const reading = useFreeWalk(s => s.examining)
+  const setReading = useFreeWalk(s => s.examine)
+  const examine = useRef<HTMLButtonElement>(null)
+  const origin = useWaypoint(s => s.origin)
+  const arrived = useWaypoint(s => s.arrived)
   const mapButton = useRef<HTMLButtonElement>(null)
   const cruising = useFreeWalk((s) => s.cruising)
   const pinned = useWaypoint((s) => s.site)
+  const path = pinned && origin && pathBetween(origin, pinned)
+  const chosen = usePathChoices(s => path ? s.choices[path] !== undefined : false)
   const blocked = useFreeWalk((s) => s.blocked)
   const site = useFreeWalk((s) => s.target)
   const compass = useFreeWalk((s) => s.compass)
@@ -58,7 +68,7 @@ export function FreeWalkView() {
   const cameraDrag = useRef<{ pointer: number; x: number; y: number }>(null)
   const mouse = useRef<{ x: number; y: number } | null>(null)
 
-  useEffect(() => watchCheckpoint(() => useFreeWalk.getState().active ? { kind: 'free', ...freeWalkPose } : null), [])
+  useEffect(() => watchCheckpoint(() => useFreeWalk.getState().active ? { kind: 'free', ...freeWalkPose, examining: useFreeWalk.getState().examining ?? undefined } : null), [])
 
   const sync = useCallback(() => {
     const current = new Set<Move>()
@@ -73,8 +83,8 @@ export function FreeWalkView() {
   }, [])
 
   useEffect(() => {
-    if (mapOpen) return
-    if (document.activeElement !== mapButton.current) exitButton.current?.focus({ preventScroll: true })
+    if (mapOpen || reading) return
+    if (document.activeElement !== mapButton.current && document.activeElement !== examine.current) exitButton.current?.focus({ preventScroll: true })
     const down = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey) return
       const key = event.key.toLowerCase()
@@ -142,7 +152,7 @@ export function FreeWalkView() {
       document.removeEventListener('mousemove', lockedLook)
       if (surface && document.pointerLockElement === surface) document.exitPointerLock()
     }
-  }, [mapOpen, sync])
+  }, [mapOpen, reading, sync])
 
   function hold(event: PointerInput<HTMLButtonElement>, direction: Move) {
     event.preventDefault()
@@ -203,6 +213,10 @@ export function FreeWalkView() {
       <WalkAction ref={mapButton} aria-keyshortcuts="M" aria-haspopup="dialog" activate={() => setMapOpen(true)}>Mapa</WalkAction>
       <output aria-label="Direção" className="free-walk-compass">{compass}</output>
     </header>
+    {reading && <WalkDiscovery path={reading} close={() => {
+      setReading(null)
+      requestAnimationFrame(() => examine.current?.focus({ preventScroll: true }))
+    }} />}
     {mapOpen && <WalkChart showPosition onClose={() => setMapOpen(false)} onPick={() => setMapOpen(false)} />}
     <div className="free-guide-position"><WaypointGuide /></div>
     <div className="free-walk-marker" aria-hidden="true">◇</div>
@@ -212,6 +226,7 @@ export function FreeWalkView() {
         {site && <WalkAction aria-label="Interagir" aria-keyshortcuts="F" activate={() => useFreeWalk.getState().interact()}>
           Interagir <kbd>F</kbd>
         </WalkAction>}
+        {arrived && path && <WalkAction ref={examine} className="walk-examine" activate={() => setReading(path)}>{chosen ? 'Rever marco' : 'Examinar marco'}</WalkAction>}
       </div>}
       <div className="free-walk-pad" role="group" aria-label="Mover no santuário">
         <WalkAction className="walk-cruise" aria-pressed={cruising} aria-label="Passo contínuo"

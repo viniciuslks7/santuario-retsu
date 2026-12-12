@@ -9,11 +9,12 @@ import { ENCOUNTER_DIALOGUES } from '../../data/encounterDialogues'
 import { ECHO_ORDER } from '../../data/echoes'
 import { useEchoes } from '../../store/useEchoes'
 import type { LandmarkId } from '../../store/useShrineStore'
-import { useTrail } from '../../store/useTrail'
 import type { TrailStop } from '../../data/trails'
 import { JourneyPlan } from './JourneyPlan'
 import { useWaypoint } from '../../store/useWaypoint'
-import { useFreeWalk } from '../../store/useFreeWalk'
+import { nearestSite, pathBetween } from '../../data/pathStories'
+import { usePathChoices } from '../../store/usePathChoices'
+import { useFreeWalk, freeWalkPose } from '../../store/useFreeWalk'
 import { TerrainMap } from './TerrainMap'
 import { CHAMBER_TITLE } from '../../data/cartographer'
 import { INVESTIGATION_IDS, INVESTIGATIONS, type ChapterSite } from '../../data/investigations'
@@ -44,7 +45,7 @@ export function ExpeditionMap({ origin, initialRegion, currentEncounter, locatio
 }) {
   const answers = useExpedition((s) => s.answers)
   const records = useDialogues((s) => s.records)
-  const waymarks = useTrail((s) => s.marks)
+  const choices = usePathChoices(s => s.choices)
   const echoes = useEchoes((s) => s.solved)
   const discoveries = discoveryCount(answers)
   const skyOpen = observatoryUnlocked(answers)
@@ -83,13 +84,16 @@ export function ExpeditionMap({ origin, initialRegion, currentEncounter, locatio
     : ENCOUNTER_DIALOGUES[id].filter((topic) => records[id]?.[topic.id] === undefined).length
   const pendingEcho = (id: Region) => answers.chosen === undefined ? undefined
     : ECHO_ORDER.find((site) => site === id && !echoes.includes(site))
-  const pendingMark = (id: TrailStop) => walkingAvailable && !locked.includes(id) && !waymarks.includes(id)
-    && EXPEDITION_REGIONS.some((other) => other.id !== id && !locked.includes(other.id))
+  const pinOrigin = answers.chosen === undefined ? origin : nearestSite(freeWalkPose.x, freeWalkPose.z, fortressFound)
+  const pendingMark = (id: MapSite) => {
+    const path = pathBetween(walk ? origin : pinOrigin, id)
+    return walkingAvailable && !locked.includes(id) && path !== undefined && choices[path] === undefined
+  }
   const optional: (keyof typeof MAP_POSITIONS)[] = EXPEDITION_REGIONS
     .filter(({ id, encounters }) => !locked.includes(id) && (encounters.some(unread) || pendingEcho(id) || pendingMark(id)))
     .map(({ id }) => id)
   if (pendingMark('observatory')) optional.push('observatory')
-  if (fortressFound && walkingAvailable && !fortressFinished) optional.push('fortress')
+  if (fortressFound && walkingAvailable && (!fortressFinished || pendingMark('fortress'))) optional.push('fortress')
   const canPin = (id: MapSite) => !locked.includes(id) && (id !== 'fortress' || fortressFound)
   const pinned = waypoint && canPin(waypoint) ? waypoint : null
   const guidance: AtlasGuidance = { objective, optional, waypoint: pinned }
@@ -97,7 +101,7 @@ export function ExpeditionMap({ origin, initialRegion, currentEncounter, locatio
   function pickSite(id: MapSite) {
     if (marking) {
       if (!canPin(id)) return
-      useWaypoint.getState().mark(id)
+      useWaypoint.getState().mark(id, pinOrigin)
       setMarking(false)
       if (id !== 'observatory' && id !== 'fortress') setSelected(id)
     } else if (id === 'observatory') { if (skyOpen) onSky(walk) }

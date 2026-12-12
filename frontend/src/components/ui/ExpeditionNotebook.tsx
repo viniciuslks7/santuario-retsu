@@ -6,6 +6,9 @@ import { ENCOUNTERS, ENCOUNTER_IDS, EXPEDITION_REGIONS, type EncounterId } from 
 import { INVESTIGATIONS, INVESTIGATION_IDS, type InvestigationId, type Verdict } from '../../data/investigations'
 import { FORTRESS_NAME, FORTRESS_ROOMS, FORTRESS_STORY, SOLEIRA_LETTER } from '../../data/fortress'
 import { LIA_EPILOGUE_TITLE, LIA_SCENES, LIA_STAGES, liaLastLine } from '../../data/liaEpilogue'
+import { PATH_STORIES, pathIds } from '../../data/pathStories'
+import { SITE_LABELS } from '../../lib/mapPosition'
+import { usePathChoices } from '../../store/usePathChoices'
 import { TRAIL_MARKS } from '../../data/trails'
 import { portraitUrl } from '../../lib/assetUrl'
 import { dialogueReply } from '../../lib/dialogueReply'
@@ -170,6 +173,7 @@ function ActsPages({ answers, solved, completed, verdict, onVisit }: {
   verdict: Verdict | null
   onVisit: (id: EncounterId) => void
 }) {
+  const choices = usePathChoices(s => s.choices)
   const marks = useTrail((state) => state.marks)
   const liaChoices = useLiaEpilogue((state) => state.choices)
   const liaFinished = useLiaEpilogue((state) => state.finished)
@@ -226,6 +230,19 @@ function ActsPages({ answers, solved, completed, verdict, onVisit }: {
         <p>{choice.line}</p>
       </details>)}
       {liaFinished && <p className="notebook-lia-last-line">{liaLastLine(liaChoices)}</p>}
+    </section>}
+    {Object.keys(choices).length > 0 && <section className="notebook-marks" aria-labelledby="notebook-paths-title">
+      <h4 id="notebook-paths-title">Escolhas nas trilhas</h4>
+      {pathIds.map(id => {
+        const answer = choices[id]
+        if (answer === undefined) return null
+        const story = PATH_STORIES[id]
+        return <details key={id} data-notebook-path={id}>
+          <summary>{story.title}</summary>
+          <small>{story.ends.map(site => SITE_LABELS[site]).join(' ↔ ')}</small>
+          <p><strong>{story.options[answer]}</strong></p><p>{story.outcomes[answer]}</p>
+        </details>
+      })}
     </section>}
     {marks.length > 0 && <section className="notebook-marks" aria-labelledby="notebook-marks-title">
       <h4 id="notebook-marks-title">Marcas do caminho</h4>

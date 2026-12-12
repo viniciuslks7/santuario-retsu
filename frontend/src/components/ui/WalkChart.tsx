@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { SITE_LABELS, mapPosition, type MapSite } from '../../lib/mapPosition'
+import { nearestSite } from '../../data/pathStories'
 import { freeWalkPose } from '../../store/useFreeWalk'
 import { useFortress } from '../../store/useFortress'
 import { useWaypoint } from '../../store/useWaypoint'
@@ -24,7 +25,7 @@ export function WalkChart({ onClose, onPick, showPosition = false }: { onClose: 
     }
   }, [])
   function choose(id: MapSite) {
-    useWaypoint.getState().mark(id)
+    useWaypoint.getState().mark(id, nearestSite(freeWalkPose.x, freeWalkPose.z, found))
     onPick()
   }
   return <dialog ref={dialog} className="echo-atlas expedition-map walk-chart" aria-labelledby="walk-chart-title"

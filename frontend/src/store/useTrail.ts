@@ -19,7 +19,7 @@ function readMarks(): TrailStop[] {
 }
 
 export interface TrailLeg {
-  resumeAt?: Pick<TrailCheckpoint, 'fraction' | 'yaw'>
+  resumeAt?: Pick<TrailCheckpoint, 'fraction' | 'yaw' | 'returnTo' | 'inspecting'>
   from: TrailStop
   to: TrailStop
   destination: TrailDestination
@@ -33,6 +33,7 @@ interface TrailState {
   direction: -1 | 0 | 1
   look: -1 | 0 | 1
   stride: number
+  examined: boolean
   inspecting: boolean
   begin: (from: TrailStop, destination: TrailDestination, resumeAt?: TrailLeg['resumeAt']) => boolean
   leave: (reason?: 'interrupted') => void
@@ -47,14 +48,14 @@ interface TrailState {
 
 export const useTrail = create<TrailState>((set, get) => ({
   leg: null, progress: 0, direction: 0, look: 0, stride: 0, inspecting: false,
-  marks: readMarks(),
+  examined: false, marks: readMarks(),
   begin: (from, destination, resumeAt) => {
     const { answers, overlook } = useExpedition.getState()
     const available = destination.kind === 'meet' ? canMeet(destination.id, answers) : observatoryUnlocked(answers)
     const to = destination.kind === 'meet' ? ENCOUNTERS[destination.id].region : 'observatory'
     if (!available || from === to) return false
-    const returnTo = useLiaEpilogue.getState().active ? 'lia' : overlook ? 'observatory' : useInvestigations.getState().active
-    set({ leg: { from, to, destination, returnTo, resumeAt }, progress: 0, direction: 0, look: 0, stride: 0, inspecting: false })
+    const returnTo = resumeAt ? resumeAt.returnTo ?? null : useLiaEpilogue.getState().active ? 'lia' : overlook ? 'observatory' : useInvestigations.getState().active
+    set({ leg: { from, to, destination, returnTo, resumeAt }, examined: !!resumeAt?.inspecting, progress: 0, direction: 0, look: 0, stride: 0, inspecting: !!resumeAt?.inspecting })
     return true
   },
   leave: (reason) => {
@@ -76,7 +77,7 @@ export const useTrail = create<TrailState>((set, get) => ({
   inspectMark: () => set((state) => {
     const { leg, marks, progress } = state
     if (!leg || progress < 92 || state.inspecting) return state
-    return { inspecting: true, direction: 0, look: 0, marks: marks.includes(leg.to) ? marks : [...marks, leg.to] }
+    return { examined: true, inspecting: true, direction: 0, look: 0, marks: marks.includes(leg.to) ? marks : [...marks, leg.to] }
   }),
   hideMark: () => set({ inspecting: false, direction: 0, look: 0 }),
 }))

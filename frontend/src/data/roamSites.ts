@@ -1,6 +1,6 @@
 import { ARTIFACT_SEEDS, CHOSEN_POSITION, pedestalPosition } from '../lib/artifacts'
 import { FORTRESS_ENTRY } from '../lib/fortressPosition'
-import { GARDEN_DISH } from '../lib/gardenPassage'
+import { GARDEN_DISH } from '../lib/walkPassage'
 import { MAP_POSITIONS } from '../lib/mapPosition'
 import { ENCOUNTERS } from './expedition'
 

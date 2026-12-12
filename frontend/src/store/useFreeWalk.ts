@@ -1,4 +1,6 @@
 import { clearCheckpoint, saveCheckpoint, type WalkPose } from '../lib/walkCheckpoint'
+import { nearestSite, pathBetween, type PathId } from '../data/pathStories'
+import { useWaypoint } from './useWaypoint'
 import { create } from 'zustand'
 import type { RoamSite } from '../data/roamSites'
 import { FORTRESS_ENTRY } from '../lib/fortressPosition'
@@ -16,6 +18,8 @@ export const freeWalkPose = { x: 0, z: 30, yaw: 0, pitch: -.035 }
 
 interface FreeWalkState {
   active: boolean
+  examining: PathId | null
+  examine: (path: PathId | null) => void
   visit: RoamSite | null
   target: RoamSite | null
   compass: Compass
@@ -25,7 +29,7 @@ interface FreeWalkState {
   forward: Axis
   side: Axis
   turn: Axis
-  start: (from?: 'fortress' | WalkPose) => void
+  start: (from?: 'fortress' | (WalkPose & { examining?: PathId })) => void
   close: (reason?: 'interrupted') => void
   resume: () => void
   face: (dx: number, dy: number) => void
@@ -35,6 +39,8 @@ interface FreeWalkState {
 }
 
 export const useFreeWalk = create<FreeWalkState>((set, get) => ({
+  examining: null,
+  examine: examining => set({ examining, cruising: false, forward: 0, side: 0, turn: 0 }),
   active: false, visit: null, target: null, compass: 'N', cruising: false, blocked: false, forward: 0, side: 0, turn: 0,
   setCruising: (cruising, blocked = false) => set({ cruising, blocked }),
   start: (from) => {
@@ -47,15 +53,19 @@ export const useFreeWalk = create<FreeWalkState>((set, get) => ({
       Object.assign(freeWalkPose, { x, z: z + 6.2, yaw: 0, pitch: -.035 })
     }
     if (typeof from === 'object') Object.assign(freeWalkPose, { x: from.x, z: from.z, yaw: from.yaw, pitch: from.pitch })
+    const pin = useWaypoint.getState()
+    if (pin.site && !pin.origin) pin.mark(pin.site, nearestSite(freeWalkPose.x, freeWalkPose.z, useFortress.getState().discovered))
     useShrineStore.getState().clearSelection()
+    const path = pin.origin && pin.site && pathBetween(pin.origin, pin.site)
+    const examining = typeof from === 'object' && path && from.examining === path ? path : null
     story.enterFree()
-    set({ active: true, visit: null, cruising: false, blocked: false, forward: 0, side: 0, turn: 0 })
+    set({ active: true, examining, visit: null, cruising: false, blocked: false, forward: 0, side: 0, turn: 0 })
   },
   close: (reason) => {
     const {active, visit} = get()
-    if (reason === 'interrupted' && active) saveCheckpoint({ kind: 'free', ...freeWalkPose })
+    if (reason === 'interrupted' && active) saveCheckpoint({ kind: 'free', ...freeWalkPose, examining: get().examining ?? undefined })
     else if (reason !== 'interrupted' && (active || visit)) clearCheckpoint()
-    set({ active: false, visit: null, target: null, cruising: false, blocked: false, forward: 0, side: 0, turn: 0 })
+    set({ active: false, examining: null, visit: null, target: null, cruising: false, blocked: false, forward: 0, side: 0, turn: 0 })
   },
   resume: () => {
     if (!get().visit) return
@@ -80,7 +90,7 @@ export const useFreeWalk = create<FreeWalkState>((set, get) => ({
   },
   interact: () => {
     const { target, active } = get()
-    if (!active || !target) return
+    if (!active || !target || get().examining) return
     if (target.kind === 'observatory' && !observatoryUnlocked(useExpedition.getState().answers)) return
     saveCheckpoint({ kind: 'free', ...freeWalkPose })
     set({ active: false, visit: target, target: null, cruising: false, blocked: false, forward: 0, side: 0, turn: 0 })

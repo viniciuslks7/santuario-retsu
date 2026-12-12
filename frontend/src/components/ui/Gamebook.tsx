@@ -22,6 +22,7 @@ import { useTrail } from '../../store/useTrail'
 import { useLiaEpilogue } from '../../store/useLiaEpilogue'
 import { useScenery } from '../../store/useScenery'
 import { readCheckpoint, clearCheckpoint } from '../../lib/walkCheckpoint'
+import { useWaypoint } from '../../store/useWaypoint'
 import { useFreeWalk } from '../../store/useFreeWalk'
 import { LIA_EPILOGUE_TITLE } from '../../data/liaEpilogue'
 import { TrailWalk } from './TrailWalk'
@@ -82,7 +83,7 @@ export function Gamebook({ skyDestination, obscured, onJournal, onReading }: {
   const [visible, setVisible] = useState(!document.hidden)
   const [checkpoint] = useState(readCheckpoint)
   const sceneReady = useObservatory((s) => s.sceneReady)
-  const resumable = sceneReady && checkpoint && (checkpoint.kind === 'free' ? answers.chosen !== undefined : canMeet(checkpoint.encounter, answers))
+  const resumable = sceneReady && checkpoint && (checkpoint.kind === 'free' ? answers.chosen !== undefined : checkpoint.destination.kind === 'meet' ? canMeet(checkpoint.destination.id, answers) : observatoryUnlocked(answers))
   const chartsOpen = useObservatory((s) => s.active || s.viewing !== null)
   const stars = useObservatory((s) => s.completed.length)
   const fieldSite = useInvestigations((s) => s.active)
@@ -345,7 +346,7 @@ export function Gamebook({ skyDestination, obscured, onJournal, onReading }: {
         <button className="quest-primary" onClick={() => {
           start()
           if (checkpoint.kind === 'free') useFreeWalk.getState().start(checkpoint)
-          else if (useTrail.getState().begin(checkpoint.from,{ kind: 'meet', id: checkpoint.encounter }, checkpoint)) {
+          else if (useTrail.getState().begin(checkpoint.from, checkpoint.destination, checkpoint)) {
             useInvestigations.getState().leave()
             useLiaEpilogue.getState().leave()
             visitObservatory(false)
@@ -452,6 +453,7 @@ export function Gamebook({ skyDestination, obscured, onJournal, onReading }: {
         onClose={() => setMap(false)} onMeet={travel} onSky={headToSky}
         onField={visitField} walkingAvailable={sceneReady} onFortress={() => {
           setMap(false)
+          useWaypoint.getState().mark('fortress', trailOrigin || 'gate')
           useFreeWalk.getState().start('fortress')
         }} />}
       {notebook && <ExpeditionNotebook onClose={() => setNotebook(false)} onVisit={travel} />}
