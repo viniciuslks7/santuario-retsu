@@ -1,4 +1,5 @@
 import { useWaypoint } from '../../store/useWaypoint'
+import { passageGuide } from '../../lib/gardenPassage'
 import { MAP_POSITIONS } from '../../lib/mapPosition'
 import { useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
@@ -43,6 +44,7 @@ export function FreeWalkScene() {
   const gaze = useMemo(() => new Vector3(), [])
   const distance = useRef({ total: 0, sinceStep: 0, foot: 1 as 1 | -1 })
   const ready = useRef(false)
+  const guide = useMemo(() => passageGuide(), [])
   const blockedTime = useRef(0)
 
   useFrame((_, elapsed) => {
@@ -80,10 +82,13 @@ export function FreeWalkScene() {
     const waypoint = useWaypoint.getState()
     let arrived = false
     if (waypoint.site) {
-      const [gx, gz] = MAP_POSITIONS[waypoint.site]
+      const site = waypoint.site
+      const guided = site === 'gate' || site === 'oasis'
+      const passage = guided ? guide(x,z,site) : null
+      const [gx, gz] = passage?.aim ?? MAP_POSITIONS[site]
       const bearing = Math.atan2(gx - x, z - gz) - pose.yaw
       arrived = nearby?.id === (waypoint.site === 'dune' ? 'chosen' : waypoint.site)
-      waypoint.report(Math.hypot(gx - x, gz - z), bearing, arrived)
+      waypoint.report(passage?.meters ?? Math.hypot(gx - x, gz - z), bearing, arrived, guided && !passage)
     }
     blockedTime.current = keys.cruising && step < stride * .1 ? blockedTime.current + delta : 0
     if (keys.cruising && (arrived || blockedTime.current > .4)) keys.setCruising(false, !arrived)

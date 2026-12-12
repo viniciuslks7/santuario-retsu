@@ -91,6 +91,24 @@ function canAdvance(x: number, z: number, nextX: number, nextZ: number) {
 const clampX = (x: number) => Math.min(56 - BODY_RADIUS, Math.max(-56 + BODY_RADIUS, x))
 const clampZ = (z: number) => Math.min(47 - BODY_RADIUS, Math.max(-52 + BODY_RADIUS, z))
 
+export function validFooting(x: number, z: number) {
+  return Number.isFinite(x) && Number.isFinite(z) && clampX(x) === x && clampZ(z) === z && !blocked(x,z)
+}
+
+export function canCrossSand(x: number, z: number, endX: number, endZ: number) {
+  if (!validFooting(endX, endZ)) return false
+  const dx = endX - x, dz = endZ - z
+  const count = Math.max(1, Math.ceil(Math.hypot(dx, dz) / MAX_STEP))
+  let px = x, pz = z
+  for (let i = 1; i <= count; i++) {
+    const nx = x + dx * i / count, nz = z + dz * i / count
+    if (!canAdvance(px, pz, nx, nz)) return false
+    px = nx
+    pz = nz
+  }
+  return true
+}
+
 export function walkOnSand(x: number, z: number, dx: number, dz: number): Position {
   if (!Number.isFinite(x) || !Number.isFinite(z)) return [0, 30]
   x = clampX(x)

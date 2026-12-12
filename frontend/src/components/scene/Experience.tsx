@@ -27,6 +27,7 @@ import { liaStage, useLiaEpilogue } from '../../store/useLiaEpilogue'
 import { useScenery } from '../../store/useScenery'
 import { SceneryCapture } from './SceneryCapture'
 import { useFreeWalk } from '../../store/useFreeWalk'
+import { GardenPath } from './GardenPath'
 import { FreeWalkScene } from './FreeWalkScene'
 import { useFortress } from '../../store/useFortress'
 import { FORTRESS_ROOMS } from '../../data/fortress'
@@ -144,6 +145,7 @@ export function Experience({ onBranchLoading }: { onBranchLoading: (loading: boo
         : postcard ? <Suspense fallback={loading}><LiaWorld reducedMotion={reducedMotion} /></Suspense>
         : interior ? <Suspense fallback={loading}><FieldWorld key={interior} site={interior} reducedMotion={reducedMotion} /></Suspense>
         : <StoneTextureContext.Provider value={stone}>
+          <GardenPath showDish={leg?.to !== 'oasis' || free} walking={Boolean(freeWalk || leg)} reduced={reducedMotion} cinematic={cinematic} />
           <DesertWorld reducedMotion={reducedMotion} cinematic={cinematic} />
         </StoneTextureContext.Provider>}
       {leg && started && !free && !interior && !postcard && <TrailWalkingScene key={leg.from + ':' + leg.to} leg={leg} />}

@@ -16,21 +16,22 @@ interface WaypointState {
   angle: number
   arrived: boolean
   mark: (site: MapSite | null) => void
-  report: (distance: number, bearing: number, arrived: boolean) => void
+  obstructed: boolean
+  report: (distance: number, bearing: number, arrived: boolean, obstructed?: boolean) => void
 }
 
 export const useWaypoint = create<WaypointState>((set) => ({
-  site: read(), meters: null, angle: 0, arrived: false,
+  site: read(), obstructed: false, meters: null, angle: 0, arrived: false,
   mark: (site) => {
-    set({ site, meters: null, angle: 0, arrived: false })
+    set({ site, obstructed: false, meters: null, angle: 0, arrived: false })
     try {
       if (site) localStorage.setItem(key, site)
       else localStorage.removeItem(key)
     } catch { /* Keep guiding this visit when storage is unavailable. */ }
   },
-  report: (distance, bearing, arrived) => {
+  report: (distance, bearing, arrived, obstructed = false) => {
     const meters = Math.round(distance)
     const angle = ((Math.round(bearing * 180 / Math.PI / 5) * 5) % 360 + 360) % 360
-    set((s) => s.meters === meters && s.angle === angle && s.arrived === arrived ? s : { meters, angle, arrived })
+    set((s) => s.meters === meters && s.angle === angle && s.arrived === arrived && s.obstructed === obstructed ? s : { meters, angle, arrived, obstructed })
   },
 }))
