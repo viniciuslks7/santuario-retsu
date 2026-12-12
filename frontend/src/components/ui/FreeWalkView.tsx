@@ -3,7 +3,8 @@ import { WalkChart } from './WalkChart'
 import { WaypointGuide } from './WaypointGuide'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ComponentProps, MouseEvent as MouseInput, PointerEvent as PointerInput } from 'react'
-import { useFreeWalk } from '../../store/useFreeWalk'
+import { watchCheckpoint } from '../../lib/walkCheckpoint'
+import { freeWalkPose, useFreeWalk } from '../../store/useFreeWalk'
 import './free-walk.css'
 
 type Move = 'forward' | 'back' | 'left' | 'right' | 'turn-left' | 'turn-right'
@@ -56,6 +57,8 @@ export function FreeWalkView() {
   const keyboardPulses = useRef(new Map<Move, number>())
   const cameraDrag = useRef<{ pointer: number; x: number; y: number }>(null)
   const mouse = useRef<{ x: number; y: number } | null>(null)
+
+  useEffect(() => watchCheckpoint(() => useFreeWalk.getState().active ? { kind: 'free', ...freeWalkPose } : null), [])
 
   const sync = useCallback(() => {
     const current = new Set<Move>()
@@ -122,6 +125,8 @@ export function FreeWalkView() {
     window.addEventListener('keydown', down)
     window.addEventListener('keyup', up)
     window.addEventListener('blur', release)
+    window.addEventListener('pagehide', release)
+    document.addEventListener('freeze', release)
     document.addEventListener('visibilitychange', release)
     document.addEventListener('pointerlockchange', lockChanged)
     document.addEventListener('mousemove', lockedLook)
@@ -130,6 +135,8 @@ export function FreeWalkView() {
       window.removeEventListener('keydown', down)
       window.removeEventListener('keyup', up)
       window.removeEventListener('blur', release)
+      window.removeEventListener('pagehide', release)
+      document.removeEventListener('freeze', release)
       document.removeEventListener('visibilitychange', release)
       document.removeEventListener('pointerlockchange', lockChanged)
       document.removeEventListener('mousemove', lockedLook)

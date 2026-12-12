@@ -1,3 +1,4 @@
+import { clearCheckpoint, type TrailCheckpoint } from '../lib/walkCheckpoint'
 import { create } from 'zustand'
 import { progressKey } from '../lib/expeditionSaves'
 import { ENCOUNTERS } from '../data/expedition'
@@ -18,6 +19,7 @@ function readMarks(): TrailStop[] {
 }
 
 export interface TrailLeg {
+  resumeAt?: Pick<TrailCheckpoint, 'fraction' | 'yaw'>
   from: TrailStop
   to: TrailStop
   destination: TrailDestination
@@ -32,9 +34,9 @@ interface TrailState {
   look: -1 | 0 | 1
   stride: number
   inspecting: boolean
-  begin: (from: TrailStop, destination: TrailDestination) => boolean
-  leave: () => void
-  cancel: () => void
+  begin: (from: TrailStop, destination: TrailDestination, resumeAt?: TrailLeg['resumeAt']) => boolean
+  leave: (reason?: 'interrupted') => void
+  cancel: (reason?: 'interrupted') => void
   report: (progress: number) => void
   step: (delta: number) => void
   hold: (direction: -1 | 0 | 1) => void
@@ -46,20 +48,23 @@ interface TrailState {
 export const useTrail = create<TrailState>((set, get) => ({
   leg: null, progress: 0, direction: 0, look: 0, stride: 0, inspecting: false,
   marks: readMarks(),
-  begin: (from, destination) => {
+  begin: (from, destination, resumeAt) => {
     const { answers, overlook } = useExpedition.getState()
     const available = destination.kind === 'meet' ? canMeet(destination.id, answers) : observatoryUnlocked(answers)
     const to = destination.kind === 'meet' ? ENCOUNTERS[destination.id].region : 'observatory'
     if (!available || from === to) return false
     const returnTo = useLiaEpilogue.getState().active ? 'lia' : overlook ? 'observatory' : useInvestigations.getState().active
-    set({ leg: { from, to, destination, returnTo }, progress: 0, direction: 0, look: 0, stride: 0, inspecting: false })
+    set({ leg: { from, to, destination, returnTo, resumeAt }, progress: 0, direction: 0, look: 0, stride: 0, inspecting: false })
     return true
   },
-  leave: () => set({ leg: null, direction: 0, look: 0, stride: 0, inspecting: false }),
-  cancel: () => {
+  leave: (reason) => {
+    if (get().leg && reason !== 'interrupted') clearCheckpoint()
+    set({ leg: null, direction: 0, look: 0, stride: 0, inspecting: false })
+  },
+  cancel: (reason) => {
     const leg = get().leg
     if (!leg) return
-    get().leave()
+    get().leave(reason)
     if (leg.returnTo === 'lia') useLiaEpilogue.getState().begin()
     else if (leg.returnTo === 'observatory') useExpedition.getState().visitObservatory(true)
     else if (leg.returnTo) useInvestigations.getState().open(leg.returnTo)

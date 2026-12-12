@@ -14,13 +14,14 @@ import { playRoomAmbience } from '../../lib/expeditionAudio'
 import { startTheme, stopTheme } from '../../lib/themeMusic'
 import type { ConstellationId } from '../../store/useObservatory'
 import { useObservatory } from '../../store/useObservatory'
-import { discoveryCount, nextEncounter, observatoryUnlocked, useExpedition } from '../../store/useExpedition'
+import { canMeet, discoveryCount, nextEncounter, observatoryUnlocked, useExpedition } from '../../store/useExpedition'
 import { useExperienceSettings } from '../../store/useExperienceSettings'
 import { useShrineStore } from '../../store/useShrineStore'
 import { chamberRequirements, pendingWitnesses, useInvestigations } from '../../store/useInvestigations'
 import { useTrail } from '../../store/useTrail'
 import { useLiaEpilogue } from '../../store/useLiaEpilogue'
 import { useScenery } from '../../store/useScenery'
+import { readCheckpoint, clearCheckpoint } from '../../lib/walkCheckpoint'
 import { useFreeWalk } from '../../store/useFreeWalk'
 import { LIA_EPILOGUE_TITLE } from '../../data/liaEpilogue'
 import { TrailWalk } from './TrailWalk'
@@ -79,7 +80,9 @@ export function Gamebook({ skyDestination, obscured, onJournal, onReading }: {
   const [sound, setSound] = useState(isSoundEnabled)
   const [settings, setSettings] = useState(false)
   const [visible, setVisible] = useState(!document.hidden)
+  const [checkpoint] = useState(readCheckpoint)
   const sceneReady = useObservatory((s) => s.sceneReady)
+  const resumable = sceneReady && checkpoint && (checkpoint.kind === 'free' ? answers.chosen !== undefined : canMeet(checkpoint.encounter, answers))
   const chartsOpen = useObservatory((s) => s.active || s.viewing !== null)
   const stars = useObservatory((s) => s.completed.length)
   const fieldSite = useInvestigations((s) => s.active)
@@ -100,6 +103,7 @@ export function Gamebook({ skyDestination, obscured, onJournal, onReading }: {
   const finale = display === 'chosen' && Boolean(response)
   const setting = finale && answerIndex === 1 ? 'gate' : entry && entry.region
   const region = EXPEDITION_REGIONS.find(({ id }) => id === setting)
+  const trailRegion = leg?.to === 'observatory' ? 'Trilha do Observatório' : EXPEDITION_REGIONS.find((r) => r.id === leg?.to)?.name
   const localTrial = INVESTIGATION_IDS.find((id) => INVESTIGATIONS[id].region === setting)
   const readyForTrial = localTrial && response && !pendingWitnesses(localTrial, answers).length && !solved.includes(localTrial)
   const requirements = chamberRequirements(solved, answers, stars)
@@ -293,7 +297,7 @@ export function Gamebook({ skyDestination, obscured, onJournal, onReading }: {
     }}>
     <header className="quest-bar">
       <span className="quest-mark" aria-hidden="true">烈</span>
-      <div className="quest-location">{epilogue ? 'Os passos de Lia' : field ? 'Travessia' : overlook ? 'Observatório' : region?.name ?? 'Clã Retsu'}{display && !epilogue && <span>{count} de 9 lembranças</span>}</div>
+      <div className="quest-location">{epilogue ? 'Os passos de Lia' : field ? 'Travessia' : overlook ? 'Observatório' : trailRegion ?? region?.name ?? 'Clã Retsu'}{display && !epilogue && <span>{count} de 9 lembranças</span>}</div>
       <div className="quest-controls">
         {display && !leg && <>
           <button onClick={(event) => {
@@ -337,7 +341,17 @@ export function Gamebook({ skyDestination, obscured, onJournal, onReading }: {
       <h1>O nome que<br />o céu guardou</h1>
       <p>Você chega ao santuário com um mapa sem assinatura. A sentinela reconhece a letra.</p>
       {skyDestination && !skyOpen && <p className="quest-invitation">A carta deste link está no observatório. Reúna três lembranças para subir até lá.</p>}
-      <button className="quest-primary" onClick={start}>
+      {resumable && checkpoint &&
+        <button className="quest-primary" onClick={() => {
+          start()
+          if (checkpoint.kind === 'free') useFreeWalk.getState().start(checkpoint)
+          else if (useTrail.getState().begin(checkpoint.from,{ kind: 'meet', id: checkpoint.encounter }, checkpoint)) {
+            useInvestigations.getState().leave()
+            useLiaEpilogue.getState().leave()
+            visitObservatory(false)
+          }
+        }}>Retomar caminhada</button>}
+      <button className={resumable ? 'quest-text-action' : 'quest-primary'} onClick={() => { clearCheckpoint(); start() }}>
         {count || active ? 'Continuar travessia' : 'Chegar aos portões'} <span aria-hidden="true">↗</span>
       </button>
       {skyDestination && skyOpen && <button className="quest-text-action" onClick={openSky}>Abrir carta celeste</button>}

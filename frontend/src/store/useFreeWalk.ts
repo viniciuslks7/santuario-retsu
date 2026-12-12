@@ -1,3 +1,4 @@
+import { clearCheckpoint, saveCheckpoint, type WalkPose } from '../lib/walkCheckpoint'
 import { create } from 'zustand'
 import type { RoamSite } from '../data/roamSites'
 import { FORTRESS_ENTRY } from '../lib/fortressPosition'
@@ -10,8 +11,7 @@ type Axis = -1 | 0 | 1
 type Compass = 'N' | 'NE' | 'L' | 'SE' | 'S' | 'SO' | 'O' | 'NO'
 const cardinals: readonly Compass[] = ['N', 'NE', 'L', 'SE', 'S', 'SO', 'O', 'NO']
 
-// Positions are local to this running visit. React only receives the current
-// landmark and compass sector, rather than position updates every frame.
+// Keep frame-rate movement outside React; checkpoints copy the four coordinates.
 export const freeWalkPose = { x: 0, z: 30, yaw: 0, pitch: -.035 }
 
 interface FreeWalkState {
@@ -25,8 +25,8 @@ interface FreeWalkState {
   forward: Axis
   side: Axis
   turn: Axis
-  start: (from?: 'fortress') => void
-  close: () => void
+  start: (from?: 'fortress' | WalkPose) => void
+  close: (reason?: 'interrupted') => void
   resume: () => void
   face: (dx: number, dy: number) => void
   input: (forward: Axis, side: Axis, turn: Axis) => void
@@ -46,11 +46,17 @@ export const useFreeWalk = create<FreeWalkState>((set, get) => ({
       const [x, z] = FORTRESS_ENTRY
       Object.assign(freeWalkPose, { x, z: z + 6.2, yaw: 0, pitch: -.035 })
     }
+    if (typeof from === 'object') Object.assign(freeWalkPose, { x: from.x, z: from.z, yaw: from.yaw, pitch: from.pitch })
     useShrineStore.getState().clearSelection()
     story.enterFree()
     set({ active: true, visit: null, cruising: false, blocked: false, forward: 0, side: 0, turn: 0 })
   },
-  close: () => set({ active: false, visit: null, target: null, cruising: false, blocked: false, forward: 0, side: 0, turn: 0 }),
+  close: (reason) => {
+    const {active, visit} = get()
+    if (reason === 'interrupted' && active) saveCheckpoint({ kind: 'free', ...freeWalkPose })
+    else if (reason !== 'interrupted' && (active || visit)) clearCheckpoint()
+    set({ active: false, visit: null, target: null, cruising: false, blocked: false, forward: 0, side: 0, turn: 0 })
+  },
   resume: () => {
     if (!get().visit) return
     set({ active: useObservatory.getState().sceneReady, visit: null, target: null, cruising: false, blocked: false, forward: 0, side: 0, turn: 0 })
@@ -76,6 +82,7 @@ export const useFreeWalk = create<FreeWalkState>((set, get) => ({
     const { target, active } = get()
     if (!active || !target) return
     if (target.kind === 'observatory' && !observatoryUnlocked(useExpedition.getState().answers)) return
+    saveCheckpoint({ kind: 'free', ...freeWalkPose })
     set({ active: false, visit: target, target: null, cruising: false, blocked: false, forward: 0, side: 0, turn: 0 })
     const shrine = useShrineStore.getState()
     switch (target.kind) {

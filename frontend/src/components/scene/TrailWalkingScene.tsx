@@ -1,5 +1,7 @@
+import { GARDEN_DISH } from '../../lib/gardenPassage'
 import { useWaypoint } from '../../store/useWaypoint'
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { watchCheckpoint } from '../../lib/walkCheckpoint'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { CatmullRomCurve3, InstancedMesh, MathUtils, Object3D, Vector3 } from 'three'
 import { TRAIL_MARKS, trailRoute } from '../../data/trails'
@@ -59,6 +61,7 @@ function TrailLights({ curve, segments }: { curve: CatmullRomCurve3; segments: n
 
 export function TrailWalkingScene({ leg }: { leg: TrailLeg }) {
   const camera = useThree((s) => s.camera)
+  const portrait = useThree((s) => s.size.width < s.size.height * .9)
   const reduced = useExperienceSettings((s) => s.reducedMotion)
   const segments = useExperienceSettings((s) => duneSegments(s.quality === 'cinematic'))
   const curve = useMemo(() => new CatmullRomCurve3(trailRoute(leg.from, leg.to).map(([x, z]) => new Vector3(x, 0, z)), false, 'centripetal'), [leg])
@@ -68,15 +71,22 @@ export function TrailWalkingScene({ leg }: { leg: TrailLeg }) {
   const marker = useMemo(() => {
     const end = curve.getPointAt(1)
     const tangent = curve.getTangentAt(1)
-    const x = end.x + tangent.x * 1.65 + tangent.z * .65
-    const z = end.z + tangent.z * 1.65 - tangent.x * .65
+    const [x,z] = leg.to === 'oasis' ? GARDEN_DISH : [end.x + tangent.x * 1.65 + tangent.z * .65, end.z + tangent.z * 1.65 - tangent.x * .65]
     return { position: new Vector3(x, duneSurfaceHeight(x, z, segments), z), yaw: Math.atan2(-tangent.x, -tangent.z) }
-  }, [curve, segments])
+  }, [curve, segments, leg.to])
   const vectors = useMemo(() => ({
     point: new Vector3(), tangent: new Vector3(), view: new Vector3(),
     arrival: new Vector3(), up: new Vector3(0, 1, 0), aim: new Vector3(),
   }), [])
-  const walker = useRef({ distance: 0, yaw: 0, previousStride: 0, travel: 0, foot: 1 as -1 | 1, settled: false, focus: 0 })
+  const walker = useRef({ distance: (leg.resumeAt?.fraction ?? 0) * length, yaw: leg.resumeAt?.yaw ?? 0, previousStride: 0, travel: 0, foot: 1 as -1 | 1, settled: false, focus: 0 })
+
+  useEffect(() => {
+    const { from, to, destination } = leg
+    if (destination.kind !== 'meet' || !((from === 'gate' && to === 'oasis') || (from === 'oasis' && to === 'gate'))) return
+    return watchCheckpoint(() => useTrail.getState().leg === leg ? {
+      kind: 'trail', from, encounter: destination.id, fraction: walker.current.distance / length, yaw: walker.current.yaw,
+    } : null)
+  }, [leg,length])
 
   useFrame((_, elapsed) => {
     const { direction, look, stride, inspecting } = useTrail.getState()
@@ -111,7 +121,8 @@ export function TrailWalkingScene({ leg }: { leg: TrailLeg }) {
     motion.focus = reduced ? Number(inspecting) : MathUtils.damp(motion.focus, Number(inspecting), 7, delta)
     if (motion.focus > .001) {
       arrival.copy(marker.position)
-      arrival.y += .68
+      // Leave the porcelain above the choice sheet on a portrait screen.
+      arrival.y += leg.to === 'oasis' && portrait ? .30 : .68
       arrival.sub(camera.position).normalize().multiplyScalar(12).add(camera.position)
       aim.lerp(arrival, motion.focus)
     }
@@ -126,7 +137,7 @@ export function TrailWalkingScene({ leg }: { leg: TrailLeg }) {
 
   return <>
     <TrailLights curve={curve} segments={segments} />
-    <group position={marker.position} rotation-y={marker.yaw} name={destination.title}>
+    <group position={marker.position} scale={leg.to === 'oasis' ? 1.4 : 1} rotation-y={marker.yaw} name={destination.title}>
       <TrailWaymark stop={leg.to} saved={marked} />
     </group>
   </>

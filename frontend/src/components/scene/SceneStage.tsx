@@ -69,8 +69,8 @@ export default function SceneStage({ onJournal, onAtlas, reading }: ReadingActio
         gl.domElement.addEventListener('webglcontextlost', (event) => {
           event.preventDefault()
           useShrineStore.getState().setAnimating(false)
-          useFreeWalk.getState().close()
-          useTrail.getState().cancel()
+          useFreeWalk.getState().close('interrupted')
+          useTrail.getState().cancel('interrupted')
           setContextLost(true)
         }, { once: true })
       }}
