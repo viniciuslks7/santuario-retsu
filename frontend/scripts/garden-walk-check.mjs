@@ -76,10 +76,12 @@ try {
   await holdUntil(page,'.trail-forward',()=>document.querySelector('#trail-progress')?.value>=31)
   await tap(page,button('Olhar à direita'))
   await page.waitForFunction(key=>Math.abs(JSON.parse(localStorage.getItem(key))?.yaw ?? 0)>.02,{},checkpoint)
-  const saved = await read(page)
   const progress = await page.$eval('#trail-progress',el=>el.value)
   await page.close()
   page = await visit(story)
+  // Closing the tab flushes the final frame, including any remaining turn after the tap.
+  const saved = await read(page)
+  assert.ok(Math.abs(saved.yaw) > .02)
   await tap(page,button('Retomar caminhada'))
   await page.waitForFunction(p=>Math.abs(document.querySelector('#trail-progress')?.value-p)<=1,{},progress)
   assert.equal((await read(page)).yaw,saved.yaw)
