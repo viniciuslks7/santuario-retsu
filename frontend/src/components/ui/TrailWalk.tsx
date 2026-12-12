@@ -1,3 +1,4 @@
+import { RainDishChoice } from './RainDishChoice'
 import { WaypointGuide } from './WaypointGuide'
 import { useWaypoint } from '../../store/useWaypoint'
 import { useEffect, useRef } from 'react'
@@ -97,7 +98,7 @@ export function TrailWalk({ leg, arrive, cancel }: { leg: TrailLeg; arrive: () =
     <div className="trail-dock" data-inspecting={reading}>
       {reading && <aside className="trail-note" aria-labelledby="trail-note-title">
         <h2 id="trail-note-title" ref={note} tabIndex={-1}>{TRAIL_MARKS[leg.to].title}</h2>
-        <p>{TRAIL_MARKS[leg.to].note}</p>
+        {leg.to === 'oasis' ? <RainDishChoice /> : <p>{TRAIL_MARKS[leg.to].note}</p>}
       </aside>}
       <div className="trail-status">
         <label htmlFor="trail-progress">{closeToMarker ? 'Você chegou' : 'Siga os marcos de bronze'}</label>

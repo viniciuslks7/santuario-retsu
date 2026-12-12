@@ -1,0 +1,5 @@
+.rain-dish-choice p { line-height: 1.45; }
+.rain-dish-choice > div { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .55rem; }
+.rain-dish-choice button { min-height: 44px; padding: .45rem .65rem; background: #26413c; color: #f7ead1; border: 1px solid #9b845c; }
+.location-content .rain-dish-choice { margin: .85rem 0; padding: .75rem; border-inline-start: 2px solid #bca16c; }
+@media (max-height: 520px) { .trail-dock[data-inspecting=true] { max-height: 60dvh; overflow-y: auto; } }
