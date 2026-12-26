@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useExperienceSettings } from '../../store/useExperienceSettings'
+import { gustStrength, stormIntensity } from '../../lib/storm'
 import { BRONZE, DARK_STONE } from './WorldDetails'
 
 /** A light cloth mesh pinned along its top edge; no physics engine needed. */
@@ -13,10 +14,11 @@ export function WindBanner({ position, phase }: { position: [number, number, num
   useFrame((_, delta) => {
     if (reducedMotion) return
     time.current += Math.min(delta, .05)
+    const wind = .44 + gustStrength(time.current) * .64 + stormIntensity.value * .83
     const vertices = cloth.attributes.position
     for (let i = 0; i < vertices.count; i++) {
       const loose = -vertices.getY(i) / 3.1
-      vertices.setZ(i, loose * (.22 + Math.sin(time.current * 2.4 - loose * 4 + vertices.getX(i) * 1.7) * .3))
+      vertices.setZ(i, loose * wind * (.22 + Math.sin(time.current * 2.4 - loose * 4 + vertices.getX(i) * 1.7) * .3))
     }
     vertices.needsUpdate = true
     cloth.computeVertexNormals()

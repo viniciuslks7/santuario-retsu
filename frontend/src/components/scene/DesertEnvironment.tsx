@@ -8,6 +8,7 @@ import { emitSandBurst } from '../../lib/sandBurst'
 import { useShrineStore } from '../../store/useShrineStore'
 import { useExperienceSettings } from '../../store/useExperienceSettings'
 import { NightConstellations } from './Observatory'
+import { skyLight } from '../../lib/storm'
 import { LensSky } from './LensSky'
 import { DesertNightStars } from './DesertNightStars'
 import { useObservatory } from '../../store/useObservatory'
@@ -184,7 +185,7 @@ export function DesertEnvironment() {
 
   useFrame(({ clock, scene }, delta) => {
     const selectedTime = timeOfDay === 'night' ? 0.25 : timeOfDay === 'day' ? 0.75 : 0
-    const freeTime = timeOfDay === 'cycle' && !reducedMotion ? (clock.elapsedTime / DAY_LENGTH) % 1 : selectedTime
+    const freeTime = timeOfDay === 'cycle' && !reducedMotion ? (.93 + clock.elapsedTime / DAY_LENGTH) % 1 : selectedTime
     const goal = lookingAtSky ? .25 : todOverride ?? storyLight ?? freeTime
     if (lookingAtSky || storyLight === null || reducedMotion || todOverride !== null) light.current = goal
     else {
@@ -198,6 +199,8 @@ export function DesertEnvironment() {
     const night = 1 - THREE.MathUtils.smoothstep(y, -0.12, 0) // 1 noite fechada
     const gold = 1 - THREE.MathUtils.smoothstep(y, 0.08, 0.5) // 1 hora dourada
 
+    skyLight.night = night
+    skyLight.lamps = 1 - THREE.MathUtils.smoothstep(y, -.01, .21)
     if (skyRef.current) {
       const uniforms = skyRef.current.material.uniforms
       uniforms.sunPosition.value.copy(sunDir).multiplyScalar(180)

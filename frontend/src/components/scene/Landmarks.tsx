@@ -1,3 +1,4 @@
+import { gustStrength, stormIntensity } from '../../lib/storm'
 import { useStoneTexture } from '../../lib/useStoneTexture'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
@@ -442,6 +443,13 @@ const oasisWalkway: SceneryPiece[] = Array.from({ length: 11 }, (_, i) => ({
 }))
 
 function OasisGarden({ compact }: { compact: boolean }) {
+  const canopy = useRef<THREE.Group>(null)
+  const reduced = useExperienceSettings(s => s.reducedMotion)
+  useFrame(({ clock }) => {
+    if (!canopy.current) return
+    const t = clock.elapsedTime
+    canopy.current.position.x = reduced ? 0 : (.04 + gustStrength(t)*.08 + stormIntensity.value*.15)*Math.sin(t*1.6)
+  })
   const bank = useMemo(() => Array.from({ length: 38 }, (_, i) => {
     const a = i / 38 * Math.PI * 2
     return { position: [Math.cos(a) * 5.3, .18 + Math.sin(i * 2) * .11, Math.sin(a) * 3.7] as [number, number, number], scale: [.63 + (i % 3) * .1, .44, .64] as [number, number, number], rotation: [.1, a, i * .4] as [number, number, number], color: ['#65705c', '#81866a', '#a49a77'][i % 3] }
@@ -465,7 +473,7 @@ function OasisGarden({ compact }: { compact: boolean }) {
     <group position-y={.17}><OasisWater /></group>
     <StoneInstances pieces={bank} kind="rock" />
     <mesh geometry={branches} castShadow><meshStandardMaterial color="#585343" roughness={1} /></mesh>
-    <StoneInstances pieces={leaves} kind="rock" />
+    <group ref={canopy}><StoneInstances pieces={leaves} kind="rock" /></group>
     <SceneryInstances pieces={oasisWalkway} castShadow receiveShadow>
       <boxGeometry args={[1.5, .13, .51]} /><meshStandardMaterial color="#796c4e" roughness={.9} />
     </SceneryInstances>

@@ -1,9 +1,7 @@
 import { useState } from 'react'
 import { useShrineStore } from '../../store/useShrineStore'
 import { useExperienceSettings } from '../../store/useExperienceSettings'
-import { setWindEnabled } from '../../lib/windAudio'
-import { startTheme, stopTheme } from '../../lib/themeMusic'
-import { isSoundEnabled, setSoundEnabled } from '../../lib/audioContext'
+import { SoundButton } from './SoundButton'
 import { WORLD_LOCATIONS } from '../../data/world'
 import { WeaponGlyph } from './WeaponGlyph'
 import { ARTIFACT_SEEDS } from '../../lib/artifacts'
@@ -30,17 +28,8 @@ export function Hud({ onJournal, onAtlas }: { onJournal: () => void; onAtlas: ()
   const skyOpen = useExpedition((s) => observatoryUnlocked(s.answers))
   const concluded = useExpedition((s) => s.answers.chosen !== undefined)
   const sceneReady = useObservatory((s) => s.sceneReady)
-  const [soundOn, setSoundOn] = useState(isSoundEnabled)
   const [popover, setPopover] = useState<'settings' | 'help' | null>(null)
   const discoveredCount = ARTIFACT_SEEDS.filter((s) => discovered.has(s.id)).length
-  const toggleSound = () => {
-    const next = !soundOn
-    setSoundOn(next)
-    setSoundEnabled(next)
-    setWindEnabled(next)
-    if (next && selected) startTheme(selected)
-    else stopTheme()
-  }
   const explore = () => {
     useShrineStore.getState().enter()
     setDockMode('blades')
@@ -63,10 +52,7 @@ export function Hud({ onJournal, onAtlas }: { onJournal: () => void; onAtlas: ()
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{settings.reducedMotion ? <path d="m7 4 14 8-14 8Z" /> : <path d="M6 4h4v16H6zm8 0h4v16h-4z" />}</svg><span>{settings.reducedMotion ? 'Animar mundo' : 'Mundo vivo'}</span>
         </button>
         <button className="tool-button journal-toggle" aria-label="Abrir diário e crônicas" onClick={onJournal}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d="M3 4h7l2 2 2-2h7v15h-7l-2 2-2-2H3ZM12 6v15" /></svg></button>
-        <button className="tool-button sound-button" onClick={toggleSound} aria-pressed={soundOn} aria-label={soundOn ? 'Desativar som' : 'Ativar som'}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z" />{soundOn ? <path d="M15 8c3 2 3 6 0 8M18 5c5 4 5 10 0 14" /> : <path d="m16 9 6 6m0-6-6 6" />}</svg>
-          <span>{soundOn ? 'Som ligado' : 'Ativar som'}</span>
-        </button>
+        <SoundButton />
         <button className="tool-button" aria-label="Configurações da experiência" aria-expanded={popover === 'settings'} aria-controls="experience-options" onClick={() => setPopover(popover === 'settings' ? null : 'settings')}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M4 7h16M4 17h16" /><circle cx="9" cy="7" r="3" fill="#171b1c"/><circle cx="15" cy="17" r="3" fill="#171b1c"/></svg></button>
         <button className="tool-button help-button" aria-label="Como explorar" aria-expanded={popover === 'help'} aria-controls="experience-options" onClick={() => setPopover(popover === 'help' ? null : 'help')}>?</button>
       </div>

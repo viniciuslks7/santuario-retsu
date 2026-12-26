@@ -7,7 +7,7 @@ import { CONSTELLATION_ORDER } from '../../data/constellations'
 import type { TrailDestination } from '../../data/trails'
 import { siblings } from '../../data/catalog'
 import { AnimatedPortrait } from './AnimatedPortrait'
-import { isSoundEnabled, setSoundEnabled } from '../../lib/audioContext'
+import { useSoundEnabled, setSoundEnabled } from '../../lib/audioContext'
 import { setWindEnabled } from '../../lib/windAudio'
 import { playStarNote } from '../../lib/starNotes'
 import { playRoomAmbience } from '../../lib/expeditionAudio'
@@ -78,7 +78,7 @@ export function Gamebook({ skyDestination, obscured, onJournal, onReading }: {
   const [sidepathsOpen, setSidepathsOpen] = useState(false)
   const sidepathsButton = useRef<HTMLButtonElement>(null)
   const [conversation, setConversation] = useState<EncounterId | null>(null)
-  const [sound, setSound] = useState(isSoundEnabled)
+  const sound = useSoundEnabled()
   const [settings, setSettings] = useState(false)
   const [visible, setVisible] = useState(!document.hidden)
   const [checkpoint] = useState(readCheckpoint)
@@ -224,7 +224,6 @@ export function Gamebook({ skyDestination, obscured, onJournal, onReading }: {
   }
 
   function toggleSound() {
-    setSound(!sound)
     setSoundEnabled(!sound)
   }
 

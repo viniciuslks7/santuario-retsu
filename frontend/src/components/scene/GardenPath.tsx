@@ -3,40 +3,35 @@ import { useFrame } from '@react-three/fiber'
 import { DoubleSide, type Mesh } from 'three'
 import { GARDEN_BEND, GARDEN_DISH } from '../../lib/walkPassage'
 import { duneSegments, duneSurfaceHeight } from '../../lib/dunes'
-import { getAudioContext, isSoundEnabled } from '../../lib/audioContext'
+import { playNearby } from '../../lib/walkSounds'
+import { gustStrength, stormIntensity } from '../../lib/storm'
 import { usePathChoices } from '../../store/usePathChoices'
 import { TrailWaymark } from './TrailWaymark'
-
-function waterDrop(volume: number) {
-  if (!isSoundEnabled() || !window.AudioContext || document.hidden) return
-  const ctx = getAudioContext()
-  if (ctx.state !== 'running') return
-  const drop = ctx.createOscillator(), gain = ctx.createGain()
-  const time = ctx.currentTime
-  drop.frequency.setValueAtTime(840, time)
-  drop.frequency.exponentialRampToValueAtTime(1460, time + .06)
-  gain.gain.setValueAtTime(.0001, time)
-  gain.gain.exponentialRampToValueAtTime(Math.max(.0002, volume * .032), time + .009)
-  gain.gain.exponentialRampToValueAtTime(.0001, time + .21)
-  drop.connect(gain).connect(ctx.destination)
-  drop.start(time)
-  drop.stop(time + .22)
-  drop.onended = () => { drop.disconnect(); gain.disconnect() }
-}
 
 export function GardenPath({ showDish, walking, reduced, cinematic }: { showDish: boolean; walking: boolean; reduced: boolean; cinematic: boolean }) {
   const ribbon = useRef<Mesh>(null)
   const nextDrop = useRef(0)
-  const chosen = usePathChoices(s => s.choices.saucer !== undefined)
+  const choices = usePathChoices(s => s.choices)
+  const chosen = choices.saucer !== undefined
+  const beat = useRef(0)
   const segments = duneSegments(cinematic)
   const [dx,dz] = GARDEN_DISH
   const [bx,bz] = GARDEN_BEND
   useFrame(({clock,camera}) => {
-    if (ribbon.current && !reduced) ribbon.current.rotation.x = Math.sin(clock.elapsedTime * 2.4) * .14
+    if (ribbon.current && !reduced) ribbon.current.rotation.x = Math.sin(clock.elapsedTime * 2.4) * (.12 + gustStrength(clock.elapsedTime)*.14 + stormIntensity.value*.42)
+    // The first bird drinks alone. The two chicks join her after the visitor has gone.
+    if (choices.saucer === 0 && !usePathChoices.getState().family &&
+        (!walking || Math.hypot(camera.position.x-dx, camera.position.z-dz) > 11)) {
+      usePathChoices.getState().returnBirds()
+    }
     if (!walking || clock.elapsedTime < nextDrop.current) return
     nextDrop.current = clock.elapsedTime + 1.12 + .25 * Math.sin(clock.elapsedTime)
-    const volume = 1 - Math.hypot(dx-camera.position.x,dz-camera.position.z) / 16
-    if (volume > 0) waterDrop(volume)
+    beat.current++
+    playNearby('water', dx, dz, camera)
+    if (beat.current % 4 === 1) playNearby('bird', chosen ? dx : 28, chosen ? dz : 7, camera)
+    if (beat.current % 7 === 2 && choices.watchbell !== 1) playNearby('bell', 2.6, 23.85, camera)
+    if (beat.current % 5 === 1) playNearby('paper', -26, -15, camera)
+    if (beat.current % 6 === 0 && choices.wind !== undefined) playNearby('bell',30.3,14.37,camera)
   })
   return <>
     <group position={[bx + .75,duneSurfaceHeight(bx+.75,bz,segments),bz]}>

@@ -3,6 +3,8 @@ import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { useExperienceSettings } from '../../store/useExperienceSettings'
 import { useShrineStore } from '../../store/useShrineStore'
+import { useFreeWalk } from '../../store/useFreeWalk'
+import { useTrail } from '../../store/useTrail'
 import { setWindStormLevel } from '../../lib/windAudio'
 import { FOG_FAR, FOG_NEAR, stormIntensity } from '../../lib/storm'
 import { getPuffTexture, getStreakTexture } from '../../lib/particleTextures'
@@ -56,6 +58,7 @@ export function SandStorm() {
   const hazeRef = useRef<THREE.InstancedMesh>(null)
   const hazeMatRef = useRef<THREE.MeshBasicMaterial>(null)
   const dummy = useMemo(() => new THREE.Object3D(), [])
+  const weatherTime = useRef(0)
   const windTimeRef = useRef(0)
   const ragingForRef = useRef(0)
 
@@ -130,11 +133,18 @@ export function SandStorm() {
       return
     }
     const raging = forced || stormPhase === 'raging'
+    // Passing squalls never advance the oath or reveal the secret weapon.
+    const walk = useFreeWalk.getState()
+    const trail = useTrail.getState()
+    const outside = (walk.active && !walk.examining && !walk.talking) || (trail.leg && !trail.inspecting)
+    if (outside) weatherTime.current += Math.min(delta,.1)
+    const phase = weatherTime.current % 94
+    const squall = outside && phase > 29 && phase < 49 ? .56 * Math.sin((phase-29)*Math.PI/20)**2 : 0
 
     // sobe rápido (a rajada chega), assenta devagar (a areia demora a baixar)
     stormIntensity.value = THREE.MathUtils.damp(
       stormIntensity.value,
-      raging ? 1 : 0,
+      raging ? 1 : squall,
       raging ? 0.9 : 0.35,
       delta,
     )

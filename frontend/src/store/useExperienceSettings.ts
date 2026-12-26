@@ -18,6 +18,7 @@ interface ExperienceSettings {
 
 const motionKey = 'retsu-motion-v1'
 const qualityKey = 'retsu-quality-v1'
+const timeKey = 'retsu-light-v1'
 const textKey = 'retsu-text-v1'
 
 function option(key: string) {
@@ -34,6 +35,11 @@ function initialMotion() {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
+function initialTime(): TimeOfDay {
+  const saved = option(timeKey)
+  return saved === 'night' || saved === 'day' || saved === 'sunset' ? saved : 'cycle'
+}
+
 function initialQuality(): Quality {
   const saved = option(qualityKey)
   if (saved === 'balanced' || saved === 'cinematic') return saved
@@ -42,7 +48,7 @@ function initialQuality(): Quality {
 
 export const useExperienceSettings = create<ExperienceSettings>((set) => ({
   quality: initialQuality(),
-  timeOfDay: 'sunset',
+  timeOfDay: initialTime(),
   reducedMotion: initialMotion(),
   autoTour: true,
   largeText: option(textKey) === 'large',
@@ -50,7 +56,10 @@ export const useExperienceSettings = create<ExperienceSettings>((set) => ({
     remember(qualityKey, quality)
     set({ quality })
   },
-  setTimeOfDay: (timeOfDay) => set({ timeOfDay }),
+  setTimeOfDay: timeOfDay => {
+    remember(timeKey, timeOfDay)
+    set({ timeOfDay })
+  },
   setReducedMotion: (reducedMotion) => {
     remember(motionKey, reducedMotion ? 'pause' : 'play')
     set({ reducedMotion })

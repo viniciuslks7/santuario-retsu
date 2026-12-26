@@ -1,6 +1,7 @@
 import { useStoneTexture } from '../../lib/useStoneTexture'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
+import { skyLight } from '../../lib/storm'
 import { useFrame } from '@react-three/fiber'
 import { duneHeight, duneSegments, duneSurfaceHeight } from '../../lib/dunes'
 import { useExperienceSettings } from '../../store/useExperienceSettings'
@@ -54,9 +55,10 @@ function StoneLanterns({ placements }: { placements: LanternPlacement[] }) {
     finials: placements.map((placement) => lanternPiece(placement, 0, 2.15, 0)),
   }), [placements])
   useFrame((_, delta) => {
-    if (!flame.current || reducedMotion) return
-    time.current += Math.min(delta, .05)
-    flame.current.emissiveIntensity = 1.8 + Math.sin(time.current * 3) * .25 + Math.sin(time.current * 7) * .1
+    if (!flame.current) return
+    if (!reducedMotion) time.current += Math.min(delta, .05)
+    const flicker = Math.sin(time.current * 3) * .25 + Math.sin(time.current * 7) * .1
+    flame.current.emissiveIntensity = .025 + skyLight.lamps * (2.4 + flicker)
   })
   return (
     <>

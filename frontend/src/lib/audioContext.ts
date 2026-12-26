@@ -1,3 +1,5 @@
+import { create } from 'zustand'
+
 /**
  * AudioContext único compartilhado entre vento e armas — dois contextos
  * gastariam dois threads de áudio à toa. Criado sob demanda: a política de
@@ -16,14 +18,14 @@ export function getAudioContext(): AudioContext {
 
 // Mute global — espelha o toggle "som" do Hud. O vento tem o próprio master
 // gain (fade suave), mas os one-shots das armas conferem esta flag.
-let soundEnabled = false
+export const useSoundEnabled = create<boolean>(() => false)
 
 export function setSoundEnabled(enabled: boolean) {
-  soundEnabled = enabled
+  useSoundEnabled.setState(enabled, true)
 }
 
 export function isSoundEnabled(): boolean {
-  return soundEnabled
+  return useSoundEnabled.getState()
 }
 
 /** Buffer de ruído branco — base comum do vento e do "shing" das armas. */
