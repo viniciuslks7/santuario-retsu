@@ -1,3 +1,4 @@
+import { useWalkTiles } from './walkBatches'
 import { Flagstones } from './landmarks/Flagstones'
 import { useStoneTexture } from '../../lib/useStoneTexture'
 import { useEffect, useMemo, useRef } from 'react'
@@ -186,7 +187,8 @@ function HorizonRidges() {
     return geo
   }, [])
   useEffect(() => () => geometry.dispose(), [geometry])
-  return <mesh geometry={geometry} receiveShadow><meshStandardMaterial vertexColors roughness={1} side={THREE.DoubleSide} /></mesh>
+  const ridge = useWalkTiles(geometry, 32)
+  return <mesh ref={ridge} geometry={geometry} receiveShadow><meshStandardMaterial vertexColors roughness={1} side={THREE.DoubleSide} /></mesh>
 }
 
 /** Locally generated ripples: no reflection render target or external textures. */

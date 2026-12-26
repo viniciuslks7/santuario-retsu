@@ -3,6 +3,7 @@ import { OrbitControls } from '@react-three/drei'
 import type { EffectComposer as Composer } from 'postprocessing'
 import { useThree } from '@react-three/fiber'
 import { CameraRig } from './CameraRig'
+import { WalkBatches, useWalkBatches } from './walkBatches'
 import { DesertEnvironment, DesertReflections } from './DesertEnvironment'
 import { Footprints } from './Footprints'
 import { TrailRemains } from './TrailRemains'
@@ -134,6 +135,7 @@ export function Experience({ onBranchLoading }: { onBranchLoading: (loading: boo
   const activateFortress = useFortress((s) => s.activate)
   const postcard = lia && !free && started
   const interior = started && !free && field
+  const batches = useWalkBatches(!cinematic && (freeWalk || !!leg) && !fortressRoom && !postcard && !interior)
   const loading = <BranchLoading setLoading={onBranchLoading} />
 
   return (
@@ -151,7 +153,9 @@ export function Experience({ onBranchLoading }: { onBranchLoading: (loading: boo
         : <StoneTextureContext.Provider value={stone}>
           <GardenPath showDish={leg?.to !== 'oasis' || leg.from !== 'gate' || free} walking={Boolean(freeWalk || leg)} reduced={reducedMotion} cinematic={cinematic} />
           {(freeWalk || leg) && <Suspense fallback={null}><Residents /></Suspense>}
-          <DesertWorld reducedMotion={reducedMotion} cinematic={cinematic} />
+          <WalkBatches.Provider value={batches}>
+            <DesertWorld reducedMotion={reducedMotion} cinematic={cinematic} />
+          </WalkBatches.Provider>
         </StoneTextureContext.Provider>}
       {leg && started && !free && !interior && !postcard && <TrailWalkingScene key={leg.from + ':' + leg.to} leg={leg} />}
       {freeWalk && free && <FreeWalkScene />}

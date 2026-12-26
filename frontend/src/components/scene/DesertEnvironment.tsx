@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Environment, Lightformer } from '@react-three/drei'
 import { makeSkyUniforms, skyFragment, skyVertex } from './DesertSky'
+import { useWalkTiles } from './walkBatches'
 import { makeSandSurface } from './SandSurface'
 import { DUNE_EXTENT, duneHeight, duneSegments } from '../../lib/dunes'
 import { emitSandBurst } from '../../lib/sandBurst'
@@ -131,6 +132,7 @@ export function DesertEnvironment() {
   })
   const light = useRef(storyLight ?? 0)
   const dunes = useDuneGeometry(duneSegments(cinematic))
+  const ground = useWalkTiles(dunes, 22)
   const sandTexture = useMemo(() => makeSandSurface(), [])
   const sandRef = useRef<THREE.MeshStandardMaterial>(null)
   useEffect(() => () => dunes.dispose(), [dunes])
@@ -262,7 +264,7 @@ export function DesertEnvironment() {
       {/* Clique raso na areia (sem arrasto de órbita) volta pra visão geral
           e levanta um jato de poeira no ponto tocado */}
       <mesh
-        geometry={dunes}
+        ref={ground} geometry={dunes}
         visible={!lookingAtSky}
         rotation-x={-Math.PI / 2}
         receiveShadow

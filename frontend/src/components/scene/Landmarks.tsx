@@ -1,3 +1,4 @@
+import { useWalkTiles } from './walkBatches'
 import { GardenLife } from './garden/GardenLife'
 import { useStoneTexture } from '../../lib/useStoneTexture'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -215,57 +216,44 @@ function Stub({ scale }: { scale: number }) {
   )
 }
 
-/** Costelas de um colosso morto, meio enterradas na duna — arcos decrescentes. */
+/** As seis costelas e a espinha compartilham um único material de osso. */
 function Ribcage({ scale = 1 }: { scale?: number }) {
-  const bone = <meshStandardMaterial color="#b3a58c" roughness={0.9} flatShading />
-  return (
-    <group scale={scale}>
-      {Array.from({ length: 6 }, (_, i) => {
-        const s = 1 - i * 0.11
-        return (
-          <mesh key={i} position={[0, -0.6, i * 2.1]} rotation={[0, 0, 0.12 * (i % 2 === 0 ? 1 : -1)]} castShadow>
-            <torusGeometry args={[4.4 * s, 0.32 * s, 7, 20, Math.PI * 0.92]} />
-            {bone}
-          </mesh>
-        )
-      })}
-      {/* espinha ligando os arcos */}
-      <mesh position={[0, 3.4, 5.2]} rotation-x={Math.PI / 2} castShadow>
-        <cylinderGeometry args={[0.35, 0.42, 12.5, 8]} />
-        {bone}
-      </mesh>
-      {/* crânio tombado à frente */}
-      <mesh position={[1.2, -0.2, -3.4]} rotation={[0.4, 0.9, 0.2]} castShadow>
-        <dodecahedronGeometry args={[1.5]} />
-        {bone}
-      </mesh>
-    </group>
-  )
+  const bones = useMemo(() => {
+    const ribs = Array.from({ length: 6 }, (_,i) => {
+      const s = 1 - i * .11
+      return new THREE.TorusGeometry(4.4*s, .32*s, 7, 20, Math.PI*.92)
+        .rotateZ(i % 2 ? -.12 : .12).translate(0,-.6,i*2.1)
+    })
+    const spine = new THREE.CylinderGeometry(.35,.42,12.5,8).rotateX(Math.PI/2).translate(0,3.4,5.2)
+    const skull = new THREE.DodecahedronGeometry(1.5).rotateZ(.2).rotateY(.9).rotateX(.4).translate(1.2,-.2,-3.4)
+    skull.setIndex(Array.from({ length: skull.attributes.position.count }, (_,i) => i))
+    return mergeLandmarkParts([...ribs,spine,skull])
+  }, [])
+  useEffect(() => () => bones.dispose(), [bones])
+  const ref = useWalkTiles(bones,70)
+  return <mesh ref={ref} geometry={bones} scale={scale} castShadow>
+    <meshStandardMaterial color="#b3a58c" roughness={.9} flatShading />
+  </mesh>
 }
 
-/** Árvore petrificada: tronco torto + galhos nus, tudo flatShading. */
-function PetrifiedTree({ scale = 1, bend = 0.2 }: { scale?: number; bend?: number }) {
-  const barkMat = <meshStandardMaterial color="#3d332b" roughness={1} flatShading />
-  return (
-    <group scale={scale}>
-      <mesh position={[0, 1.6, 0]} rotation-z={bend} castShadow>
-        <cylinderGeometry args={[0.16, 0.34, 3.4, 6]} />
-        {barkMat}
-      </mesh>
-      <mesh position={[0.5, 3.0, 0.1]} rotation-z={bend + 0.7} castShadow>
-        <cylinderGeometry args={[0.05, 0.12, 1.7, 5]} />
-        {barkMat}
-      </mesh>
-      <mesh position={[-0.35, 3.2, -0.1]} rotation={[0.2, 0, bend - 0.85]} castShadow>
-        <cylinderGeometry args={[0.04, 0.1, 1.4, 5]} />
-        {barkMat}
-      </mesh>
-      <mesh position={[0.15, 3.9, 0.25]} rotation={[0.5, 0, bend + 0.25]} castShadow>
-        <cylinderGeometry args={[0.03, 0.07, 1.1, 5]} />
-        {barkMat}
-      </mesh>
-    </group>
-  )
+const trees = [
+  [52,-38,1.4,.24], [57,-30,1,-.18], [48,-25,.8,.4],
+  [63,-40,1.25,.1], [55,-48,.9,-.32], [44,-33,.7,.18],
+] as const
+
+/** Um lote para a floresta petrificada do Leste, com um recorte por árvore. */
+function PetrifiedGrove() {
+  const wood = useMemo(() => mergeLandmarkParts(trees.flatMap(([x,z,s,bend],i) => [
+    new THREE.CylinderGeometry(.16,.34,3.4,6).rotateZ(bend).translate(0,1.6,0),
+    new THREE.CylinderGeometry(.05,.12,1.7,5).rotateZ(bend+.7).translate(.5,3,.1),
+    new THREE.CylinderGeometry(.04,.1,1.4,5).rotateZ(bend-.85).rotateX(.2).translate(-.35,3.2,-.1),
+    new THREE.CylinderGeometry(.03,.07,1.1,5).rotateZ(bend+.25).rotateX(.5).translate(.15,3.9,.25),
+  ].map(limb => limb.scale(s,s,s).rotateY(i*1.3).translate(x,duneHeight(x,z)-.15,z)))),[])
+  useEffect(() => () => wood.dispose(), [wood])
+  const ref = useWalkTiles(wood,84)
+  return <mesh ref={ref} geometry={wood} castShadow>
+    <meshStandardMaterial color="#3d332b" roughness={1} flatShading />
+  </mesh>
 }
 
 /** Atalaia arruinada no horizonte oposto à Biblioteca — contrapeso da composição. */
@@ -312,17 +300,7 @@ export function Landmarks() {
       <group position={[-40, duneHeight(-40, -26), -26]} rotation-y={1.15}>
         <Ribcage scale={1.15} />
       </group>
-      {/* floresta petrificada do Leste — o passeio do Haruki */}
-      {(
-        [
-          [52, -38, 1.4, 0.24], [57, -30, 1.0, -0.18], [48, -25, 0.8, 0.4],
-          [63, -40, 1.25, 0.1], [55, -48, 0.9, -0.32], [44, -33, 0.7, 0.18],
-        ] as const
-      ).map(([x, z, s, bend], i) => (
-        <group key={i} position={[x, duneHeight(x, z) - 0.15, z]} rotation-y={i * 1.3}>
-          <PetrifiedTree scale={s} bend={bend} />
-        </group>
-      ))}
+      <PetrifiedGrove />
       {ruins.map((r, i) => (
         <group key={i} position={r.pos} rotation-y={r.rot}>
           {r.kind === 'torii' && <Torii scale={r.scale} />}

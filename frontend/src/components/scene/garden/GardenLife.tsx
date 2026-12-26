@@ -4,6 +4,7 @@ import { DoubleSide, Group, InstancedMesh, Object3D } from 'three'
 import { gustStrength, stormIntensity } from '../../../lib/storm'
 import { useExperienceSettings } from '../../../store/useExperienceSettings'
 import { SceneryInstances, type SceneryPiece } from '../SceneryInstances'
+import { useWalkTiles } from '../walkBatches'
 import { growGarden } from './grove'
 
 function bridgePieces() {
@@ -58,6 +59,8 @@ function FallingPetals() {
 export function GardenLife({ compact }: { compact: boolean }) {
   const tree = useMemo(()=>growGarden(compact),[compact])
   useEffect(()=>()=>{tree.grove.dispose(); tree.crown.dispose(); tree.pond.dispose()},[tree])
+  const trunk = useWalkTiles(tree.grove, 48)
+  const canopy = useWalkTiles(tree.crown, 48)
   const sway = useRef<Group>(null)
   const still = useExperienceSettings(s=>s.reducedMotion)
   useFrame(({clock})=>{
@@ -67,11 +70,11 @@ export function GardenLife({ compact }: { compact: boolean }) {
     sway.current.rotation.z = still ? 0 : .007*Math.cos(.87*t)
   })
   return <>
-    <mesh geometry={tree.grove} castShadow receiveShadow>
+    <mesh ref={trunk} geometry={tree.grove} castShadow receiveShadow>
       <meshLambertMaterial vertexColors side={DoubleSide} />
     </mesh>
     <group ref={sway}>
-      <mesh geometry={tree.crown} castShadow>
+      <mesh ref={canopy} geometry={tree.crown} castShadow>
         <meshLambertMaterial vertexColors side={DoubleSide} emissive="#6e2039" emissiveIntensity={.26} />
       </mesh>
     </group>

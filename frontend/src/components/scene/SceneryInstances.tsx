@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import { registerInstances, WalkBatches } from './walkBatches'
+import { useContext, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { Color, InstancedMesh, Object3D } from 'three'
 
 type Vector = [number, number, number]
@@ -18,6 +19,7 @@ export function SceneryInstances({ pieces, children, color, castShadow, receiveS
   receiveShadow?: boolean
 }) {
   const ref = useRef<InstancedMesh>(null)
+  const batches = useContext(WalkBatches)
 
   useLayoutEffect(() => {
     const mesh = ref.current
@@ -36,7 +38,8 @@ export function SceneryInstances({ pieces, children, color, castShadow, receiveS
     mesh.instanceMatrix.needsUpdate = true
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
     mesh.computeBoundingSphere()
-  }, [pieces, color])
+    if (batches && pieces.length >= 8) return registerInstances(batches,mesh)
+  }, [pieces, color, batches])
 
   return <instancedMesh ref={ref} args={[undefined, undefined, pieces.length]} castShadow={castShadow} receiveShadow={receiveShadow}>
     {children}

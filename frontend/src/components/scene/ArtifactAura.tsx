@@ -1,4 +1,5 @@
-import { useMemo, useRef } from 'react'
+import { useCallback, useContext, useLayoutEffect, useMemo, useRef } from 'react'
+import { WalkBatches } from './walkBatches'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { useExperienceSettings } from '../../store/useExperienceSettings'
@@ -113,11 +114,10 @@ export function ArtifactAura({ id, color }: { id: string; color: string }) {
     [cfg.count],
   )
 
-  useFrame(({ camera }, delta) => {
+  const batches = useContext(WalkBatches)
+  const paint = useCallback((camera: THREE.Camera) => {
     const mesh = meshRef.current
     if (!mesh) return
-    boostRef.current = THREE.MathUtils.damp(boostRef.current, lit ? 1 : 0, 4, delta)
-    if (!reducedMotion) timeRef.current += delta * (1 + boostRef.current * 1.4)
     const t = timeRef.current
     if (!cfg.boxy) {
       mesh.getWorldQuaternion(worldQuat)
@@ -211,7 +211,34 @@ export function ArtifactAura({ id, color }: { id: string; color: string }) {
     if (matRef.current) {
       matRef.current.opacity = Math.min(1, cfg.opacity * (0.75 + boostRef.current * 0.6))
     }
+  }, [billQuat, cfg, dummy, seeds, worldQuat])
+
+  // Keep the clock running off screen. The first visible frame samples the
+  // current phase instead of playing catch-up or restarting the particles.
+  useFrame(({ camera }, delta) => {
+    boostRef.current = THREE.MathUtils.damp(boostRef.current, lit ? 1 : 0, 4, delta)
+    if (!reducedMotion) timeRef.current += delta * (1 + boostRef.current * 1.4)
+    if (!batches) paint(camera)
   })
+
+  useLayoutEffect(() => {
+    const mesh = meshRef.current
+    if (!mesh || !batches) return
+    // Ash has the widest envelope: radius 1.6 + drift .25, height 1.9,
+    // plus the size of the billboard. Include the full orbit on every turn.
+    const sphere = new THREE.Sphere()
+    const update = (_vp: THREE.Matrix4, view: THREE.Frustum, camera: THREE.Camera) => {
+      sphere.center.setFromMatrixPosition(mesh.matrixWorld)
+      sphere.radius = 3 * mesh.matrixWorld.getMaxScaleOnAxis()
+      mesh.visible = view.intersectsSphere(sphere)
+      if (mesh.visible) paint(camera)
+    }
+    batches.add(update)
+    return () => {
+      batches.delete(update)
+      mesh.visible = true
+    }
+  }, [batches, paint])
 
   return (
     <instancedMesh
