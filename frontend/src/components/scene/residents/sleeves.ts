@@ -1,36 +1,99 @@
 import type { EncounterId } from '../../../data/expedition'
 import { residents } from '../../../data/residents'
 import { Parts, type Point } from '../paintedParts'
+import { hand } from './hands'
 
 const gold = '#d6a657'
 const linen = '#dfc891'
 const tau = Math.PI*2
 
-function hand(arm: Parts, side: number, skin: string, grasp: boolean) {
-  const x = side*.015
-  // Preserve the prop socket under the palm, at the first crease of the fingers.
-  arm.ball(skin,[x,-.558,.135],[.044,.064,.039],[-.31,0,0])
-  for (let i=0;i<4;i++) {
-    const y = -.566-i*.018, z = .137+.005*i
-    const flex = grasp ? .029 : .018
-    arm.sweep(skin,[x+side*.026,y+.006,z],[x+side*.035,y-.021,z+.051],
-      [x-side*flex,y-.019,z+.037],.012-i*.00065,.013,.64)
+// Vertical sections share the anatomical elbow in arm.ts. The slight tilt of
+// the rings follows the tendons, so the wrist does not narrow to a tube.
+function forearm(arm: Parts, id: EncounterId, side: number) {
+  const { skin, lining } = residents[id]
+  const profile = [
+    [.016,-.561,.137,.034], [.02,-.521,.118,.041], [.025,-.482,.099,.046],
+    [.037,-.413,.067,.058], [.045,-.367,.048,.066], [.051,-.316,.031,.07],
+    [.048,-.266,.025,.073], [.034,-.16,.013,.079], [.024,-.061,0,.069],
+  ]
+  arm.surface(skin,10,profile.length-1,true,(u,v) => {
+    const [x,y,z,r] = profile[Math.round(v*(profile.length-1))]
+    const depth = r*Math.cos(tau*u)
+    return [side*x+r*Math.sin(tau*u),y+depth*(1-v)*.38,z+depth]
+  },(u,t)=>.81+.17*Math.cos(tau*u)+.15*(1-t))
+
+  const wrapped = id==='ranmaru'||id==='kyoya'||id==='chosen'||id==='haruki'
+  const iron = id==='iwao'
+  const travel = id==='chosen'
+  const silk = id==='lara'||id==='mizuki'
+  const at = (a:number,t:number,r:number):Point => {
+    const depth=r*Math.cos(a)
+    return [side*(.051-.036*t)+r*Math.sin(a),-.316-.249*t+.4*depth,.031+.106*t+depth]
   }
-  arm.sweep(skin,[x-side*.018,-.539,.141],[x-side*.046,-.565,.171],
-    [x-side*.005,-.58,.183],.018,.019,.48)
+  const band = (color:string,t:number,height:number,r:number,tilt=0) =>
+    arm.surface(color,12,1,true,(u,v)=>at(tau*u,t-height*v+tilt*Math.sin(tau*u),r+.026*height*v),
+      u=>.86+.15*Math.cos(tau*u))
+  if(wrapped){
+    const fabric=travel ? '#615059' : id==='kyoya' ? '#c4a678' : linen
+    const edge=travel ? '#3d3037' : '#7e603e'
+    for(let i=0;i<5;i++){
+      const t=.379+i*.124, r=.08-.031*t
+      const tilt=(i%2 ? 1:-1)*side*.071
+      band(fabric,t+.038,.202,r+.003,tilt)
+      band(edge,t+.025,.022,r+.006,tilt)
+    }
+  }
+  if (travel) {
+    // Chosen wears a pair of weathered leather bindings, never a jewel.
+    for(const j of [0,1]){
+      const t=.192+j*.042
+      arm.surface('#60474a',12,3,true,(u,v)=>{
+        const r=.074+.008*Math.sin(v*Math.PI)
+        return [side*.039+r*Math.sin(tau*u),
+          -t-.031*(1-v)+side*.012*Math.sin(tau*u),.02+r*Math.cos(tau*u)]
+      })
+    }
+    band('#87635c',.878,.051,.057)
+    return
+  }
+  if(id==='ranmaru' || id==='kyoya'){
+    // Matching crossed repairs at the site of the brothers' missing stones.
+    for(const sign of [-1,1]) arm.surface(id==='kyoya' ? '#623346':'#913c28',4,1,false,
+      (u,v)=>at(.39*side+(u-.5)*1.12,.748+sign*(u-.5)*.19-v*.039,.066))
+    return
+  }
+  if(iron){
+    band('#774b32',.88,.531,.059)
+    for(const t of [.367,.469,.891])band(gold,t,.058,.094-.036*t)
+  } else {
+    band(id==='tsumugi' ? '#943459':id==='setsuna' ? '#485372':'#6e3d2b',.833,.159,.057)
+    for(const t of [.697,.84])band(gold,t,.026,.083-.028*t)
+    if(silk) band(lining,.9,.034,.053)
+  }
+  // The seven remaining anchors have a burnished bezel around a cut gold
+  // centre. Both wrists use the same four ridges as the clan's seal.
+  const r = iron ? .072 : .062
+  const half = iron ? .148 : .113
+  const stone = (u:number,scale:number,h:number) =>
+    at(.43*side - .523*scale*Math.sin(tau*u),.739-half*scale*Math.cos(tau*u),r+h)
+  const rim = (color:string,outer:number,inner:number,h0:number,h1:number) =>
+    arm.surface(color,8,1,true,(u,v)=>stone(u,v?inner:outer,v?h1:h0),
+      u=>.91+.28*Math.cos(2*tau*u))
+  rim('#6e3b2b',1,.87,-.009,.002)
+  rim('#f5c45d',.87,.7,.002,.007)
+  rim('#a85621',.7,.62,.007,.006)
+  rim('#ffbc2b',.62,.016,.006,.02)
+  arm.surface('#fff0a7',2,1,false,(u,v)=>stone((u-.5)*.253,.01+.52*(1-v),.012+.009*v))
 }
 
-export function sleeve(id: EncounterId, side: number) {
-  const { skin, coat, lining } = residents[id]
+export function sleeve(id: EncounterId, side: number, holding = false) {
+  const { coat, lining } = residents[id]
   const arm = new Parts()
-  const elbow: Point = [side*.051,-.316,.031]
-  const palm: Point = [side*.015,-.565,.137]
   const billow = ['lara','setsuna','tsumugi','mizuki','raizo'].includes(id)
-  const wrapped = ['ranmaru','chosen','kyoya','haruki'].includes(id)
   const rolled = id === 'ranmaru' || id === 'kyoya' || id === 'haruki'
   const bare = id === 'chosen'
   const silk = id === 'lara' || id === 'mizuki'
-  const cuff = bare ? -.128 : rolled ? -.248 : billow ? -.394 : -.304
+  const cuff = bare ? -.133 : rolled ? -.24 : billow ? -.394 : -.284
   const width = bare ? .096 : billow ? .148 : .114
   const cloth = id === 'raizo' && side < 0 ? '#503d31' : coat
   const edge = id === 'haruki' || id === 'ranmaru' ? linen : id === 'raizo' ? '#836448' : lining
@@ -40,17 +103,27 @@ export function sleeve(id: EncounterId, side: number) {
     const opening = 1-t
     const ripple = Math.sin(6*a + t*1.3)
     const arch = Math.sin(Math.min(1,opening*4)*Math.PI/2)
-    const radius = (.021 + arch*(.084+(width-.105)*opening**2)) *
-      (1+.053*ripple+.06*Math.sin(t*13-a)) + inset
-    const crest = billow ? -.039 : -.009
-    const y = cuff + (.105-cuff)*t + crest*opening**3*(1-Math.cos(a))
+    const flare = billow ? .016*Math.sin(a*3+side*.5) : .007*Math.sin(3*a)
+    const radius = (.009 + arch*(.096+(width-.105)*opening**2)) *
+      (1+.041*ripple+.057*Math.sin(t*13-a)) + inset
+    const crest = billow ? -.034 : -.009
+    const y = cuff + (.105-cuff)*t + opening**3*(crest*(1-Math.cos(a))+flare)
+    // Shorten the inside of the bend and lengthen the hanging back fold.
+    const fold = billow ? .22*Math.max(0,Math.cos(a))*Math.sin(opening*Math.PI) : 0
     return [side*.051*opening + radius*Math.sin(a),y,
-      opening*(.031+(billow ? .032:0)) + radius*Math.cos(a)*(1.13+.1*opening)]
+      opening*(.031+(billow ? .04:0)) + radius*Math.cos(a)*(1.09+.07*opening-fold)]
   }
-  arm.surface(cloth,18,8,true,(u,t)=>shape(tau*u,t), (u,t)=>.92+.15*Math.sin(6*tau*u+t*1.3))
-  // A recessed inner fabric instead of a flat disc over the end of the sleeve.
-  arm.surface('#3f2d32',18,1,true,(u,t)=>shape(tau*u,.098*(1-t),-(width-.048)*(1-t)))
-  arm.surface(edge,18,2,true,(u,t)=>shape(tau*u,(rolled ? .088:.057)*t,rolled ? .009:.004))
+  const columns = billow ? 18:16
+  arm.surface(cloth,columns,7,true,(u,t)=>shape(tau*u,t),
+    (u,t)=>.87+.17*Math.sin(6*tau*u+t*1.3)+.09*Math.sin(t*13-tau*u))
+  // Fold the cuff back over itself, then stitch the lining inside it.
+  arm.surface('#472637',columns,1,true,(u,t)=>shape(tau*u,.23*(1-t),-(width-.049)*(1-t)),
+    (_,v)=>.37+.5*v)
+  const hem = rolled ? .107 : .065
+  const lip = rolled ? .012 : .006
+  arm.surface(edge,columns,2,true,(u,t)=>shape(tau*u,hem*t,lip*(1.26-.48*Math.cos(Math.PI*t*2))),
+    (_,v)=>.8+.25*Math.sin(v*Math.PI))
+  arm.surface(rolled ? '#6a4237':edge,columns,1,true,(u,t)=>shape(tau*u,-.008+.016*t,lip*(.9-t)))
   if (silk || id === 'setsuna') {
     for (const row of [.073,.104]) arm.surface(silk?gold:'#e6dece',18,1,true,(u,t)=>shape(tau*u,row+t*.011,.004))
     if (silk) {
@@ -60,6 +133,12 @@ export function sleeve(id: EncounterId, side: number) {
       }
     }
   }
+  if(id==='tsumugi'||id==='kyoya'){
+    const thread=id==='kyoya' ? '#b97c8a':'#f9cfb7'
+    const seam=id==='tsumugi' ? .309:.138
+    for(let i=-5;i<=5;i++)arm.surface(thread,2,1,false,
+      (u,v)=>shape(.318*i+.181*u,seam+.049*u+v*.018,.009))
+  }
   if (id === 'iwao') {
     for (let j=0;j<3;j++) {
       const height=.074-j*.075
@@ -68,11 +147,12 @@ export function sleeve(id: EncounterId, side: number) {
         const r=.126+.013*(1-v)+.009*j+raise
         return [r*Math.sin(a)+side*.012*j,height+(v-1)*.083-.034*Math.sin(Math.PI*u),r*Math.cos(a)]
       }
-      arm.surface('#706064',14,3,false,(u,v)=>side>0?plate(u,v):plate(1-u,v))
-      arm.surface('#392731',14,1,false,(u,v)=>side>0?plate(u,v*.135,.002):plate(1-u,v*.135,.002))
+      arm.surface('#706064',10,2,false,(u,v)=>side>0?plate(u,v):plate(1-u,v))
+      arm.surface('#392731',10,1,false,(u,v)=>side>0?plate(u,v*.135,.002):plate(1-u,v*.135,.002))
       for (const u of [.11,.31,.55]) {
-        arm.limb('#b4472d',plate(u,.28,.004),plate(u,.98,.004),.007,.007)
-        arm.ball(gold,plate(u,.25,.005),[.009,.008,.009])
+        arm.surface('#b4472d',1,1,false,(w,t)=>plate(u+side*(w-.5)*.034,.28+t*.70,.008))
+        arm.surface(gold,3,1,false,(w,t)=>plate(u+side*(w-.5)*.046,
+          .264+(t-.5)*.263*Math.sin(.24+w*2.65),.01))
       }
     }
   }
@@ -84,37 +164,14 @@ export function sleeve(id: EncounterId, side: number) {
     // A repaired patch with visible hand stitching.
     const patch = (u:number,t:number) => shape((u-.5)*1.27+side*.51,.24+.273*t+.053*(u-.5),.006)
     arm.surface('#bd9153',5,3,false,patch)
-    for (let i=0;i<4;i++) {
-      const u=i*.25+.03
-      arm.limb('#48372b',patch(u,.95),patch(u+.16,1.08),.0028,.0028)
+    for (let i=0;i<5;i++) for(const seam of [.03,.95]){
+      arm.surface('#543830',1,1,false,(u,v) => {
+        const a=.2*i+u*.095
+        return shape((a-.5)*1.27+side*.51,.24+.273*(seam+.116*u+.063*v)+.053*(a-.5),.012)
+      })
     }
   }
-  arm.limb(skin,[side*.027,-.075,0],elbow,.078,.071)
-  arm.ball(skin,elbow,[.073,.082,.077])
-  arm.limb(skin,elbow,palm,.073,.043)
-  if (bare) {
-    for (let j=0;j<2;j++) {
-      const t=.192+j*.042
-      arm.limb('#60474a',[side*(t*.1+.02),-t,t*.119-.01],[side*(t*.1+.023),-t-.03,t*.119-.006],.089,.087)
-    }
-  }
-  const at = (t:number):Point=>[elbow[0]-.036*t*side,elbow[1]-.249*t,elbow[2]+.106*t]
-  if (wrapped) {
-    const fabric = id==='chosen' ? '#615059' : linen
-    for (let i=0;i<6;i++) {
-      const t=.25+i*.101, r=.081-.029*t
-      arm.limb(fabric,at(t),at(t+.116),r,r-.004)
-      arm.limb(id==='chosen'?'#413339':'#b2956b',at(t),at(t+.011),r+.001,r+.001)
-    }
-  } else if (id==='iwao') {
-    arm.limb('#775036',at(.34),at(.864),.081,.065)
-    for (const t of [.33,.443,.81]) arm.limb(gold,at(t),at(t+.053),.092-t*.028,.09-t*.028)
-    arm.ball(gold,[side*.043,-.463,.157],[.033,.038,.01],[-.29,0,0])
-  } else {
-    const band = id==='tsumugi' ? '#a34d66' : gold
-    arm.limb(band,at(.695),at(.809),.059,.058)
-    if (silk) arm.limb(gold,at(.829),at(.857),.057,.056)
-  }
-  hand(arm,side,skin,side<0 || id==='mizuki')
+  forearm(arm,id,side)
+  hand(arm,id,side,holding)
   return arm.merge()
 }
