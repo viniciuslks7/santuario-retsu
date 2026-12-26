@@ -1,6 +1,8 @@
 import { DoubleSide } from 'three'
 import { PATH_STORIES, type PathId } from '../../data/pathStories'
 import { usePathChoices } from '../../store/usePathChoices'
+import { TrailRibbon } from './garden/TrailRibbon'
+import { PathStone } from './garden/Porcelain'
 import { TrailWaymark } from './TrailWaymark'
 
 const brass = '#bf9760'
@@ -11,9 +13,7 @@ export function PathWaymark({ path }: { path: PathId }) {
   const { token, title } = PATH_STORIES[path]
   if (token === 'dish') return <TrailWaymark stop="oasis" saved={answer !== undefined} />
   return <group name={title}>
-    <mesh position-y={.2} castShadow receiveShadow>
-      <cylinderGeometry args={[.47, .63, .4, 8]} /><meshStandardMaterial color="#816e5d" roughness={.95} flatShading />
-    </mesh>
+    <PathStone small />
     <group position-y={.41}>
       {token === 'paper' && <group rotation-y={-.28}>
         <mesh position-y={.022}><boxGeometry args={[.72,.044,.51]} /><meshStandardMaterial color="#87624e" /></mesh>
@@ -28,8 +28,7 @@ export function PathWaymark({ path }: { path: PathId }) {
         <mesh position-y={.43}><cylinderGeometry args={[.035,.065,.86,8]} /><meshStandardMaterial color="#665240" /></mesh>
         <mesh position={[.14,.84,0]}><boxGeometry args={[.40,.056,.06]} /><meshStandardMaterial color={brass} /></mesh>
         {token === 'ribbon' ? <group position={[.015,answer === 1 ? .25 : .76,0]} rotation-z={answer === 0 ? .08 : -.35}>
-          <mesh position-x={.23}><planeGeometry args={[.49,.17]} /><meshStandardMaterial color={path === 'bookmark' ? '#a94642' : '#be7447'} side={DoubleSide} /></mesh>
-          <mesh position={[.44,-.075,0]} rotation-z={-.29}><planeGeometry args={[.18,.13]} /><meshStandardMaterial color="#e0a16b" side={DoubleSide} /></mesh>
+          <TrailRibbon tint={path==='bookmark' ? '#a94642' : '#be7447'}/>
         </group> : <group position={[.27,.84,0]} rotation-z={answer === 0 ? .18 : 0}>
           <mesh position-y={-.15}><cylinderGeometry args={[.012,.012,.30,6]} /><meshStandardMaterial color="#79654a" /></mesh>
           <mesh position-y={-.36}><cylinderGeometry args={[.075,.17,.18,20,1,true]} /><meshStandardMaterial color={brass} side={DoubleSide} metalness={.52} roughness={.44} /></mesh>
