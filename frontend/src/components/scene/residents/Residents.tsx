@@ -21,9 +21,11 @@ import { bendElbow, elbowY, elbowZ, rigSleeve } from './arm'
 import { FootShadow } from './FootShadow'
 import { celMaterial, faceMaterial } from './ink'
 import { gardenJug, sewingThread } from './handwork'
+import { stances } from './stances'
 
 function Resident({ id, x, z, yaw }: { id: EncounterId; x: number; z: number; yaw: number }) {
   const style = residents[id]
+  const stance = stances[id]
   const { scene } = useGLTF(assetUrl('models/' + id + '.glb'))
   const reduced = useExperienceSettings(s => s.reducedMotion)
   const segments = useExperienceSettings(s => duneSegments(s.quality === 'cinematic'))
@@ -86,33 +88,47 @@ function Resident({ id, x, z, yaw }: { id: EncounterId; x: number; z: number; ya
     const turn = MathUtils.clamp(look*.56, -.68,.68)
     const facingDelta = yaw + look - turn - facing.current.rotation.y
     facing.current.rotation.y += Math.atan2(Math.sin(facingDelta),Math.cos(facingDelta)) * ease
-    head.current.rotation.y += (turn - head.current.rotation.y) * ease
 
     // A single acknowledgement on approach. A little hysteresis prevents repeated bows.
     const approach = arrival.current
     if (range < 4.8 && !approach.near) { approach.near = true; approach.at = t }
     if (range > 6.3) approach.near = false
     const salute = reduced ? 0 : Math.sin(Math.PI * MathUtils.clamp((t - approach.at - .22)/1.32,0,1))**2
+    // After the greeting, glance once at the memory, then look back up.
+    // Work at the jug and spool takes priority over the generic left hand.
+    const inspecting = !reduced && approach.near && (holding || jug.current)
+    const since = t - approach.at
+    const glance = inspecting ? MathUtils.smoothstep(since,1.45,1.98)
+      * (1-MathUtils.smoothstep(since,2.36,3.05)) * attentive : 0
+    const twist = stance.twist * (.73 + .27 * attentive)
+    const watch = id === 'mizuki' ? .145 : id === 'tsumugi' ? 0 : -.174
+    const gaze = MathUtils.clamp(turn - twist + watch*glance,-.72,.72)
+    head.current.rotation.y += (gaze - head.current.rotation.y) * ease
     const welcome = remembered ? attentive : 0
     const gardening = id === 'mizuki' || id === 'haruki'
     const bending = gardening ? .24 + beat*.10 : id === 'tsumugi' ? .12 : .018
     const bow = salute * (id === 'iwao' || id === 'setsuna' ? .14 : .057)
     const pitch = Math.atan2(camera.position.y - root.current.position.y - style.height*1.72, Math.max(range,1.4))
-    head.current.rotation.z = (id === 'haruki' ? .105 : -.041) * (welcome + .7*salute)
-    head.current.rotation.x = (1-attentive)*(id === 'haruki' ? .37 : .115) - MathUtils.clamp(pitch,-.19,.26)*attentive + bow*.56 + breath*.013
+    head.current.rotation.z = stance.tilt * (.32 + .52*welcome + .41*salute)
+    head.current.rotation.x = (1-attentive)*(id === 'haruki' ? .37 : .115) - MathUtils.clamp(pitch,-.19,.26)*attentive + bow*.56 + breath*.013 + .21*glance
+    torso.current.rotation.y = twist
     torso.current.rotation.x = bending * (1-attentive) + breath*.008 + bow
     torso.current.rotation.z = breath*.012
     torso.current.position.y = .932 + breath*.005
 
     // Shoulder and forearm move independently. Objects follow the palm, with the
     // lantern suspended vertically and the water jug tipping from its handle.
-    const left = gift ? -.32 - .29*attentive : id === 'iwao' ? -.15 : -.04 - .05*beat
-    const flexL = gift ? -.92 - .14*beat - .13*salute : id === 'iwao' ? -.69 : -.18 - .19*welcome
+    const lift = stance.lift * (glance + .36*salute)
+    const left = holding ? -.32 - .29*attentive - lift : id === 'iwao' ? -.15 : -.04 - .05*beat
+    const flexL = holding ? -.92 - .14*beat - .1*salute - .39*lift : id === 'iwao' ? -.69 : -.18 - .19*welcome
     sleeveL.current.rotation.set(left,gift ? .17 : .055,gift ? -.13 : -.115,'YXZ')
     bendElbow(armL.current, wristL.current, flexL)
     if (offered.current) {
       offered.current.rotation.x = -left - flexL - .10 + (id === 'chosen' ? (beat-.5)*.15 : .045*breath)
-      offered.current.rotation.y = id === 'lara' ? (beat-.5)*.34 : 0
+      const hanging = id === 'chosen' || id === 'setsuna' || id === 'haruki'
+      const swing = id === 'haruki' ? .156 : .063
+      offered.current.rotation.z = hanging ? .13 + (reduced ? 0 : swing*breath) : 0
+      offered.current.rotation.y = -twist + (id === 'lara' ? (beat-.5)*.34 : 0) - glance*.16
     }
     const right = gardening ? -.39 - .22*beat : id === 'tsumugi' ? -.38 : id === 'setsuna' ? -.28 : -.055
     const flexR = id === 'haruki' ? -.93 - salute*.7 : id === 'mizuki' ? -.92 + .14*beat
@@ -127,7 +143,7 @@ function Resident({ id, x, z, yaw }: { id: EncounterId; x: number; z: number; ya
       if (stitch.line.visible) stitch.stretch(torso.current,offered.current,wristR.current,t)
     }
     if (jug.current) {
-      const pour = choices.saucer === 1 ? .15 : .31 + .54*beat
+      const pour = choices.saucer === 1 ? .15 : .31 + .54*beat + glance*.21
       jug.current.rotation.set(-right-flexR+pour-.17, -.5, .24)
     }
     if (scarves.current) scarves.current.rotation.z = reduced ? 0 : (.14*gustStrength(t)+stormIntensity.value*.25)*Math.sin(t*2.5+phase)
@@ -136,7 +152,7 @@ function Resident({ id, x, z, yaw }: { id: EncounterId; x: number; z: number; ya
     if (flame && offered.current && skyLight.lamps > 0) {
       offered.current.localToWorld(shapes.material.uniforms.wick.value.set(0,-.167,.084))
     }
-    const closed = !reduced && (t + phase) % 4.28 < .125
+    const closed = !reduced && (t + phase) % stance.blinkPeriod < .125
     shapes.complexion.uniforms.portrait.value = closed ? shapes.shut : shapes.open
   })
   return <group ref={root} name={'Retsu · ' + id} position-y={duneSurfaceHeight(x,z,segments)}>
