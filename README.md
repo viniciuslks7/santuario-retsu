@@ -23,7 +23,11 @@ muda o enquadramento do cenário 3D e deixa uma lembrança no mapa.
 Ao concluir a conversa com Chosen, visite o santuário livremente pelo botão **Exploração livre**. As crônicas e os links antigos também dão acesso ao conteúdo de referência.
 
 - Arraste para orbitar; use a roda do mouse ou dois dedos para aproximar.
-- Em **Caminhar pelo santuário**, ande com `WASD`, mova o mouse para olhar e aperte `F` ao se aproximar de um lugar ou artefato. As setas ↑/↓ avançam e recuam, e ←/→ giram a câmera. No celular, segure o direcional, deslize para olhar e toque em **Interagir**. **Voltar à caminhada** retoma a visita no mesmo ponto e direção.
+- Em **Caminhar pelo santuário**, ande com `WASD`, segure `Shift` para correr e mova o mouse para olhar. As setas ↑/↓ avançam e recuam, e ←/→ giram a câmera. Abra o mapa com `M` para marcar um destino.
+- No celular, arraste o controle circular com um dedo e gire a câmera com o outro. Estique o controle além da borda para correr. **Passo contínuo** permite caminhar sem segurar o controle.
+- Aproxime-se de um dos dez personagens e toque em **Conversar** ou aperte `Q`. A tecla `F` interage com o lugar ou artefato próximo e também inicia conversas quando só há um personagem ao alcance. **Voltar à caminhada** mantém o ponto e a direção.
+- Cada uma das 15 trilhas deixa uma lembrança na paisagem e um assunto de conversa. Em **Caderneta → Atos**, confira suas escolhas e revisite quem tem algo a contar. Algumas combinações revelam uma cena extra.
+- No ciclo de luz, as lanternas se acendem ao anoitecer. Rajadas de areia apagam as pegadas. Toque no alto-falante durante a caminhada para ouvir os sinos, o papel no Arquivo e as aves dos Jardins.
 - Na caminhada, dois lampiões marcam uma passagem fora do círculo. A primeira visita registra o local no mapa, e as descobertas de cada sala ficam na caderneta da partida.
 - Escolha uma arma no cenário ou no catálogo para inspecionar e conhecer seu herdeiro.
 - Na inspeção, arraste a arma para girá-la; `Esc` retorna ao santuário.
@@ -75,6 +79,8 @@ Não requer chave de API, banco de dados, servidor pago ou domínio próprio.
 `npm run check:travessia` percorre as investigações, a câmara, os dois desfechos e as etapas de Lia, com uma passagem sem WebGL a 320 px.
 `npm run check:saves` verifica a migração de uma partida antiga e o isolamento entre partidas.
 `npm run check:free-walk` verifica caminhada, toque, rotação da arma e captura em PNG.
+`npm run check:residents` confere os dez personagens, os dois resultados de cada trilha, as cenas extras, o áudio direcional e a corrida com dois toques.
+`npm run check:paths` percorre os caminhos da história e da exploração livre por toque, incluindo a Biblioteca.
 `npm run check:fortress` percorre a areia até a entrada, aciona os três mecanismos no cenário, confere a carta na caderneta e testa a retomada e a perda de WebGL.
 Os testes usam o endereço local do Vite ou a URL fornecida em `RETSU_URL`.
 As capturas locais ficam em `frontend/artifacts/review`, fora do Git.

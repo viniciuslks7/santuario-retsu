@@ -93,6 +93,13 @@ async function storyPaths() {
   const record = '[data-notebook-path="letter"]'
   await tap(page, record + ' summary')
   assert.match(await page.$eval(record, el => el.innerText), /Abrir na guarita/)
+  await tap(page, record + ' .notebook-return')
+  await page.waitForSelector('[data-memory="letter"][open] p', { visible: true })
+  assert.match(await page.$eval('[data-memory="letter"]', el => el.innerText), /rachadura no vidro/)
+  assert.equal(!!await page.$('[data-secret="iwao"]'), routes.length === circuit.length)
+  await snapshot(page,'trilha-lembranca-iwao')
+  await tap(page, button('Encerrar conversa'))
+  console.log('Caderneta · carta, memória e condição da cena de Iwao')
   await ctx.close()
 }
 

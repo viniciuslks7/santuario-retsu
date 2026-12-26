@@ -22,6 +22,7 @@
     "check:travessia": "node scripts/travessia-check.mjs",
     "check:saves": "node scripts/save-shelf-check.mjs",
     "check:free-walk": "node scripts/free-walk-check.mjs",
+    "check:residents": "node scripts/resident-walk-check.mjs",
     "check:fortress": "node scripts/fortress-check.mjs"
   },
   "dependencies": {
