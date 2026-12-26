@@ -7,7 +7,7 @@ import { INVESTIGATIONS, INVESTIGATION_IDS, type InvestigationId, type Verdict }
 import { FORTRESS_NAME, FORTRESS_ROOMS, FORTRESS_STORY, SOLEIRA_LETTER } from '../../data/fortress'
 import { LIA_EPILOGUE_TITLE, LIA_SCENES, LIA_STAGES, liaLastLine } from '../../data/liaEpilogue'
 import { testimonies } from '../../data/trailVoices'
-import { PATH_STORIES, pathIds } from '../../data/pathStories'
+import { PATH_STORIES, pathIds, type PathId } from '../../data/pathStories'
 import { SITE_LABELS } from '../../lib/mapPosition'
 import { usePathChoices } from '../../store/usePathChoices'
 import { TRAIL_MARKS } from '../../data/trails'
@@ -172,7 +172,7 @@ function ActsPages({ answers, solved, completed, verdict, onVisit }: {
   solved: readonly InvestigationId[]
   completed: readonly ConstellationId[]
   verdict: Verdict | null
-  onVisit: (id: EncounterId) => void
+  onVisit: (id: EncounterId, path?: PathId) => void
 }) {
   const choices = usePathChoices(s => s.choices)
   const marks = useTrail((state) => state.marks)
@@ -243,8 +243,8 @@ function ActsPages({ answers, solved, completed, verdict, onVisit }: {
           <summary>{story.title}</summary>
           <small>{story.ends.map(site => SITE_LABELS[site]).join(' ↔ ')}</small>
           <p><strong>{story.options[answer]}</strong></p><p>{story.outcomes[answer]}</p>
-          {answers[speaker] !== undefined && <button className="notebook-return" onClick={() => onVisit(speaker)}>
-            Voltar a {ENCOUNTERS[speaker].name.split(' ')[0]} para perguntar sobre a trilha <span aria-hidden="true">↗</span>
+          {answers[speaker] !== undefined && <button className="notebook-return" onClick={() => onVisit(speaker, id)}>
+            Perguntar a {ENCOUNTERS[speaker].name.split(' ')[0]} sobre a trilha <span aria-hidden="true">↗</span>
           </button>}
         </details>
       })}
@@ -273,7 +273,7 @@ function ActsPages({ answers, solved, completed, verdict, onVisit }: {
 
 export function ExpeditionNotebook({ onClose, onVisit }: {
   onClose: () => void
-  onVisit: (id: EncounterId) => void
+  onVisit: (id: EncounterId, path?: PathId) => void
 }) {
   const answers = useExpedition((state) => state.answers)
   const active = useExpedition((state) => state.active)
@@ -319,9 +319,9 @@ export function ExpeditionNotebook({ onClose, onVisit }: {
     onClose()
   }
 
-  function visit(id: EncounterId) {
+  function visit(id: EncounterId, path?: PathId) {
     close(false)
-    onVisit(id)
+    onVisit(id, path)
   }
 
   return <dialog ref={dialog} className="expedition-notebook" aria-labelledby={prefix + '-title'}

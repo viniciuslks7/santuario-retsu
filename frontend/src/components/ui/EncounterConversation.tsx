@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ENCOUNTER_DIALOGUES, type DialogueQuestion } from '../../data/encounterDialogues'
+import type { PathId } from '../../data/pathStories'
 import type { EncounterId } from '../../data/expedition'
 import { dialogueReply } from '../../lib/dialogueReply'
 import { playExpeditionCue } from '../../lib/expeditionAudio'
@@ -9,7 +10,9 @@ import { TrailVoices } from './TrailVoices'
 import { NarrationButton } from './NarrationButton'
 import './encounter-conversation.css'
 
-export function EncounterConversation({ encounter, close, inWalk }: { encounter: EncounterId; close: () => void; inWalk?: boolean }) {
+export function EncounterConversation({ encounter, close, inWalk, initialPath }: {
+  encounter: EncounterId; close: () => void; inWalk?: boolean; initialPath?: PathId
+}) {
   const answers = useExpedition((s) => s.answers)
   const saved = useDialogues((s) => s.records[encounter])
   const [question, setQuestion] = useState<DialogueQuestion>()
@@ -17,10 +20,20 @@ export function EncounterConversation({ encounter, close, inWalk }: { encounter:
   const focus = useRef<HTMLHeadingElement>(null)
   const reply = useRef<HTMLParagraphElement>(null)
   const justAnswered = useRef(false)
+  const requested = useRef(initialPath)
   const savedChoice = question && saved?.[question.id]
   const line = question && savedChoice !== undefined ? dialogueReply(question, savedChoice, answers) : ''
 
   useEffect(() => {
+    if (requested.current) {
+      const memory = focus.current?.closest('.encounter-talk')?.querySelector<HTMLDetailsElement>('[data-memory="' + requested.current + '"]')
+      requested.current = undefined
+      if (memory) {
+        memory.open = true
+        memory.querySelector('summary')?.focus({ preventScroll: true })
+        return
+      }
+    }
     focus.current?.focus({ preventScroll: true })
     focus.current?.closest('.quest-script')?.scrollTo({ top: 0 })
   }, [question])

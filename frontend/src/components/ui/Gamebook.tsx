@@ -4,6 +4,7 @@ import { ENCOUNTERS, EXPEDITION_REGIONS, type EncounterId } from '../../data/exp
 import { CHAMBER_TITLE } from '../../data/cartographer'
 import { INVESTIGATION_IDS, INVESTIGATIONS, type ChapterSite } from '../../data/investigations'
 import { CONSTELLATION_ORDER } from '../../data/constellations'
+import type { PathId } from '../../data/pathStories'
 import type { TrailDestination } from '../../data/trails'
 import { siblings } from '../../data/catalog'
 import { AnimatedPortrait } from './AnimatedPortrait'
@@ -77,7 +78,7 @@ export function Gamebook({ skyDestination, obscured, onJournal, onReading }: {
   const [saves, setSaves] = useState(false)
   const [sidepathsOpen, setSidepathsOpen] = useState(false)
   const sidepathsButton = useRef<HTMLButtonElement>(null)
-  const [conversation, setConversation] = useState<EncounterId | null>(null)
+  const [conversation, setConversation] = useState<{ id: EncounterId; path?: PathId } | null>(null)
   const sound = useSoundEnabled()
   const [settings, setSettings] = useState(false)
   const [visible, setVisible] = useState(!document.hidden)
@@ -111,7 +112,7 @@ export function Gamebook({ skyDestination, obscured, onJournal, onReading }: {
   const chamberOpen = !requirements.chosen && requirements.parts === 0 && stars === CONSTELLATION_ORDER.length
   const finalChapter = finale || (answers.chosen !== undefined && Boolean(field || overlook || epilogue))
   const nextInvestigation = finalChapter ? INVESTIGATION_IDS.find((id) => !solved.includes(id)) : undefined
-  const talking = display !== null && conversation === display
+  const talking = display !== null && conversation?.id === display
   const animatePortrait = visible && !reducedMotion && !obscured && !map && !notebook && !saves && !settings
   const sceneTitle = useRef<HTMLHeadingElement>(null)
   const settingsButton = useRef<HTMLButtonElement>(null)
@@ -380,7 +381,7 @@ export function Gamebook({ skyDestination, obscured, onJournal, onReading }: {
         <div className="quest-script" ref={script} key={display}>
           {studying ? <WeaponStudy encounter={display} />
             : talking ? <Suspense fallback={<p role="status">Abrindo a conversa…</p>}>
-              <EncounterConversation encounter={display} close={() => setConversation(null)} />
+              <EncounterConversation key={conversation.path} encounter={display} initialPath={conversation.path} close={() => setConversation(null)} />
             </Suspense> : <>
           <div hidden={sidepathsOpen && Boolean(response)}>
             <p className="quest-speech" ref={speech} tabIndex={-1}>{response?.reply ?? entry.intro}</p>
@@ -415,7 +416,7 @@ export function Gamebook({ skyDestination, obscured, onJournal, onReading }: {
               sidepathsButton.current?.focus({ preventScroll: true })
             }}>
             <div className="quest-choices">
-              <button onClick={() => { setSidepathsOpen(false); setConversation(display) }}>Conversar com {entry.name.split(' ')[0]}</button>
+              <button onClick={() => { setSidepathsOpen(false); setConversation({ id: display }) }}>Conversar com {entry.name.split(' ')[0]}</button>
               {sceneReady && <button onClick={() => { setSidepathsOpen(false); study(true) }}>Observar {character[display].weapon.name} em 3D</button>}
               {next && sceneReady && ENCOUNTERS[next].region !== setting && <button data-walk={next}
                 onClick={() => travel(next, true)}>Percorrer a trilha até {ENCOUNTERS[next].name.split(' ')[0]}</button>}
@@ -455,7 +456,10 @@ export function Gamebook({ skyDestination, obscured, onJournal, onReading }: {
           useWaypoint.getState().mark('fortress', trailOrigin || 'gate')
           useFreeWalk.getState().start('fortress')
         }} />}
-      {notebook && <ExpeditionNotebook onClose={() => setNotebook(false)} onVisit={travel} />}
+      {notebook && <ExpeditionNotebook onClose={() => setNotebook(false)} onVisit={(id, path) => {
+        travel(id)
+        if (path) setConversation({ id, path })
+      }} />}
       {saves && <ExpeditionSaves onClose={() => setSaves(false)} />}
     </Suspense>
   </section>
