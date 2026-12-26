@@ -7,7 +7,8 @@ import { useExperienceSettings } from '../../store/useExperienceSettings'
 import { useObservatory } from '../../store/useObservatory'
 import { useExpedition } from '../../store/useExpedition'
 import { useTrail } from '../../store/useTrail'
-import { useFreeWalk } from '../../store/useFreeWalk'
+import { freeWalkPose, useFreeWalk } from '../../store/useFreeWalk'
+import { useWaypoint } from '../../store/useWaypoint'
 import { useInvestigations } from '../../store/useInvestigations'
 import { SceneFallback, SceneLoading, type ReadingActions } from '../ui/SceneFallback'
 
@@ -23,14 +24,38 @@ function SceneReady({ onReady }: { onReady: () => void }) {
   return null
 }
 
-function BalancedRefresh({ enabled }: { enabled: boolean }) {
+function BalancedRefresh({ enabled, still }: { enabled: boolean; still: boolean }) {
   const invalidate = useThree((s) => s.invalidate)
   useEffect(() => {
     if (!enabled) return
     invalidate()
-    const timer = window.setInterval(invalidate, 1000 / 30)
+    // With motion reduced, a stationary walk has no ambient animation. Keep
+    // input sampling at 30 Hz (dragging edits the pose outside React) without
+    // submitting an identical frame over and over to the GPU.
+    let free = useFreeWalk.getState(), trail = useTrail.getState(), mark = useWaypoint.getState()
+    let { yaw, pitch } = freeWalkPose
+    let settle = 6
+    function refreshWalk() {
+      const next = useFreeWalk.getState(), leg = useTrail.getState(), waypoint = useWaypoint.getState()
+      const moving = (next.active && (next.forward || next.side || next.turn || next.cruising))
+        || (leg.leg && (leg.direction || leg.look))
+      if (moving || free !== next || trail !== leg || mark !== waypoint
+        || yaw !== freeWalkPose.yaw || pitch !== freeWalkPose.pitch) {
+        free = next
+        trail = leg
+        mark = waypoint
+        yaw = freeWalkPose.yaw
+        pitch = freeWalkPose.pitch
+        settle = 6
+      }
+      if (settle > 0) {
+        settle--
+        invalidate()
+      }
+    }
+    const timer = window.setInterval(still ? refreshWalk : invalidate, 1000 / 30)
     return () => window.clearInterval(timer)
-  }, [enabled, invalidate])
+  }, [enabled, still, invalidate])
   return null
 }
 
@@ -81,7 +106,7 @@ export default function SceneStage({ onJournal, onAtlas, reading }: ReadingActio
       }}>
       <Suspense fallback={null}>
         <Experience onBranchLoading={setBranchLoading} />
-        <BalancedRefresh enabled={!suspended && animate && balanced} />
+        <BalancedRefresh enabled={!suspended && animate && balanced} still={reducedMotion} />
         <SceneReady onReady={onReady} />
       </Suspense>
     </Canvas>
