@@ -5,10 +5,11 @@ import { dialogueReply } from '../../lib/dialogueReply'
 import { playExpeditionCue } from '../../lib/expeditionAudio'
 import { useDialogues } from '../../store/useDialogues'
 import { useExpedition } from '../../store/useExpedition'
+import { TrailVoices } from './TrailVoices'
 import { NarrationButton } from './NarrationButton'
 import './encounter-conversation.css'
 
-export function EncounterConversation({ encounter, close }: { encounter: EncounterId; close: () => void }) {
+export function EncounterConversation({ encounter, close, inWalk }: { encounter: EncounterId; close: () => void; inWalk?: boolean }) {
   const answers = useExpedition((s) => s.answers)
   const saved = useDialogues((s) => s.records[encounter])
   const [question, setQuestion] = useState<DialogueQuestion>()
@@ -45,8 +46,9 @@ export function EncounterConversation({ encounter, close }: { encounter: Encount
   }}>
     <header>
       <h3 id="talk-title" ref={focus} tabIndex={-1}>{question?.prompt ?? 'Assuntos da conversa'}</h3>
-      <button onClick={leave}>Encerrar conversa</button>
+      {!inWalk && <button onClick={leave}>Encerrar conversa</button>}
     </header>
+    {!question && <TrailVoices encounter={encounter} />}
     {question ? <div className="encounter-exchange" data-topic-active={question.id}>
       <p className="quest-speech">{question.opening}</p>
       {savedChoice === undefined ? <>

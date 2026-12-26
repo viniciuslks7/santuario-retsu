@@ -6,6 +6,7 @@ import { ENCOUNTERS, ENCOUNTER_IDS, EXPEDITION_REGIONS, type EncounterId } from 
 import { INVESTIGATIONS, INVESTIGATION_IDS, type InvestigationId, type Verdict } from '../../data/investigations'
 import { FORTRESS_NAME, FORTRESS_ROOMS, FORTRESS_STORY, SOLEIRA_LETTER } from '../../data/fortress'
 import { LIA_EPILOGUE_TITLE, LIA_SCENES, LIA_STAGES, liaLastLine } from '../../data/liaEpilogue'
+import { testimonies } from '../../data/trailVoices'
 import { PATH_STORIES, pathIds } from '../../data/pathStories'
 import { SITE_LABELS } from '../../lib/mapPosition'
 import { usePathChoices } from '../../store/usePathChoices'
@@ -237,10 +238,14 @@ function ActsPages({ answers, solved, completed, verdict, onVisit }: {
         const answer = choices[id]
         if (answer === undefined) return null
         const story = PATH_STORIES[id]
+        const speaker = testimonies[id].speaker
         return <details key={id} data-notebook-path={id}>
           <summary>{story.title}</summary>
           <small>{story.ends.map(site => SITE_LABELS[site]).join(' ↔ ')}</small>
           <p><strong>{story.options[answer]}</strong></p><p>{story.outcomes[answer]}</p>
+          {answers[speaker] !== undefined && <button className="notebook-return" onClick={() => onVisit(speaker)}>
+            Voltar a {ENCOUNTERS[speaker].name.split(' ')[0]} para perguntar sobre a trilha <span aria-hidden="true">↗</span>
+          </button>}
         </details>
       })}
     </section>}

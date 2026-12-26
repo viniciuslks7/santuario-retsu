@@ -1,6 +1,8 @@
 import { usePathChoices } from '../../store/usePathChoices'
-import { useMemo } from 'react'
-import { DoubleSide, Vector2 } from 'three'
+import { useFrame } from '@react-three/fiber'
+import { useMemo, useRef } from 'react'
+import { useExperienceSettings } from '../../store/useExperienceSettings'
+import { DoubleSide, Group, Vector2 } from 'three'
 import type { TrailStop } from '../../data/trails'
 import { getGlowTexture } from '../../lib/particleTextures'
 
@@ -27,6 +29,19 @@ const porcelainProfile = [[.01, 0], [.125, 0], [.14, .025], [.23, .048], [.26, .
 
 function RainDishes() {
   const choice = usePathChoices(s => s.choices.saucer)
+  const family = usePathChoices(s => s.family)
+  const still = useExperienceSettings(s => s.reducedMotion)
+  const mother = useRef<Group>(null)
+  const chicks = useRef<Group>(null)
+  useFrame(({clock}) => {
+    if (still || !mother.current) return
+    const t = clock.elapsedTime
+    mother.current.rotation.z = .05 + .52 * Math.max(0, Math.sin(t*1.9))**4
+    chicks.current?.children.forEach((bird,i) => {
+      bird.position.y = .005 + .034 * Math.max(0, Math.cos(4*t+i*2.4))**5
+      bird.rotation.z = -.22 * Math.sin(3.3*t+i*1.7)
+    })
+  })
   return <>
     <mesh position={[0, .04, 0]} scale={[.62, .24, .48]} castShadow receiveShadow>
       <dodecahedronGeometry args={[1, 0]} /><meshStandardMaterial color="#797e6a" roughness={.98} flatShading />
@@ -39,7 +54,13 @@ function RainDishes() {
     </mesh>
     {choice === 0 && <group position={[.26, .344, -.12]}>
       <mesh rotation-x={-Math.PI / 2}><circleGeometry args={[.153, 24]} /><meshStandardMaterial color="#81c9c5" metalness={.48} roughness={.16} /></mesh>
-      <group position={[.24,.11,-.02]} rotation-z={.15}>
+      {family && <group ref={chicks}>{[-1,1].map(side => <group key={side} position={[-.42 + side * .078,.005,.225 + side * .055]} rotation-y={side*.32}>
+        <mesh scale={[.073,.058,.056]}><sphereGeometry args={[1,10,7]} /><meshStandardMaterial color="#ae8751" /></mesh>
+        <mesh position={[.036,.042,.01]}><sphereGeometry args={[.041,10,7]} /><meshStandardMaterial color="#d5b87d" /></mesh>
+        <mesh position={[.049,.051,.047]}><sphereGeometry args={[.006,6,4]} /><meshBasicMaterial color="#252421" /></mesh>
+        <mesh position={[.086,.042,.018]} rotation-z={-1.61}><coneGeometry args={[.013,.051,5]} /><meshStandardMaterial color="#e59838" /></mesh>
+      </group>)}</group>}
+      <group ref={mother} position={[.21,.074,-.02]} scale={.78} rotation-z={.15}>
         <mesh scale={[.14,.085,.08]}><sphereGeometry args={[1,12,8]} /><meshStandardMaterial color="#586660" /></mesh>
         <mesh position={[-.093,.056,0]}><sphereGeometry args={[.064,12,8]} /><meshStandardMaterial color="#94a29a" /></mesh>
         <mesh position={[-.01,.031,.061]} scale={[.09,.045,.029]} rotation-z={-.2}><sphereGeometry args={[1,10,6]} /><meshStandardMaterial color="#74898a" /></mesh>

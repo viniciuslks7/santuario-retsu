@@ -3,7 +3,7 @@ import { pathIds, type PathId } from '../data/pathStories'
 import { progressKey } from '../lib/expeditionSaves'
 
 type Answer = 0 | 1
-type Choices = Partial<Record<PathId, Answer>>
+export type Choices = Partial<Record<PathId, Answer>>
 function key(id: PathId) {
   return progressKey(id === 'saucer' ? 'retsu-garden-saucer-v1' : 'retsu-path-choice-v1/' + id)
 }
@@ -19,8 +19,19 @@ function read() {
   return choices
 }
 
-export const usePathChoices = create<{ choices: Choices; choose: (id: PathId, answer: Answer) => void }>((set, get) => ({
-  choices: read(),
+const initial = read()
+
+export const usePathChoices = create<{
+  choices: Choices
+  choose: (id: PathId, answer: Answer) => void
+  family: boolean
+  returnBirds: () => void
+}>((set, get) => ({
+  choices: initial,
+  family: initial.saucer === 0,
+  returnBirds: () => {
+    if (!get().family && get().choices.saucer === 0) set({ family: true })
+  },
   choose: (id, answer) => {
     if (get().choices[id] !== undefined) return
     set(state => ({ choices: { ...state.choices, [id]: answer } }))

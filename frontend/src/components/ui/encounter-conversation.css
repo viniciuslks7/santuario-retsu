@@ -1,3 +1,12 @@
+.trail-voices { margin-bottom: .55rem; }
+.trail-voices details { border-block-start: 1px solid #78552b4d; }
+.trail-voices summary {
+  cursor: pointer; padding: .72rem .3rem; min-height: 44px; color: #26524b;
+  font: 600 1.02rem/1.25 var(--font-display);
+}
+.trail-voices .trail-secret summary { color: #883b25; }
+.trail-voices p { line-height: 1.5; margin: 0 .3rem .7rem; }
+.trail-voices .trail-secret button { padding: .6rem; min-height: 44px; background: #284740; color: #ffedc7; margin-bottom: .7rem; }
 .encounter-talk > header {
   display: flex;
   flex-wrap: wrap;

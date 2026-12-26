@@ -4,6 +4,7 @@ import type { EffectComposer as Composer } from 'postprocessing'
 import { useThree } from '@react-three/fiber'
 import { CameraRig } from './CameraRig'
 import { DesertEnvironment, DesertReflections } from './DesertEnvironment'
+import { TrailRemains } from './TrailRemains'
 import { DesertAftermath } from './DesertAftermath'
 import { DustParticles } from './DustParticles'
 import { Landmarks } from './Landmarks'
@@ -74,6 +75,7 @@ function DesertWorld({ reducedMotion, cinematic }: { reducedMotion: boolean; cin
     <group visible={!throughLens}>
       <Landmarks />
       <DesertAftermath reducedMotion={reducedMotion} />
+      <TrailRemains />
       <EchoRelics />
       <Observatory />
       {!reducedMotion && <DustParticles key={cinematic ? 'cinematic' : 'balanced'} count={cinematic ? 260 : 90} />}
