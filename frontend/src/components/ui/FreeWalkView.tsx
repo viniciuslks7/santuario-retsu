@@ -2,6 +2,9 @@ import { useWaypoint } from '../../store/useWaypoint'
 import { pathBetween } from '../../data/pathStories'
 import { usePathChoices } from '../../store/usePathChoices'
 import { WalkDiscovery } from './WalkDiscovery'
+import { ENCOUNTERS } from '../../data/expedition'
+import { WalkConversation } from './WalkConversation'
+import { SoundButton } from './SoundButton'
 import { WalkChart } from './WalkChart'
 import { WaypointGuide } from './WaypointGuide'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -47,6 +50,10 @@ function WalkAction({ activate, ...props }: Omit<ComponentProps<'button'>, 'onCl
 
 export function FreeWalkView() {
   const [mapOpen, setMapOpen] = useState(false)
+  const resident = useFreeWalk(s => s.resident)
+  const talking = useFreeWalk(s => s.talking)
+  const talk = useFreeWalk(s => s.talk)
+  const speakButton = useRef<HTMLButtonElement>(null)
   const reading = useFreeWalk(s => s.examining)
   const setReading = useFreeWalk(s => s.examine)
   const examine = useRef<HTMLButtonElement>(null)
@@ -63,6 +70,8 @@ export function FreeWalkView() {
   const exitButton = useRef<HTMLButtonElement>(null)
   const lookSurface = useRef<HTMLDivElement>(null)
   const keys = useRef(new Set<string>())
+  const joystick = useRef<HTMLDivElement>(null)
+  const stick = useRef<{ pointer: number; x: number; y: number; run: boolean } | null>(null)
   const hands = useRef(new Map<number, Move>())
   const keyboardPulses = useRef(new Map<Move, number>())
   const cameraDrag = useRef<{ pointer: number; x: number; y: number }>(null)
@@ -72,18 +81,19 @@ export function FreeWalkView() {
 
   const sync = useCallback(() => {
     const current = new Set<Move>()
-    for (const key of keys.current) current.add(bindings[key])
+    for (const key of keys.current) if (key !== 'shift') current.add(bindings[key])
     for (const move of hands.current.values()) current.add(move)
     for (const move of keyboardPulses.current.keys()) current.add(move)
     useFreeWalk.getState().input(
-      axis(current.has('forward'), current.has('back')),
-      axis(current.has('right'), current.has('left')),
+      stick.current?.y ?? axis(current.has('forward'), current.has('back')),
+      stick.current?.x ?? axis(current.has('right'), current.has('left')),
       axis(current.has('turn-right'), current.has('turn-left')),
+      keys.current.has('shift') || !!stick.current?.run,
     )
   }, [])
 
   useEffect(() => {
-    if (mapOpen || reading) return
+    if (mapOpen || reading || talking) return
     if (document.activeElement !== mapButton.current && document.activeElement !== examine.current) exitButton.current?.focus({ preventScroll: true })
     const down = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey) return
@@ -94,10 +104,15 @@ export function FreeWalkView() {
         setMapOpen(true)
         return
       }
+      if (key === 'q' && !event.repeat) {
+        const state = useFreeWalk.getState()
+        if (state.resident) state.talk(state.resident)
+        return
+      }
       if (key === 'f' || key === 'e') {
         event.preventDefault()
         if (!event.repeat) useFreeWalk.getState().interact()
-      } else if (Object.hasOwn(bindings, key)) {
+      } else if (key === 'shift' || Object.hasOwn(bindings, key)) {
         event.preventDefault()
         keys.current.add(key)
         sync()
@@ -110,6 +125,10 @@ export function FreeWalkView() {
       useFreeWalk.getState().setCruising(false)
       keys.current.clear()
       hands.current.clear()
+      stick.current = null
+      joystick.current?.style.removeProperty('--stick-x')
+      joystick.current?.style.removeProperty('--stick-y')
+      joystick.current?.removeAttribute('data-running')
       for (const timeout of keyboardPulses.current.values()) clearTimeout(timeout)
       keyboardPulses.current.clear()
       cameraDrag.current = null
@@ -152,7 +171,42 @@ export function FreeWalkView() {
       document.removeEventListener('mousemove', lockedLook)
       if (surface && document.pointerLockElement === surface) document.exitPointerLock()
     }
-  }, [mapOpen, reading, sync])
+  }, [mapOpen, reading, talking, sync])
+
+  function moveStick(event: PointerInput<HTMLDivElement>) {
+    if (stick.current?.pointer !== event.pointerId) return
+    const el = event.currentTarget
+    const rect = el.getBoundingClientRect()
+    const x = event.clientX - rect.left - rect.width / 2
+    const y = event.clientY - rect.top - rect.height / 2
+    const reach = Math.hypot(x, y)
+    const travel = Math.min(1, Math.max(0, (reach - 7) / 36))
+    const unit = travel / Math.max(reach, 1)
+    stick.current = { pointer: event.pointerId, x: x * unit, y: -y * unit, run: reach > 65 }
+    el.style.setProperty('--stick-x', x * unit * 40 + 'px')
+    el.style.setProperty('--stick-y', y * unit * 40 + 'px')
+    el.dataset.running = String(stick.current.run)
+    sync()
+  }
+
+  function grabStick(event: PointerInput<HTMLDivElement>) {
+    if (event.pointerType === 'mouse' || stick.current) return
+    event.preventDefault()
+    event.stopPropagation()
+    event.currentTarget.setPointerCapture(event.pointerId)
+    stick.current = { pointer: event.pointerId, x: 0, y: 0, run: false }
+    useFreeWalk.getState().setCruising(false)
+    moveStick(event)
+  }
+
+  function releaseStick(event: PointerInput<HTMLDivElement>) {
+    if (stick.current?.pointer !== event.pointerId) return
+    stick.current = null
+    event.currentTarget.style.removeProperty('--stick-x')
+    event.currentTarget.style.removeProperty('--stick-y')
+    event.currentTarget.removeAttribute('data-running')
+    sync()
+  }
 
   function hold(event: PointerInput<HTMLButtonElement>, direction: Move) {
     event.preventDefault()
@@ -211,8 +265,13 @@ export function FreeWalkView() {
     <header className="free-walk-heading">
       <WalkAction ref={exitButton} activate={() => useFreeWalk.getState().close()}>Voltar à vista geral</WalkAction>
       <WalkAction ref={mapButton} aria-keyshortcuts="M" aria-haspopup="dialog" activate={() => setMapOpen(true)}>Mapa</WalkAction>
+      <SoundButton compact />
       <output aria-label="Direção" className="free-walk-compass">{compass}</output>
     </header>
+    {talking && <WalkConversation id={talking} onClose={() => {
+      talk(null)
+      requestAnimationFrame(() => speakButton.current?.focus({ preventScroll: true }))
+    }} />}
     {reading && <WalkDiscovery path={reading} close={() => {
       setReading(null)
       requestAnimationFrame(() => examine.current?.focus({ preventScroll: true }))
@@ -221,23 +280,30 @@ export function FreeWalkView() {
     <div className="free-guide-position"><WaypointGuide /></div>
     <div className="free-walk-marker" aria-hidden="true">◇</div>
     <div className="free-walk-dock">
-      {(site || blocked || !pinned) && <div className="free-walk-target">
-        <p role="status">{blocked && 'Contorne o obstáculo. '}{site?.name ?? (!blocked && 'Aproxime-se de um lugar ou de uma lâmina.')}</p>
+      {(site || resident || blocked || !pinned) && <div className="free-walk-target">
+        <p role="status">{blocked && 'Contorne o obstáculo. '}{site?.name ?? (!blocked && !resident && !pinned && 'Aproxime-se de alguém, de um lugar ou de uma lâmina.')}</p>
         {site && <WalkAction aria-label="Interagir" aria-keyshortcuts="F" activate={() => useFreeWalk.getState().interact()}>
           Interagir <kbd>F</kbd>
         </WalkAction>}
+        {resident && <WalkAction ref={speakButton} className="walk-speak" aria-keyshortcuts={site ? 'Q' : 'F Q'} activate={() => talk(resident)}>
+          Conversar com {ENCOUNTERS[resident].name.split(' ')[0]} <kbd>{site ? 'Q' : 'F'}</kbd>
+        </WalkAction>}
         {arrived && path && <WalkAction ref={examine} className="walk-examine" activate={() => setReading(path)}>{chosen ? 'Rever marco' : 'Examinar marco'}</WalkAction>}
       </div>}
-      <div className="free-walk-pad" role="group" aria-label="Mover no santuário">
+      <div className="walk-steering">
         <WalkAction className="walk-cruise" aria-pressed={cruising} aria-label="Passo contínuo"
           activate={() => useFreeWalk.getState().setCruising(!cruising)}>{cruising ? 'Parar' : 'Passo contínuo'}</WalkAction>
+        <div ref={joystick} className="free-walk-pad" role="group" aria-label="Mover no santuário"
+          onPointerDownCapture={grabStick} onPointerMove={moveStick} onPointerUp={releaseStick}
+          onLostPointerCapture={releaseStick} onPointerCancel={releaseStick}>
         {pad.map(({ direction, label, symbol }) => <button key={direction} data-move={direction}
           aria-label={label} onPointerDown={(event) => hold(event, direction)} onPointerUp={release}
           onPointerCancel={release} onLostPointerCapture={release}
           onClick={(event) => { if (event.detail === 0) step(direction) }}>{symbol}</button>)}
+        </div>
       </div>
-      <p className="free-walk-help">WASD para andar. Mova o mouse ou use ←/→ para olhar. F para interagir. M abre o mapa. Clique no cenário para girar sem limite. Esc para sair.</p>
-      <p className="free-walk-touch-help">Segure uma seta para andar. Arraste o cenário para olhar.</p>
+      <p className="free-walk-help">WASD para andar · Shift para correr · Mouse para olhar · F para interagir · Q para conversar · M para o mapa · Esc para sair.</p>
+      <p className="free-walk-touch-help">Arraste para olhar. Estique o controle para correr.</p>
     </div>
   </section>
 }

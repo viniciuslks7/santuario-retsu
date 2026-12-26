@@ -1,6 +1,7 @@
 import { clearCheckpoint, saveCheckpoint, type WalkPose } from '../lib/walkCheckpoint'
 import { nearestSite, pathBetween, type PathId } from '../data/pathStories'
 import { useWaypoint } from './useWaypoint'
+import type { EncounterId } from '../data/expedition'
 import { create } from 'zustand'
 import type { RoamSite } from '../data/roamSites'
 import { FORTRESS_ENTRY } from '../lib/fortressPosition'
@@ -18,6 +19,10 @@ export const freeWalkPose = { x: 0, z: 30, yaw: 0, pitch: -.035 }
 
 interface FreeWalkState {
   active: boolean
+  resident: EncounterId | null
+  talking: EncounterId | null
+  talk: (id: EncounterId | null) => void
+  running: boolean
   examining: PathId | null
   examine: (path: PathId | null) => void
   visit: RoamSite | null
@@ -26,21 +31,26 @@ interface FreeWalkState {
   cruising: boolean
   blocked: boolean
   setCruising: (enabled: boolean, blocked?: boolean) => void
-  forward: Axis
-  side: Axis
+  forward: number
+  side: number
   turn: Axis
   start: (from?: 'fortress' | (WalkPose & { examining?: PathId })) => void
   close: (reason?: 'interrupted') => void
   resume: () => void
   face: (dx: number, dy: number) => void
-  input: (forward: Axis, side: Axis, turn: Axis) => void
-  report: (target: RoamSite | null, yaw: number) => void
+  input: (forward: number, side: number, turn: Axis, running?: boolean) => void
+  report: (target: RoamSite | null, yaw: number, resident: EncounterId | null) => void
   interact: () => void
 }
 
 export const useFreeWalk = create<FreeWalkState>((set, get) => ({
+  resident: null, talking: null, running: false,
+  talk: talking => {
+    if (talking && (!get().active || get().examining || talking !== get().resident)) return
+    set({ talking, cruising: false, running: false, forward: 0, side: 0, turn: 0 })
+  },
   examining: null,
-  examine: examining => set({ examining, cruising: false, forward: 0, side: 0, turn: 0 }),
+  examine: examining => set({ examining, cruising: false, running: false, forward: 0, side: 0, turn: 0 }),
   active: false, visit: null, target: null, compass: 'N', cruising: false, blocked: false, forward: 0, side: 0, turn: 0,
   setCruising: (cruising, blocked = false) => set({ cruising, blocked }),
   start: (from) => {
@@ -59,13 +69,13 @@ export const useFreeWalk = create<FreeWalkState>((set, get) => ({
     const path = pin.origin && pin.site && pathBetween(pin.origin, pin.site)
     const examining = typeof from === 'object' && path && from.examining === path ? path : null
     story.enterFree()
-    set({ active: true, examining, visit: null, cruising: false, blocked: false, forward: 0, side: 0, turn: 0 })
+    set({ active: true, examining, talking: null, resident: null, running: false, visit: null, cruising: false, blocked: false, forward: 0, side: 0, turn: 0 })
   },
   close: (reason) => {
     const {active, visit} = get()
     if (reason === 'interrupted' && active) saveCheckpoint({ kind: 'free', ...freeWalkPose, examining: get().examining ?? undefined })
     else if (reason !== 'interrupted' && (active || visit)) clearCheckpoint()
-    set({ active: false, examining: null, visit: null, target: null, cruising: false, blocked: false, forward: 0, side: 0, turn: 0 })
+    set({ active: false, examining: null, talking: null, resident: null, running: false, visit: null, target: null, cruising: false, blocked: false, forward: 0, side: 0, turn: 0 })
   },
   resume: () => {
     if (!get().visit) return
@@ -78,19 +88,25 @@ export const useFreeWalk = create<FreeWalkState>((set, get) => ({
     freeWalkPose.yaw += Math.max(-.3, Math.min(.3, dx))
     freeWalkPose.pitch = Math.max(-.68, Math.min(.55, freeWalkPose.pitch + dy))
   },
-  input: (forward, side, turn) => set((state) => {
+  input: (forward, side, turn, running = false) => set((state) => {
+    if (state.talking || state.examining) return state
     const cruising = state.cruising && !forward && !side
     const blocked = state.blocked && !forward && !side && !turn
-    if (forward === state.forward && side === state.side && turn === state.turn && cruising === state.cruising && blocked === state.blocked) return state
-    return { forward, side, turn, cruising, blocked }
+    if (state.running === running && forward === state.forward && side === state.side && turn === state.turn && cruising === state.cruising && blocked === state.blocked) return state
+    return { forward, side, turn, running, cruising, blocked }
   }),
-  report: (target, yaw) => {
+  report: (target, yaw, resident) => {
     const compass = cardinals[(Math.round(yaw / (Math.PI / 4)) % 8 + 8) % 8]
-    set((state) => state.target === target && state.compass === compass ? state : { target, compass })
+    set((state) => state.target === target && state.compass === compass && state.resident === resident ? state : { target, compass, resident })
   },
   interact: () => {
     const { target, active } = get()
-    if (!active || !target || get().examining) return
+    if (!active || get().examining || get().talking) return
+    if (!target) {
+      const { resident, talk } = get()
+      if (resident) talk(resident)
+      return
+    }
     if (target.kind === 'observatory' && !observatoryUnlocked(useExpedition.getState().answers)) return
     saveCheckpoint({ kind: 'free', ...freeWalkPose })
     set({ active: false, visit: target, target: null, cruising: false, blocked: false, forward: 0, side: 0, turn: 0 })

@@ -6,6 +6,7 @@ import { MAP_POSITIONS, type MapSite } from '../../lib/mapPosition'
 import { useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { MathUtils, Vector3 } from 'three'
+import { nearbyResident } from '../../data/residents'
 import { ROAM_SITES, type RoamSite } from '../../data/roamSites'
 import { duneSegments, duneSurfaceHeight } from '../../lib/dunes'
 import { playSandStep } from '../../lib/expeditionAudio'
@@ -68,7 +69,7 @@ export function FreeWalkScene() {
     const forwardX = Math.sin(pose.yaw)
     const forwardZ = -Math.cos(pose.yaw)
     const forward = keys.cruising ? 1 : keys.forward
-    const stride = WALK_SPEED * delta / Math.max(1, Math.hypot(forward, keys.side))
+    const stride = WALK_SPEED * (keys.running ? 1.65 : 1) * delta / Math.max(1, Math.hypot(forward, keys.side))
     const dx = (forwardX * forward - forwardZ * keys.side) * stride
     const dz = (forwardZ * forward + forwardX * keys.side) * stride
     const [x, z] = walkOnSand(pose.x, pose.z, dx, dz)
@@ -97,7 +98,7 @@ export function FreeWalkScene() {
     }
     camera.lookAt(gaze)
     const nearby = reachableSite(x, z, forwardX, forwardZ)
-    keys.report(nearby, pose.yaw)
+    keys.report(nearby, pose.yaw, nearbyResident(x, z, forwardX, forwardZ))
     const waypoint = useWaypoint.getState()
     let arrived = false
     if (waypoint.site) {

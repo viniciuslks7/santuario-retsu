@@ -1,0 +1,46 @@
+.walk-talk {
+  width: min(54rem, 94vw); height: min(34rem, 85dvh); margin: auto;
+  overflow: hidden; padding: 0; color: #352719; background: #e4d0a9;
+  border: 1px solid #d6b87e; box-shadow: 0 12px 80px #0e111a6b;
+  pointer-events: auto;
+}
+.walk-talk[open] { display: grid; grid-template-columns: 41% 1fr; }
+.walk-talk::backdrop { background: #10171d66; }
+.walk-speaker { min-height: 0; position: relative; overflow: hidden; }
+.walk-speaker .animated-portrait { --portrait-origin: 30%; }
+.walk-speaker h2 {
+  position: absolute; inset: auto 0 0; padding: 2.5rem 1rem .8rem;
+  background: linear-gradient(transparent, #1b1c1bf0); color: #ffe6b3;
+  font: 500 1.6rem/1.1 var(--font-display);
+}
+.walk-paper { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: linear-gradient(125deg,#f9eed2,#dac096); }
+.walk-paper .quest-scroll { display: contents; }
+.walk-paper .quest-script { flex: 1; min-height: 0; padding: 1.25rem; }
+.walk-paper .walk-resume { align-self: stretch; margin: 0; }
+.walk-paper .walk-greeting { font: 500 1.14rem/1.4 var(--font-display); margin-bottom: .83rem; }
+.walk-paper .encounter-talk > header button, .walk-paper .encounter-topics-back {
+  padding: .35rem 0; color: #684528; border: 0; background: transparent;
+}
+.walk-paper .encounter-topics button, .walk-paper .quest-choices button {
+  color: #342517; background: #fffcf264; border-color: #946f4699;
+}
+.walk-paper button:focus-visible { outline: 2px solid #33796f; outline-offset: -3px; }
+.walk-paper .quest-speech { font-size: 1rem; line-height: 1.5; }
+[data-large-text=true] .walk-paper :is(p,button) { font-size: 1.04rem; }
+.free-walk:has(.walk-talk[open]) :is(.free-walk-heading,.free-walk-marker,.free-guide-position,.free-walk-dock,.walk-cruise) { visibility: hidden; }
+@media (orientation: portrait) {
+  .walk-talk[open] { height: 92dvh; grid-template-columns: 1fr; grid-template-rows: 35% minmax(0,1fr); }
+  .walk-paper .quest-script { padding: .8rem; }
+  .walk-speaker .animated-portrait { --portrait-origin: 21%; }
+  .walk-speaker h2 { font-size: 1.3rem; }
+}
+@media (max-height: 460px) {
+  .walk-talk[open] { height: 94dvh; grid-template-columns: 33% 1fr; }
+  .walk-paper .quest-script { padding: .7rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-reduced=false] .walk-talk[open] { animation: open-talk .35s ease-out; }
+  [data-reduced=false] .walk-talk .walk-speaker { animation: enter-speaker .52s ease-out; }
+}
+@keyframes open-talk { from { opacity: 0; transform: translateY(12px); } }
+@keyframes enter-speaker { from { transform: translateX(-10px); opacity: .25; } }

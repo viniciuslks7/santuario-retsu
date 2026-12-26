@@ -4,6 +4,7 @@ import type { EffectComposer as Composer } from 'postprocessing'
 import { useThree } from '@react-three/fiber'
 import { CameraRig } from './CameraRig'
 import { DesertEnvironment, DesertReflections } from './DesertEnvironment'
+import { Footprints } from './Footprints'
 import { TrailRemains } from './TrailRemains'
 import { DesertAftermath } from './DesertAftermath'
 import { DustParticles } from './DustParticles'
@@ -34,6 +35,7 @@ import { useFortress } from '../../store/useFortress'
 import { FORTRESS_ROOMS } from '../../data/fortress'
 import { createStoneTexture, StoneTextureContext } from '../../lib/useStoneTexture'
 
+const Residents = lazy(() => import('./residents/Residents').then(module => ({ default: module.Residents })))
 const InvestigationRooms = lazy(() => import('./investigation/InvestigationRooms').then((module) => ({ default: module.InvestigationRooms })))
 const CartographerChamber = lazy(() => import('./CartographerChamber').then((module) => ({ default: module.CartographerChamber })))
 const LiaEpilogueScene = lazy(() => import('./LiaEpilogueScene').then((module) => ({ default: module.LiaEpilogueScene })))
@@ -148,10 +150,12 @@ export function Experience({ onBranchLoading }: { onBranchLoading: (loading: boo
         : interior ? <Suspense fallback={loading}><FieldWorld key={interior} site={interior} reducedMotion={reducedMotion} /></Suspense>
         : <StoneTextureContext.Provider value={stone}>
           <GardenPath showDish={leg?.to !== 'oasis' || leg.from !== 'gate' || free} walking={Boolean(freeWalk || leg)} reduced={reducedMotion} cinematic={cinematic} />
+          {(freeWalk || leg) && <Suspense fallback={null}><Residents /></Suspense>}
           <DesertWorld reducedMotion={reducedMotion} cinematic={cinematic} />
         </StoneTextureContext.Provider>}
       {leg && started && !free && !interior && !postcard && <TrailWalkingScene key={leg.from + ':' + leg.to} leg={leg} />}
       {freeWalk && free && <FreeWalkScene />}
+      {(freeWalk || leg) && <Footprints key={freeWalk ? 'free' : leg?.to} />}
 
       <OrbitControls
         makeDefault
