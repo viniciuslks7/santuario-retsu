@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
-import { GUST_MAX, gustStrength, stormIntensity } from '../../lib/storm'
+import { GUST_MAX, gustStrength, skyLight, stormIntensity } from '../../lib/storm'
 import { getPuffTexture } from '../../lib/particleTextures'
 import { setWindGustLevel } from '../../lib/windAudio'
 
@@ -10,6 +10,8 @@ const BOUNDS = 70
 // tons de areia: do queimado ao iluminado — cor por instância mata a cara de clone
 const DUST_DARK = new THREE.Color('#c07d45')
 const DUST_LIGHT = new THREE.Color('#f4d6ac')
+const DAY = new THREE.Color('#fff8ed')
+const MOONLIGHT = new THREE.Color('#97bbff')
 
 interface DustSeed {
   x: number
@@ -87,7 +89,10 @@ export function DustParticles({ count = 350 }: { count?: number }) {
       mesh.setMatrixAt(i, dummy.matrix)
     }
     mesh.instanceMatrix.needsUpdate = true
-    if (matRef.current) matRef.current.opacity = 0.4 + storm * 0.2
+    if (matRef.current) {
+      matRef.current.opacity = .4 + storm * .2 - skyLight.night * .12
+      matRef.current.color.lerpColors(DAY, MOONLIGHT, skyLight.night)
+    }
   })
 
   return (

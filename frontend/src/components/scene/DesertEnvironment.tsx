@@ -1,14 +1,15 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
-import { Environment, Lightformer, Sky } from '@react-three/drei'
-import type { Sky as SkyImpl } from 'three-stdlib'
+import { Environment, Lightformer } from '@react-three/drei'
+import { makeSkyUniforms, skyFragment, skyVertex } from './DesertSky'
+import { makeSandSurface } from './SandSurface'
 import { DUNE_EXTENT, duneHeight, duneSegments } from '../../lib/dunes'
 import { emitSandBurst } from '../../lib/sandBurst'
 import { useShrineStore } from '../../store/useShrineStore'
 import { useExperienceSettings } from '../../store/useExperienceSettings'
 import { NightConstellations } from './Observatory'
-import { skyLight } from '../../lib/storm'
+import { skyLight, stormIntensity } from '../../lib/storm'
 import { LensSky } from './LensSky'
 import { DesertNightStars } from './DesertNightStars'
 import { useObservatory } from '../../store/useObservatory'
@@ -33,10 +34,14 @@ export function DesertReflections({ enabled }: { enabled: boolean }) {
   useLayoutEffect(() => {
     if (!enabled) return
     const previous = scene.environment
+    const intensity = scene.environmentIntensity
     const reflection = lighting.environment
     scene.environment = reflection
     invalidate()
-    return () => { if (scene.environment === reflection) scene.environment = previous }
+    return () => {
+      scene.environmentIntensity = intensity
+      if (scene.environment === reflection) scene.environment = previous
+    }
   }, [enabled, invalidate, lighting, scene])
 
   return <Environment scene={lighting} resolution={64} frames={1}>{reflectionLights}</Environment>
@@ -70,21 +75,21 @@ function sunDirectionAt(frac: number, out: THREE.Vector3) {
 const MOON_DIRECTION = new THREE.Vector3(0.55, 0.5, 0.82).normalize()
 
 const PALETTE = {
-  sunWarm: new THREE.Color('#ff9a5a'),
-  sunDay: new THREE.Color('#fff2dd'),
-  hemiSkySunset: new THREE.Color('#c8c3ae'),
-  hemiSkyDay: new THREE.Color('#cfd8e8'),
-  hemiSkyNight: new THREE.Color('#232c45'),
-  hemiGroundSunset: new THREE.Color('#70634f'),
-  hemiGroundDay: new THREE.Color('#6a5a48'),
-  hemiGroundNight: new THREE.Color('#141821'),
-  fogSunset: new THREE.Color('#bda183'),
-  fogDay: new THREE.Color('#d9b08c'),
-  fogNight: new THREE.Color('#141824'),
-  // cores HDR (>1) pros discos estourarem no Bloom — o diurno mais contido:
-  // com o sol a pino o Bloom forte lavava o terço superior da tela de branco
-  discWarm: new THREE.Color(2.2, 1.6, 0.9),
-  discDay: new THREE.Color(1.7, 1.65, 1.5),
+  sunWarm: new THREE.Color('#ff9850'),
+  sunDay: new THREE.Color('#fff4d9'),
+  hemiSkySunset: new THREE.Color('#ffe9cf'),
+  hemiSkyDay: new THREE.Color('#d1e1f4'),
+  hemiSkyNight: new THREE.Color('#8da9eb'),
+  hemiGroundSunset: new THREE.Color('#ba7b64'),
+  hemiGroundDay: new THREE.Color('#af9c88'),
+  hemiGroundNight: new THREE.Color('#534b79'),
+  fogSunset: new THREE.Color('#e79867'),
+  fogDay: new THREE.Color('#c1c5cb'),
+  fogNight: new THREE.Color('#344471'),
+  sandDay: new THREE.Color('#fffaf2'),
+  sandNight: new THREE.Color('#a0afe8'),
+  ambientDay: new THREE.Color('#fff6eb'),
+  ambientNight: new THREE.Color('#97b0ed'),
 }
 
 function useDuneGeometry(segments: number) {
@@ -93,14 +98,14 @@ function useDuneGeometry(segments: number) {
     const pos = geo.attributes.position
     const colors = new Float32Array(pos.count * 3)
     const shade = new THREE.Color()
-    const sandLow = new THREE.Color('#aa9474')
-    const sandHigh = new THREE.Color('#d2bf96')
+    const sandLow = new THREE.Color('#a98164')
+    const sandHigh = new THREE.Color('#ffdaa6')
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i)
       const y = pos.getY(i)
       // O plano vira o chão rodando -90° em X, então y do plano = -z do mundo
       pos.setZ(i, duneHeight(x, -y))
-      const variation = 0.5 + Math.sin(x * 0.045 + y * 0.025) * 0.22 + Math.cos(y * 0.08) * 0.12
+      const variation = 0.52 + Math.sin(x * .082 + y * .035) * .23 + Math.cos(y * .11) * .14 + Math.sin(x * .17 + y * .37) * .089
       shade.lerpColors(sandLow, sandHigh, variation)
       shade.toArray(colors, i * 3)
     }
@@ -126,53 +131,22 @@ export function DesertEnvironment() {
   })
   const light = useRef(storyLight ?? 0)
   const dunes = useDuneGeometry(duneSegments(cinematic))
-  const sandTexture = useMemo(() => {
-    const size = 128
-    const data = new Uint8Array(size * size * 4)
-    for (let y = 0; y < size; y++) {
-      for (let x = 0; x < size; x++) {
-        const u = x * Math.PI * 2 / size, v = y * Math.PI * 2 / size
-        const trough = u * 9 + v * 2 + Math.sin(v * 2 - u) * .83 + Math.sin(v + u * 2) * .41
-        const ripple = Math.sin(trough) * 27 + Math.sin(trough * 2 + .72) * 7
-        const grain = Math.sin(x * 127.1 + y * 311.7) * 43758.5453
-        const value = Math.round(128 + ripple + Math.sin(u * 5 + v * 8) * 4 + (grain - Math.floor(grain) - .5) * 37)
-        const offset = (y * size + x) * 4
-        data[offset] = data[offset + 1] = data[offset + 2] = value
-        data[offset + 3] = 255
-      }
-    }
-    const texture = new THREE.DataTexture(data, size, size)
-    texture.wrapS = texture.wrapT = THREE.RepeatWrapping
-    texture.repeat.set(45, 45)
-    texture.anisotropy = 4
-    texture.magFilter = THREE.LinearFilter
-    texture.minFilter = THREE.LinearMipmapLinearFilter
-    texture.generateMipmaps = true
-    texture.needsUpdate = true
-    return texture
-  }, [])
+  const sandTexture = useMemo(() => makeSandSurface(), [])
+  const sandRef = useRef<THREE.MeshStandardMaterial>(null)
   useEffect(() => () => dunes.dispose(), [dunes])
   useEffect(() => () => sandTexture.dispose(), [sandTexture])
 
-  const skyRef = useRef<SkyImpl>(null)
   const sunLightRef = useRef<THREE.DirectionalLight>(null)
   const moonLightRef = useRef<THREE.DirectionalLight>(null)
   const hemiRef = useRef<THREE.HemisphereLight>(null)
   const ambientRef = useRef<THREE.AmbientLight>(null)
-  const sunDiscRef = useRef<THREE.Mesh>(null)
-  const moonDiscRef = useRef<THREE.Mesh>(null)
   const starsRef = useRef<THREE.Group>(null)
   const sunDir = useMemo(() => new THREE.Vector3(), [])
   const fogScratch = useMemo(() => new THREE.Color(), [])
 
-  useEffect(() => {
-    // O Sky do Drei monta uma malha como primitive, com descarte explícito.
-    const sky = skyRef.current
-    return () => {
-      sky?.geometry.dispose()
-      sky?.material.dispose()
-    }
-  }, [])
+  const skyRef = useRef<THREE.ShaderMaterial>(null)
+  const sky = useMemo(() => makeSkyUniforms(sunDir, MOON_DIRECTION), [sunDir])
+  useEffect(() => () => sky.weather.value.dispose(), [sky])
 
   // ?tod=0..1 congela a hora do dia (0 = pôr do sol, 0.25 = noite, 0.75 = dia)
   // — deep-link de verificação, mesma ideia do ?focus.
@@ -201,25 +175,25 @@ export function DesertEnvironment() {
 
     skyLight.night = night
     skyLight.lamps = 1 - THREE.MathUtils.smoothstep(y, -.01, .21)
-    if (skyRef.current) {
-      const uniforms = skyRef.current.material.uniforms
-      uniforms.sunPosition.value.copy(sunDir).multiplyScalar(180)
-      // O céu é tunado pro poente (turbidity 9 / rayleigh 5) — com o sol alto
-      // esses valores viram leite. Rumo ao meio-dia o ar limpa e azula; na hora
-      // dourada e à noite `noon` volta a 0 e a identidade da cena permanece.
-      const noon = day * (1 - gold)
-      uniforms.turbidity.value = THREE.MathUtils.lerp(5.8, 3.5, noon)
-      uniforms.rayleigh.value = THREE.MathUtils.lerp(2.6, 1.4, noon)
-      uniforms.mieCoefficient.value = THREE.MathUtils.lerp(0.012, 0.006, noon)
+    const field = skyRef.current?.uniforms
+    if (field) {
+      field.noon.value = 1 - gold
+      field.night.value = night
+      field.dust.value = reducedMotion ? 0 : stormIntensity.value
+      if (!reducedMotion) field.drift.value = (field.drift.value + .0017 * Math.min(delta,.1)) % 100
     }
 
+    // Reduce the static copper reflection at moonrise. Keep enough cool fill
+    // on the terrain for unread marks and footprints to remain legible.
+    scene.environmentIntensity = THREE.MathUtils.lerp(.85, .19, night)
+    sandRef.current?.color.lerpColors(PALETTE.sandDay, PALETTE.sandNight, night)
     const sun = sunLightRef.current
     if (sun) {
       sun.position.copy(sunDir).multiplyScalar(70)
-      sun.intensity = 2.6 * day
+      sun.intensity = (2.55 + gold * .81) * day
       sun.color.lerpColors(PALETTE.sunWarm, PALETTE.sunDay, 1 - gold)
     }
-    if (moonLightRef.current) moonLightRef.current.intensity = 0.5 * night
+    if (moonLightRef.current) moonLightRef.current.intensity = 1.35 * night
 
     const hemi = hemiRef.current
     if (hemi) {
@@ -227,9 +201,13 @@ export function DesertEnvironment() {
       hemi.color.lerp(PALETTE.hemiSkyNight, night)
       hemi.groundColor.lerpColors(PALETTE.hemiGroundSunset, PALETTE.hemiGroundDay, 1 - gold)
       hemi.groundColor.lerp(PALETTE.hemiGroundNight, night)
-      hemi.intensity = THREE.MathUtils.lerp(0.72 + 0.12 * (1 - gold), 0.3, night)
+      hemi.intensity = THREE.MathUtils.lerp(1.07 + .1 * (1 - gold), .91, night)
     }
-    if (ambientRef.current) ambientRef.current.intensity = 0.22 - 0.09 * night
+    const ambient = ambientRef.current
+    if (ambient) {
+      ambient.intensity = .31 + .19 * night
+      ambient.color.lerpColors(PALETTE.ambientDay, PALETTE.ambientNight, night)
+    }
 
     if (scene.fog instanceof THREE.Fog) {
       fogScratch.lerpColors(PALETTE.fogSunset, PALETTE.fogDay, 1 - gold)
@@ -237,22 +215,6 @@ export function DesertEnvironment() {
       scene.fog.color.copy(fogScratch)
     }
 
-    const disc = sunDiscRef.current
-    if (disc) {
-      disc.position.copy(sunDir).multiplyScalar(220)
-      disc.visible = !lookingAtSky && y > -0.06
-      ;(disc.material as THREE.MeshBasicMaterial).color.lerpColors(
-        PALETTE.discWarm,
-        PALETTE.discDay,
-        1 - gold,
-      )
-    }
-    const moon = moonDiscRef.current
-    if (moon) {
-      const mat = moon.material as THREE.MeshBasicMaterial
-      mat.opacity = 0.1 + 0.9 * night
-      moon.visible = !lookingAtSky && night > 0.02
-    }
     // céu já está escuro nesse limiar — o pop das estrelas fica invisível
     if (starsRef.current) starsRef.current.visible = y < -0.02
   })
@@ -260,32 +222,16 @@ export function DesertEnvironment() {
   return (
     <>
       {skyChapter && <><LensSky chapter={skyChapter} /><NightConstellations /></>}
-      <group visible={!lookingAtSky}><Sky
-        ref={skyRef}
-        distance={4000}
-        sunPosition={SUN_AXIS.clone().setY(0.08).normalize().multiplyScalar(180).toArray()}
-        turbidity={9}
-        rayleigh={5}
-        mieCoefficient={0.02}
-        mieDirectionalG={0.97}
-      /></group>
+      <mesh visible={!lookingAtSky} name="Céu do deserto" frustumCulled={false} renderOrder={90} raycast={() => null}>
+        <boxGeometry args={[2,2,2]} />
+        <shaderMaterial ref={skyRef} uniforms={sky} vertexShader={skyVertex} fragmentShader={skyFragment}
+          toneMapped={false} side={THREE.BackSide} depthWrite={false} />
+      </mesh>
 
       {/* Estrelas só visíveis com o sol bem abaixo do horizonte */}
       <group ref={starsRef} visible={false}>
-        {!lookingAtSky && <><NightConstellations /><DesertNightStars count={cinematic ? 1800 : 650} /></>}
+        {!lookingAtSky && <><NightConstellations /><DesertNightStars count={cinematic ? 2600 : 1300} moon={MOON_DIRECTION} /></>}
       </group>
-
-      {/* Disco solar — cor HDR acima de 1 pra estourar no Bloom */}
-      <mesh ref={sunDiscRef}>
-        <sphereGeometry args={[7.6, 24, 16]} />
-        <meshBasicMaterial color={PALETTE.discWarm} toneMapped={false} fog={false} />
-      </mesh>
-
-      {/* A lua morta, pálida, oposta ao poente */}
-      <mesh ref={moonDiscRef} position={MOON_DIRECTION.clone().multiplyScalar(260).toArray()} visible={false}>
-        <sphereGeometry args={[9, 24, 24]} />
-        <meshBasicMaterial color={new THREE.Color(1.3, 1.4, 1.6)} toneMapped={false} transparent opacity={0} fog={false} />
-      </mesh>
 
       {/* Sol: luz quente e rasante no poente, branca e alta ao meio-dia */}
       <directionalLight
@@ -308,7 +254,7 @@ export function DesertEnvironment() {
         ref={moonLightRef}
         position={MOON_DIRECTION.clone().multiplyScalar(70).toArray()}
         intensity={0}
-        color="#8fa3c8"
+        color="#aec7ff"
       />
       <hemisphereLight ref={hemiRef} args={['#ffb38a', '#4a3322', 0.55]} />
       <ambientLight ref={ambientRef} intensity={0.12} />
@@ -327,7 +273,8 @@ export function DesertEnvironment() {
           }
         }}
       >
-        <meshStandardMaterial vertexColors roughness={0.96} metalness={0} bumpMap={sandTexture} bumpScale={0.045} />
+        <meshStandardMaterial ref={sandRef} vertexColors roughness={.96} metalness={0}
+          map={sandTexture} bumpMap={sandTexture} bumpScale={.012} />
       </mesh>
     </>
   )

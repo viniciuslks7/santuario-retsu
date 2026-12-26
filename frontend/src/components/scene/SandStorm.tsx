@@ -6,7 +6,7 @@ import { useShrineStore } from '../../store/useShrineStore'
 import { useFreeWalk } from '../../store/useFreeWalk'
 import { useTrail } from '../../store/useTrail'
 import { setWindStormLevel } from '../../lib/windAudio'
-import { FOG_FAR, FOG_NEAR, stormIntensity } from '../../lib/storm'
+import { FOG_FAR, FOG_NEAR, skyLight, stormIntensity } from '../../lib/storm'
 import { getPuffTexture, getStreakTexture } from '../../lib/particleTextures'
 
 // A tempestade do juramento: quando as nove lâminas são inspecionadas, o
@@ -24,6 +24,9 @@ const HAZE_COUNT = 16
 const FOG_STORM_NEAR = 8
 const FOG_STORM_FAR = 62
 const STORM_TINT = new THREE.Color('#c08a56')
+const NIGHT_HAZE = new THREE.Color('#3d4868')
+const DAY_GRAIN = new THREE.Color('#ffffff')
+const NIGHT_GRAIN = new THREE.Color('#94b9ff')
 
 // tons de areia arrancada — mais claros que a poeira calma (areia no ar pega sol)
 const STREAK_DARK = new THREE.Color('#b97f4e')
@@ -58,6 +61,7 @@ export function SandStorm() {
   const hazeRef = useRef<THREE.InstancedMesh>(null)
   const hazeMatRef = useRef<THREE.MeshBasicMaterial>(null)
   const dummy = useMemo(() => new THREE.Object3D(), [])
+  const fogTint = useMemo(() => new THREE.Color(), [])
   const weatherTime = useRef(0)
   const windTimeRef = useRef(0)
   const ragingForRef = useRef(0)
@@ -162,7 +166,8 @@ export function SandStorm() {
     if (scene.fog instanceof THREE.Fog) {
       scene.fog.near = THREE.MathUtils.lerp(FOG_NEAR, FOG_STORM_NEAR, k)
       scene.fog.far = THREE.MathUtils.lerp(FOG_FAR, FOG_STORM_FAR, k)
-      scene.fog.color.lerp(STORM_TINT, k * 0.85)
+      fogTint.lerpColors(STORM_TINT, NIGHT_HAZE, skyLight.night)
+      scene.fog.color.lerp(fogTint, k * 0.85)
     }
 
     const mesh = meshRef.current
@@ -173,6 +178,8 @@ export function SandStorm() {
     if (matRef.current) matRef.current.opacity = 0.55 * k
     if (hazeMatRef.current) hazeMatRef.current.opacity = 0.16 * k
     if (!mesh.visible) return
+    matRef.current?.color.lerpColors(DAY_GRAIN, NIGHT_GRAIN, skyLight.night)
+    hazeMatRef.current?.color.lerpColors(DAY_GRAIN, NIGHT_GRAIN, skyLight.night)
 
     // tempo de vento acumulado: a velocidade muda com k sem teleportar riscos
     windTimeRef.current += delta * (6 + k * 26)
