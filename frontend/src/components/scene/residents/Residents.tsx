@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
-import { Color, Group, MathUtils, Mesh, MeshBasicMaterial } from 'three'
+import { Group, MathUtils, Mesh } from 'three'
 import { ENCOUNTER_IDS, type EncounterId } from '../../../data/expedition'
 import { residents } from '../../../data/residents'
 import { getGlowTexture } from '../../../lib/particleTextures'
@@ -19,7 +19,7 @@ import { carryWeapon } from './mesh'
 import { outfit, sleeve } from './costume'
 import { bendElbow, elbowY, elbowZ, rigSleeve } from './arm'
 import { FootShadow } from './FootShadow'
-import { celMaterial } from './ink'
+import { celMaterial, faceMaterial } from './ink'
 import { gardenJug, sewingThread } from './handwork'
 
 function Resident({ id, x, z, yaw }: { id: EncounterId; x: number; z: number; yaw: number }) {
@@ -46,21 +46,29 @@ function Resident({ id, x, z, yaw }: { id: EncounterId; x: number; z: number; ya
   const remembered = trailMemories(id,choices).length > 0
   const gift = useMemo(() => keepsake(id,choices), [id,choices])
   useEffect(() => () => gift?.dispose(), [gift])
+  const vessel = useMemo(() => id === 'mizuki' ? gardenJug(choices) : null, [id,choices])
+  useEffect(() => () => vessel?.dispose(), [vessel])
+  const holding = Boolean(gift)
+  const leftArm = useMemo(() => rigSleeve(sleeve(id,-1,holding)), [id,holding])
+  useEffect(() => () => leftArm.dispose(), [leftArm])
   const offered = useRef<Mesh>(null)
   const flame = useMemo(() => id === 'chosen' && gift ? getGlowTexture() : null, [id,gift])
   const phase = ENCOUNTER_IDS.indexOf(id) * 1.37
-  const shapes = useMemo(() => ({
-    ...outfit(id), left: rigSleeve(sleeve(id,-1)), right: rigSleeve(sleeve(id,1)),
-    face: faceMesh(id), weapon: carryWeapon(scene), jug: id === 'mizuki' ? gardenJug() : null,
-    open: faceInk(id,false), shut: faceInk(id,true), material: celMaterial(),
-  }), [id, scene])
+  const shapes = useMemo(() => {
+    const clothes = outfit(id)
+    const material = celMaterial(), open = faceInk(id,false)
+    return {
+      ...clothes, body: carryWeapon(id, scene, clothes.body),
+      right: rigSleeve(sleeve(id,1)),
+      face: faceMesh(id), complexion: faceMaterial(material, open),
+      open, shut: faceInk(id,true), material,
+    }
+  }, [id, scene])
   useEffect(() => () => {
     for (const part of Object.values(shapes)) part?.dispose()
   }, [shapes])
-  const face = useRef<Mesh>(null)
   const broad = id === 'iwao' || id === 'ranmaru' || id === 'raizo'
   const shoulder = broad ? .245 : .207
-  const faceColor = useMemo(() => new Color('#abadc6'), [])
   useFrame(({ camera, clock }, delta) => {
     if (!root.current || !facing.current || !torso.current || !head.current || !sleeveL.current || !sleeveR.current) return
     const dx = camera.position.x - x, dz = camera.position.z - z
@@ -125,11 +133,11 @@ function Resident({ id, x, z, yaw }: { id: EncounterId; x: number; z: number; ya
     if (scarves.current) scarves.current.rotation.z = reduced ? 0 : (.14*gustStrength(t)+stormIntensity.value*.25)*Math.sin(t*2.5+phase)
     shapes.material.uniforms.night.value = skyLight.night
     shapes.material.uniforms.lantern.value = flame ? skyLight.lamps*(.63+beat*.19) : 0
-    const surface = face.current?.material
-    if (surface instanceof MeshBasicMaterial) {
-      surface.map = !reduced && (t + phase) % 4.28 < .125 ? shapes.shut : shapes.open
-      surface.color.setRGB(1,1,1).lerp(faceColor,skyLight.night*.78)
+    if (flame && offered.current && skyLight.lamps > 0) {
+      offered.current.localToWorld(shapes.material.uniforms.wick.value.set(0,-.167,.084))
     }
+    const closed = !reduced && (t + phase) % 4.28 < .125
+    shapes.complexion.uniforms.portrait.value = closed ? shapes.shut : shapes.open
   })
   return <group ref={root} name={'Retsu · ' + id} position-y={duneSurfaceHeight(x,z,segments)}>
     <FootShadow x={x} z={z} segments={segments} scale={style.height} />
@@ -137,14 +145,13 @@ function Resident({ id, x, z, yaw }: { id: EncounterId; x: number; z: number; ya
       <mesh geometry={shapes.legs} material={shapes.material} castShadow />
       <group ref={torso} position-y={.932}>
         <mesh geometry={shapes.body} material={shapes.material} castShadow />
-        <mesh geometry={shapes.weapon} material={shapes.material} position={[-.115,.275,-.254]} rotation={[.13,0,-.58]} />
         <group ref={head} position={[0,.801,.015]}>
           <mesh geometry={shapes.head} material={shapes.material} castShadow />
-          <mesh ref={face} geometry={shapes.face}><meshBasicMaterial map={shapes.open} toneMapped={false} /></mesh>
+          <mesh geometry={shapes.face} material={shapes.complexion} />
         </group>
         {shapes.train && <mesh ref={scarves} position={[0,.539,-.165]} geometry={shapes.train} material={shapes.material} />}
         <group ref={sleeveL} position={[-shoulder,.468,0]}>
-          <mesh ref={armL} args={[shapes.left, shapes.material]} castShadow />
+          <mesh ref={armL} args={[leftArm, shapes.material]} castShadow />
           <group ref={wristL} position={[0,elbowY,elbowZ]}>
             {gift && <mesh ref={offered} geometry={gift} material={shapes.material} position={[-.01,-.601-elbowY,.164-elbowZ]}>
               {flame && <sprite position={[0,-.167,.084]} scale={[.37,.39,1]}>
@@ -156,7 +163,7 @@ function Resident({ id, x, z, yaw }: { id: EncounterId; x: number; z: number; ya
         <group ref={sleeveR} position={[shoulder,.468,0]}>
           <mesh ref={armR} args={[shapes.right, shapes.material]} castShadow />
           <group ref={wristR} position={[0,elbowY,elbowZ]}>
-            {shapes.jug && <mesh ref={jug} geometry={shapes.jug} material={shapes.material} position={[.022,-.597-elbowY,.148-elbowZ]} />}
+            {vessel && <mesh ref={jug} geometry={vessel} material={shapes.material} position={[.022,-.597-elbowY,.148-elbowZ]} />}
           </group>
         </group>
         {stitch && <primitive object={stitch.line} />}

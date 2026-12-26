@@ -175,6 +175,11 @@ export function DesertEnvironment() {
     const night = 1 - THREE.MathUtils.smoothstep(y, -0.12, 0) // 1 noite fechada
     const gold = 1 - THREE.MathUtils.smoothstep(y, 0.08, 0.5) // 1 hora dourada
 
+    // Character ink shares the key light with the sky, including the moonrise.
+    const key = skyLight.direction
+    key.x = THREE.MathUtils.lerp(sunDir.x, MOON_DIRECTION.x, night)
+    key.y = THREE.MathUtils.lerp(sunDir.y, MOON_DIRECTION.y, night)
+    key.z = THREE.MathUtils.lerp(sunDir.z, MOON_DIRECTION.z, night)
     skyLight.night = night
     skyLight.lamps = 1 - THREE.MathUtils.smoothstep(y, -.01, .21)
     const field = skyRef.current?.uniforms

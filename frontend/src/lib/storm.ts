@@ -2,7 +2,7 @@
  *  a SandStorm escreve por frame e a DustParticles lê sem re-render (mesma
  *  filosofia imperativa do ciclo dia/noite). */
 export const stormIntensity = { value: 0 }
-export const skyLight = { night: 0, lamps: .5 }
+export const skyLight = { night: 0, lamps: .5, direction: { x: -.55, y: .08, z: -.82 } }
 
 /** Fog base da cena — fonte única: alimenta o <fog> declarado em Experience
  *  e é o ponto de partida da interpolação da SandStorm. */
