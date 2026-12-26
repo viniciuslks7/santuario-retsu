@@ -1,6 +1,6 @@
 import type { EncounterId } from '../../../data/expedition'
 import type { Choices } from '../../../store/usePathChoices'
-import { Parts, type Point } from './mesh'
+import { Parts, type Point } from '../paintedParts'
 
 const paper = '#ffdfa2'
 const brass = '#d8a24c'
