@@ -24,6 +24,7 @@
     "check:walk-render": "node scripts/walk-render-check.mjs",
     "check:free-walk": "node scripts/free-walk-check.mjs",
     "check:residents": "node scripts/resident-walk-check.mjs",
+    "check:character-mesh": "node scripts/character-mesh-check.mjs",
     "check:fortress": "node scripts/fortress-check.mjs"
   },
   "dependencies": {

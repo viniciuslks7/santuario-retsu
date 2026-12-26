@@ -79,6 +79,7 @@ Não requer chave de API, banco de dados, servidor pago ou domínio próprio.
 `npm run check:travessia` percorre as investigações, a câmara, os dois desfechos e as etapas de Lia, com uma passagem sem WebGL a 320 px.
 `npm run check:saves` verifica a migração de uma partida antiga e o isolamento entre partidas.
 `npm run check:free-walk` verifica caminhada, toque, rotação da arma e captura em PNG.
+`npm run check:character-mesh` valida as malhas dos dez herdeiros, a distância entre armas e rostos, os braços com e sem objetos e as duas versões das lembranças.
 `npm run check:walk-render` compara os pixels de 30 vistas em três tamanhos de tela com e sem o recorte pela câmera. Confere a redução de triângulos, o repouso com som e movimento reduzido e a retomada por toque.
 `npm run check:residents` confere os dez personagens, os dois resultados de cada trilha, as cenas extras, o áudio direcional e a corrida com dois toques.
 `npm run check:paths` percorre os caminhos da história e da exploração livre por toque, incluindo a Biblioteca.
