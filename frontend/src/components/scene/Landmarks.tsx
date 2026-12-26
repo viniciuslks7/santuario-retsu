@@ -1,4 +1,4 @@
-import { gustStrength, stormIntensity } from '../../lib/storm'
+import { GardenLife } from './garden/GardenLife'
 import { useStoneTexture } from '../../lib/useStoneTexture'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
@@ -7,8 +7,11 @@ import { Html, useCursor } from '@react-three/drei'
 import { duneHeight } from '../../lib/dunes'
 import { useShrineStore } from '../../store/useShrineStore'
 import { useExperienceSettings } from '../../store/useExperienceSettings'
-import { BRONZE, DARK_STONE, WOOD, DesertDetails, OasisWater, StoneInstances, StoneLantern } from './WorldDetails'
+import { BRONZE, DARK_STONE, DesertDetails, OasisWater, StoneInstances, StoneLantern } from './WorldDetails'
 import { LibraryArchitecture, LibraryIsland } from './landmarks/LibraryArchitecture'
+import { Lacquer } from './landmarks/Lacquer'
+import { buildVotiveGate } from './landmarks/VotiveGate'
+import { buildArchive } from './landmarks/ArchiveWoodwork'
 import { LibraryApproach } from './landmarks/LibraryApproach'
 import { FORTRESS_TOWERS } from '../../lib/fortressPosition'
 import { makeRoofSlope, mergeLandmarkParts, WINDOW_GLOW } from './landmarks/pagodaGeometry'
@@ -332,38 +335,10 @@ export function Landmarks() {
 }
 
 function MonumentGate() {
-  const beam = useMemo(() => {
-    const outline = new THREE.Shape()
-    outline.moveTo(-5.7, .3)
-    outline.quadraticCurveTo(0, -.55, 5.7, .3)
-    outline.lineTo(5.9, .86)
-    outline.quadraticCurveTo(0, .05, -5.9, .86)
-    outline.closePath()
-    return new THREE.ExtrudeGeometry(outline, { depth: .7, bevelEnabled: true, bevelSegments: 2, steps: 1, bevelSize: .04, bevelThickness: .04 })
-  }, [])
-  useEffect(() => () => beam.dispose(), [beam])
-  const rope = useMemo(() => new THREE.CatmullRomCurve3([new THREE.Vector3(-3.6, 6.3, .45), new THREE.Vector3(0, 5.65, .55), new THREE.Vector3(3.6, 6.3, .45)]), [])
-  return <group>
-    {[-1, 1].map((sign) => <group key={sign} position-x={sign * 3.7} rotation-z={sign * .035}>
-      <mesh position-y={.38} castShadow receiveShadow><cylinderGeometry args={[.74, .9, .76, 8]} /><meshStandardMaterial color={DARK_STONE} roughness={.9} /></mesh>
-      <mesh position-y={4.15} castShadow><cylinderGeometry args={[.37, .49, 7.8, 12]} /><meshStandardMaterial color="#853e2d" roughness={.76} /></mesh>
-      {[.8, 1.04, 6.5, 7.8].map((y) => <mesh key={y} position-y={y}><cylinderGeometry args={[.51, .51, .13, 12]} /><meshStandardMaterial color={y < 2 ? '#343b36' : BRONZE} metalness={.45} roughness={.5} /></mesh>)}
-      <StoneLantern position={[sign * 1.75, 0, 1]} scale={1.1} />
-    </group>)}
-    <mesh geometry={beam} position={[0, 8.1, -.35]} castShadow><meshStandardMaterial color="#273934" roughness={.68} metalness={.15} /></mesh>
-    <mesh position-y={7.8} castShadow><boxGeometry args={[9.7, .32, .55]} /><meshStandardMaterial color={WOOD} roughness={.8} /></mesh>
-    <mesh position-y={6.55} castShadow><boxGeometry args={[9.15, .4, .43]} /><meshStandardMaterial color={WOOD} roughness={.8} /></mesh>
-    <mesh position={[0, 7.2, .06]} castShadow><boxGeometry args={[.72, 1.65, .38]} /><meshStandardMaterial color={DARK_STONE} roughness={.8} /></mesh>
-    {[0, 1, 2].map((i) => <mesh key={i} position={[0, 7.65 - i * .39, .27]} rotation-z={Math.PI / 4}><boxGeometry args={[.17, .17, .025]} /><meshStandardMaterial color={BRONZE} metalness={.75} roughness={.35} /></mesh>)}
-    <mesh castShadow><tubeGeometry args={[rope, 28, .065, 6, false]} /><meshStandardMaterial color="#b8a27d" roughness={1} /></mesh>
-    {[-2.7, -.9, .9, 2.7].map((x, i) => <group key={x} position={[x, 5.85 + Math.abs(x) * .11, .6]} rotation-z={i % 2 ? -.12 : .12}>
-      <mesh position-y={-.17} rotation-z={.4}><planeGeometry args={[.18, .4]} /><meshStandardMaterial color="#d6cbae" side={THREE.DoubleSide} roughness={.9} /></mesh>
-      <mesh position={[.1, -.45, .01]} rotation-z={-.3}><planeGeometry args={[.17, .38]} /><meshStandardMaterial color="#d6cbae" side={THREE.DoubleSide} roughness={.9} /></mesh>
-    </group>)}
-  </group>
+  const compact = useExperienceSettings((s) => s.quality === 'balanced')
+  return <Lacquer build={buildVotiveGate} compact={compact} />
 }
 
-const archiveLanterns: SceneryPiece[] = [-4.7, 4.7].map((x) => ({ position: [x, 0, 2.1] }))
 const oasisLanterns: SceneryPiece[] = [{ position: [5.8, -.1, 1.2] }]
 
 function HorizonLanterns({ placements }: { placements: SceneryPiece[] }) {
@@ -399,29 +374,12 @@ const archivePaperRods: SceneryPiece[] = [-1.16, 1.16].map((x) => ({
 
 function ArchivePavilion({ compact }: { compact: boolean }) {
   const texture = useStoneTexture()
-  const shelves = useMemo(() => {
-    const pieces = []
-    for (let shelf = 0; shelf < 3; shelf++) for (let column = 0; column < 12; column++) {
-      if ((column + shelf * 3) % 7 === 0) continue
-      pieces.push({ position: [-2.8 + column * .47, 1.3 + shelf * 1.04, -1.9] as [number, number, number], scale: [.29, .5 + (column % 3) * .1, .42] as [number, number, number], rotation: [0, 0, column % 5 === 0 ? .14 : 0] as [number, number, number], color: ['#a28d65', '#7c493c', '#576956', '#cab68b'][column % 4] })
-    }
-    return pieces
-  }, [])
-  const beams = useMemo(() => {
-    const pieces = []
-    for (const x of [-3.6, 0, 3.6]) for (const z of [-2.5, 2.5]) pieces.push({ position: [x, 2.7, z] as [number, number, number], scale: [.26, 5.1, .26] as [number, number, number] })
-    for (const y of [1, 2, 3, 4]) pieces.push({ position: [0, y, -1.95] as [number, number, number], scale: [6.7, .12, .9] as [number, number, number] })
-    for (const x of [-3.35, 0, 3.35]) pieces.push({ position: [x, 2.5, -1.95] as [number, number, number], scale: [.14, 3.5, .85] as [number, number, number] })
-    for (const z of [-2.5, 2.5]) pieces.push({ position: [0, 4.8, z] as [number, number, number], scale: [7.9, .3, .32] as [number, number, number] })
-    return pieces
-  }, [])
   return <group rotation-y={.28}>
     <mesh position-y={.15} castShadow receiveShadow><boxGeometry args={[8.4, .6, 6.4]} /><meshStandardMaterial color="#666959" bumpMap={compact ? null : texture} bumpScale={.1} roughness={.95} /></mesh>
     <SceneryInstances pieces={archiveStairs} receiveShadow>
       <boxGeometry /><meshStandardMaterial color="#85816b" roughness={.95} />
     </SceneryInstances>
-    <StoneInstances pieces={beams} color="#4a3d2e" />
-    <StoneInstances pieces={shelves} />
+    <Lacquer build={buildArchive} compact={compact} />
     <mesh position={[0, 2.6, -2.49]}><boxGeometry args={[7.1, 4.4, .14]} /><meshStandardMaterial color="#333e37" bumpMap={compact ? null : texture} bumpScale={.04} roughness={.95} /></mesh>
     <group position-y={5.05}><PagodaRoof baseW={7.7} tiers={1} tierH={2.15} compact={compact} /></group>
     <mesh position={[0, 1.15, .9]} castShadow><boxGeometry args={[3.6, .21, 1.6]} /><meshStandardMaterial color="#5a4532" roughness={.8} /></mesh>
@@ -432,51 +390,14 @@ function ArchivePavilion({ compact }: { compact: boolean }) {
     <SceneryInstances pieces={archivePaperRods}>
       <cylinderGeometry args={[.09, .09, 1.12, 10]} /><meshStandardMaterial color="#796547" roughness={.8} />
     </SceneryInstances>
-    {compact ? <HorizonLanterns placements={archiveLanterns} /> : archiveLanterns.map(({ position }) =>
-      <StoneLantern key={position[0]} position={position} />)}
-    <mesh position={[0, 4, .2]}><sphereGeometry args={[.33, 12, 10]} /><meshStandardMaterial color="#ffd391" emissive="#ffaf44" emissiveIntensity={1.1} /></mesh>
   </group>
 }
 
-const oasisWalkway: SceneryPiece[] = Array.from({ length: 11 }, (_, i) => ({
-  position: [1.8, .6 + Math.sin(i / 10 * Math.PI) * .55, -3 + i * .6],
-}))
-
 function OasisGarden({ compact }: { compact: boolean }) {
-  const canopy = useRef<THREE.Group>(null)
-  const reduced = useExperienceSettings(s => s.reducedMotion)
-  useFrame(({ clock }) => {
-    if (!canopy.current) return
-    const t = clock.elapsedTime
-    canopy.current.position.x = reduced ? 0 : (.04 + gustStrength(t)*.08 + stormIntensity.value*.15)*Math.sin(t*1.6)
-  })
-  const bank = useMemo(() => Array.from({ length: 38 }, (_, i) => {
-    const a = i / 38 * Math.PI * 2
-    return { position: [Math.cos(a) * 5.3, .18 + Math.sin(i * 2) * .11, Math.sin(a) * 3.7] as [number, number, number], scale: [.63 + (i % 3) * .1, .44, .64] as [number, number, number], rotation: [.1, a, i * .4] as [number, number, number], color: ['#65705c', '#81866a', '#a49a77'][i % 3] }
-  }), [])
-  const leaves = useMemo(() => Array.from({ length: 24 }, (_, i) => {
-    const a = i * 2.4, r = .7 + (i % 5) * .45
-    return { position: [-3 + Math.cos(a) * r, 5.3 + Math.sin(i * 1.7) * .45 + (i % 3) * .35, -1.9 + Math.sin(a) * r * .65] as [number, number, number], scale: [1.18, .45, .95] as [number, number, number], rotation: [0, a, .12] as [number, number, number], color: ['#67794d', '#85945b', '#455c42', '#9b9b62'][i % 4] }
-  }), [])
-  const branches = useMemo(() => mergeLandmarkParts([
-    [[-3, -.2, -2], [-3.4, 2, -2], [-2.8, 3.8, -2], [-3.1, 5.6, -2]],
-    [[-3.15, 2.3, -2], [-4.2, 3.5, -2], [-4.9, 4.5, -2.5]],
-    [[-2.9, 3.5, -2], [-1.6, 4.3, -1.8], [-.7, 4.9, -1.5]],
-    [[-3, 3.3, -2], [-3.3, 4.6, -.9], [-4, 5.1, -.3]],
-  ].map((points, i) => {
-    const curve = new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z)))
-    return new THREE.TubeGeometry(curve, compact ? 8 : 16, i === 0 ? .23 : .105, compact ? 5 : 7, false)
-  })), [compact])
-  useEffect(() => () => branches.dispose(), [branches])
   return <group>
-    <mesh position-y={-.22} scale={[1.45, 1, 1]}><cylinderGeometry args={[3.8, 4, .7, compact ? 20 : 48]} /><meshStandardMaterial color="#555f46" roughness={1} /></mesh>
+    <mesh position-y={-.38} scale={[1.45, 1, 1]}><cylinderGeometry args={[3.68, 3.81, 1.02, compact ? 24 : 48]} /><meshStandardMaterial color="#4b6353" roughness={1} /></mesh>
     <group position-y={.17}><OasisWater /></group>
-    <StoneInstances pieces={bank} kind="rock" />
-    <mesh geometry={branches} castShadow><meshStandardMaterial color="#585343" roughness={1} /></mesh>
-    <group ref={canopy}><StoneInstances pieces={leaves} kind="rock" /></group>
-    <SceneryInstances pieces={oasisWalkway} castShadow receiveShadow>
-      <boxGeometry args={[1.5, .13, .51]} /><meshStandardMaterial color="#796c4e" roughness={.9} />
-    </SceneryInstances>
+    <GardenLife compact={compact} />
     {compact ? <HorizonLanterns placements={oasisLanterns} /> : <StoneLantern position={oasisLanterns[0].position} />}
   </group>
 }

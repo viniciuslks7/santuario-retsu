@@ -1,3 +1,4 @@
+import { Flagstones } from './landmarks/Flagstones'
 import { useStoneTexture } from '../../lib/useStoneTexture'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
@@ -141,13 +142,19 @@ export function DesertDetails() {
         const x = Math.sin(a) * d, z = Math.cos(a) * d
         for (let lane = -1; lane <= 1; lane++) {
           const px = x + Math.cos(a) * lane * .85, pz = z - Math.sin(a) * lane * .85
-          pieces.push({ position: [px, duneSurfaceHeight(px, pz, segments) + .025, pz], scale: [.78, .14, .9], rotation: [.025 * Math.sin(d), a + Math.sin(d * 3) * .055, 0], color: Math.floor(d) % 3 === 0 ? '#a09074' : '#7d7967' })
+          const variation = Math.sin(d*13 + lane*3.1 + a)
+          pieces.push({
+            position: [px, duneSurfaceHeight(px, pz, segments) + .025, pz],
+            scale: [.805, .14, .941],
+            rotation: [.025 * Math.sin(d), a + variation*.052 + (variation > .44 ? Math.PI : 0), 0],
+            color: !lane ? '#aa987b' : variation > 0 ? '#918570' : '#837c69',
+          })
         }
       }
     }
     return pieces
   }, [segments])
-  return <group><HorizonRidges /><StoneInstances pieces={rocks} kind="rock" /><StoneInstances pieces={paths} /></group>
+  return <group><HorizonRidges /><StoneInstances pieces={rocks} kind="rock" /><Flagstones pieces={paths} /></group>
 }
 
 /** A continuous distant basin gives the world depth from every orbit angle. */
@@ -184,14 +191,49 @@ function HorizonRidges() {
 
 /** Locally generated ripples: no reflection render target or external textures. */
 export function OasisWater() {
-  const ref = useRef<THREE.ShaderMaterial>(null)
-  const reducedMotion = useExperienceSettings((s) => s.reducedMotion)
-  useFrame(({ clock }) => { if (ref.current && !reducedMotion) ref.current.uniforms.time.value = clock.elapsedTime })
-  const uniforms = useMemo(() => ({ time: { value: 0 } }), [])
+  const reduced = useExperienceSettings(s => s.reducedMotion)
+  const uniforms = useMemo(() => ({ time: { value: 0 }, night: { value: 0 } }), [])
+  useFrame(({clock}) => {
+    uniforms.time.value = reduced ? 0 : clock.elapsedTime
+    uniforms.night.value = skyLight.night
+  })
   return (
     <mesh rotation-x={-Math.PI / 2} scale={[1.45, 1, 1]}>
-      <circleGeometry args={[3.5, 64]} />
-      <shaderMaterial ref={ref} uniforms={uniforms} transparent vertexShader={`varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`} fragmentShader={`uniform float time; varying vec2 vUv; void main(){vec2 p=vUv-.5;float r=length(p);float wave=sin(r*125.-time*1.2+sin(p.x*28.)*.7)*.5+.5;float glint=pow(wave,14.)*.23;vec3 col=mix(vec3(.035,.19,.19),vec3(.19,.46,.40),smoothstep(.05,.49,r)); col+=vec3(.48,.62,.52)*glint; gl_FragColor=vec4(col,.94);\n #include <tonemapping_fragment>\n #include <colorspace_fragment>\n}`} />
+      <circleGeometry args={[3.63, 64]} />
+      <shaderMaterial uniforms={uniforms} vertexShader={`
+        varying vec2 pos;
+        varying float edge;
+        void main(){
+          pos = position.xy * vec2(1.45, 1.);
+          vec4 eye = modelViewMatrix * vec4(position,1.);
+          edge = 1. - abs(dot(normalize(eye.xyz), normalize(normalMatrix * normal)));
+          gl_Position = projectionMatrix * eye;
+        }`} fragmentShader={`
+        uniform float time;
+        uniform float night;
+        varying vec2 pos;
+        varying float edge;
+
+        float rings(vec2 center, float rate) {
+          float r = length(pos - center);
+          float wave = .5 + .5*cos(31.*r - time * rate);
+          return smoothstep(.93,.997,wave) * (1.-smoothstep(.1,1.55,r));
+        }
+        void main(){
+          float r = length(pos/vec2(5.26,3.63));
+          float ripple = sin(pos.x*7.5 + pos.y*19. - time*.73 + sin(pos.x*3.9+time*.43));
+          float foam = smoothstep(.965,1.,r+.007*ripple);
+          float shore = smoothstep(.44,.99,r+.018*ripple);
+          float flashes = smoothstep(.92,.985,ripple) * smoothstep(.42,.95,sin(pos.x*11.+time*.78));
+          vec3 pond = mix(vec3(.016,.163,.186),vec3(.109,.547,.418),shore);
+          pond += vec3(.13,.221,.245) * edge*edge;
+          pond *= 1. - .41*(1. - smoothstep(.48,.99,abs(pos.x-1.8+.054*ripple)));
+          pond *= mix(vec3(1.),vec3(.17,.25,.51),night);
+          float shine = .21*foam + .46*flashes + .31*rings(vec2(-1.,.9),4.1)+.25*rings(vec2(.25,-1.7),3.7);
+          gl_FragColor = vec4(pond + mix(vec3(.94,.99,.77),vec3(.34,.53,.85),night)*shine,1.);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`} />
     </mesh>
   )
 }
