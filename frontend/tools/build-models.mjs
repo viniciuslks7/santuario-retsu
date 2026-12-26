@@ -9,6 +9,7 @@
 //  - nós nomeados (spin/orbit/core/sway…) são alvos das KeyframeTracks.
 //  - lâminas usam ExtrudeGeometry (silhueta 2D + bevel) p/ um corpo coeso.
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
@@ -729,6 +730,39 @@ const BUILDERS = {
   chosen: buildChosen,
 }
 
+// Agrupe só peças rígidas do mesmo pai. Um nó nomeado pode ser alvo de
+// animação, e a ordem dos materiais transparentes depende da câmera.
+function batchWeapon(parent, materials = new Map()) {
+  const batches = new Map()
+  for (const child of parent.children) {
+    if (child.children.length) batchWeapon(child, materials)
+    if (!child.isMesh) continue
+    const descriptor = child.material.toJSON()
+    delete descriptor.uuid
+    const key = JSON.stringify(descriptor)
+    if (!materials.has(key)) materials.set(key, child.material)
+    child.material = materials.get(key)
+    if (child.name || child.children.length || child.material.transparent) continue
+    if (!batches.has(key)) batches.set(key, [])
+    batches.get(key).push(child)
+  }
+
+  for (const meshes of batches.values()) {
+    if (meshes.length === 1) continue
+    const parts = meshes.map(mesh => {
+      mesh.updateMatrix()
+      const geometry = mesh.geometry.clone().applyMatrix4(mesh.matrix)
+      if (!geometry.index) geometry.setIndex(Array.from({ length: geometry.attributes.position.count }, (_,i) => i))
+      return geometry
+    })
+    const combined = mergeGeometries(parts)
+    if (!combined) throw new Error('Geometrias incompatíveis na montagem da arma')
+    parent.remove(...meshes)
+    parent.add(new THREE.Mesh(combined, meshes[0].material))
+    for (const piece of parts) piece.dispose()
+  }
+}
+
 function exportGlb(group, animations) {
   return new Promise((resolve, reject) => {
     new GLTFExporter().parse(
@@ -743,6 +777,7 @@ function exportGlb(group, animations) {
 await mkdir(OUT_DIR, { recursive: true })
 for (const [id, build] of Object.entries(BUILDERS)) {
   const { group: grp, tracks } = build()
+  batchWeapon(grp)
   const clip = new THREE.AnimationClip('idle', IDLE, tracks)
   let meshes = 0
   grp.traverse((o) => o.isMesh && meshes++)
