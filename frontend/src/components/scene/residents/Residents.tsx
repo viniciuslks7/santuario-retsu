@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
-import { Color, DoubleSide, Group, MathUtils, Mesh, MeshBasicMaterial, ShaderMaterial } from 'three'
+import { Color, Group, MathUtils, Mesh, MeshBasicMaterial } from 'three'
 import { ENCOUNTER_IDS, type EncounterId } from '../../../data/expedition'
 import { residents } from '../../../data/residents'
 import { getGlowTexture } from '../../../lib/particleTextures'
@@ -17,39 +17,10 @@ import { useTrail } from '../../../store/useTrail'
 import { faceInk, faceMesh } from './face'
 import { carryWeapon } from './mesh'
 import { outfit, sleeve } from './costume'
-
-// Three ink values, a fine rim and a cool fill keep the silhouettes readable at moonrise.
-function celMaterial() {
-  return new ShaderMaterial({
-    vertexColors: true, side: DoubleSide, toneMapped: false,
-    uniforms: { night: { value: 0 } },
-    vertexShader: `
-      varying vec3 pigment;
-      varying vec3 n;
-      varying vec3 eye;
-      void main(){
-        vec4 p = modelViewMatrix * vec4(position, 1.);
-        eye = -p.xyz;
-        n = normalMatrix * normal;
-        pigment = color;
-        gl_Position = projectionMatrix * p;
-      }`,
-    fragmentShader: `
-      varying vec3 pigment;
-      varying vec3 n;
-      varying vec3 eye;
-      uniform float night;
-      void main(){
-        vec3 normal = normalize(n);
-        float key = dot(normal, normalize(vec3(-.56,.82,.42)));
-        float ink = .48 + .34 * smoothstep(-.11,-.085,key) + .21 * smoothstep(.51,.55,key);
-        float rim = smoothstep(.045,.20,abs(dot(normal,normalize(eye))));
-        vec3 shade = mix(vec3(1.04,.96,.9), vec3(.47,.57,.78),night);
-        gl_FragColor = vec4(mix(vec3(.012,.009,.018),pigment * shade * ink,rim),1.);
-        #include <colorspace_fragment>
-      }`,
-  })
-}
+import { bendElbow, elbowY, elbowZ, rigSleeve } from './arm'
+import { FootShadow } from './FootShadow'
+import { celMaterial } from './ink'
+import { gardenJug, sewingThread } from './handwork'
 
 function Resident({ id, x, z, yaw }: { id: EncounterId; x: number; z: number; yaw: number }) {
   const style = residents[id]
@@ -57,7 +28,16 @@ function Resident({ id, x, z, yaw }: { id: EncounterId; x: number; z: number; ya
   const reduced = useExperienceSettings(s => s.reducedMotion)
   const segments = useExperienceSettings(s => duneSegments(s.quality === 'cinematic'))
   const root = useRef<Group>(null)
+  const facing = useRef<Group>(null)
   const torso = useRef<Group>(null)
+  const armL = useRef<Mesh>(null)
+  const armR = useRef<Mesh>(null)
+  const wristL = useRef<Group>(null)
+  const wristR = useRef<Group>(null)
+  const jug = useRef<Mesh>(null)
+  const stitch = useMemo(() => id === 'tsumugi' ? sewingThread() : null, [id])
+  useEffect(() => () => stitch?.dispose(), [stitch])
+  const arrival = useRef({ near: false, at: -10 })
   const head = useRef<Group>(null)
   const sleeveL = useRef<Group>(null)
   const sleeveR = useRef<Group>(null)
@@ -70,7 +50,8 @@ function Resident({ id, x, z, yaw }: { id: EncounterId; x: number; z: number; ya
   const flame = useMemo(() => id === 'chosen' && gift ? getGlowTexture() : null, [id,gift])
   const phase = ENCOUNTER_IDS.indexOf(id) * 1.37
   const shapes = useMemo(() => ({
-    ...outfit(id), left: sleeve(id,-1), right: sleeve(id,1), face: faceMesh(), weapon: carryWeapon(scene),
+    ...outfit(id), left: rigSleeve(sleeve(id,-1)), right: rigSleeve(sleeve(id,1)),
+    face: faceMesh(id), weapon: carryWeapon(scene), jug: id === 'mizuki' ? gardenJug() : null,
     open: faceInk(id,false), shut: faceInk(id,true), material: celMaterial(),
   }), [id, scene])
   useEffect(() => () => {
@@ -81,76 +62,104 @@ function Resident({ id, x, z, yaw }: { id: EncounterId; x: number; z: number; ya
   const shoulder = broad ? .245 : .207
   const faceColor = useMemo(() => new Color('#abadc6'), [])
   useFrame(({ camera, clock }, delta) => {
-    if (!root.current || !torso.current || !head.current || !sleeveL.current || !sleeveR.current) return
+    if (!root.current || !facing.current || !torso.current || !head.current || !sleeveL.current || !sleeveR.current) return
     const dx = camera.position.x - x, dz = camera.position.z - z
     const range = Math.hypot(dx, dz)
     root.current.visible = range > .53 && range < 31
     if (!root.current.visible) return
     const t = reduced ? 0 : clock.elapsedTime
-    const breath = reduced ? 0 : Math.sin(t*2.08+phase)
-    const beat = reduced ? 0 : .5 + .5 * Math.sin(t*1.45+phase)
-    const attentive = 1 - MathUtils.smoothstep(range, 2.2, 6)
-    const relative = Math.atan2(dx,dz) - yaw
-    const look = Math.atan2(Math.sin(relative),Math.cos(relative)) * attentive
-    const turn = MathUtils.clamp(look, -1.16, 1.16)
+    const breath = reduced ? 0 : Math.sin(t*(1.67+phase*.036)+phase)
+    const beat = reduced ? .33 : .5 + .5 * Math.sin(t*(1.33+phase*.025)+phase)
+    const attentive = 1 - MathUtils.smoothstep(range, 2.4, 6.2)
     const ease = reduced ? 1 : 1 - Math.exp(-6 * delta)
-    root.current.rotation.y += (yaw + turn*.43 - root.current.rotation.y) * ease
-    head.current.rotation.y += (turn*.57 - head.current.rotation.y) * ease
+    const relative = Math.atan2(dx,dz) - yaw
+    const angle = Math.atan2(Math.sin(relative),Math.cos(relative))
+    const look = angle * attentive
+    const turn = MathUtils.clamp(look*.56, -.68,.68)
+    const facingDelta = yaw + look - turn - facing.current.rotation.y
+    facing.current.rotation.y += Math.atan2(Math.sin(facingDelta),Math.cos(facingDelta)) * ease
+    head.current.rotation.y += (turn - head.current.rotation.y) * ease
+
+    // A single acknowledgement on approach. A little hysteresis prevents repeated bows.
+    const approach = arrival.current
+    if (range < 4.8 && !approach.near) { approach.near = true; approach.at = t }
+    if (range > 6.3) approach.near = false
+    const salute = reduced ? 0 : Math.sin(Math.PI * MathUtils.clamp((t - approach.at - .22)/1.32,0,1))**2
     const welcome = remembered ? attentive : 0
-    head.current.rotation.z = (id === 'haruki' ? .11 : -.058) * welcome
-    head.current.rotation.x = welcome * .068 * beat + (1-attentive)*(id === 'haruki' ? .42 : .12) - .075*attentive + breath*.022
     const gardening = id === 'mizuki' || id === 'haruki'
-    torso.current.rotation.x = (gardening ? .28 + beat*.14 : .028) * (1-attentive) + breath*.008 + .07*welcome*beat
-    torso.current.position.y = .932 + breath*.006
-    const left = gift ? -.74 - .55*attentive - .07*beat : id === 'iwao' ? -.72 : -.17 - .08*beat - welcome*.33
-    sleeveL.current.rotation.x = left
-    if (offered.current) offered.current.rotation.x = -left - .12
-    sleeveL.current.rotation.z = gift ? -.18 : -.12
-    sleeveR.current.rotation.x = gardening ? -.92 - beat*.38 : id === 'setsuna' ? -.94 - .19*beat
-      : id === 'tsumugi' ? -.81 - .51*beat : id === 'chosen' ? -.42 - .36*attentive : -.18 - .12*beat
-    if (id === 'mizuki' && choices.saucer !== undefined) {
-      sleeveR.current.rotation.x += choices.saucer === 0 ? -.19 * beat : .25
+    const bending = gardening ? .24 + beat*.10 : id === 'tsumugi' ? .12 : .018
+    const bow = salute * (id === 'iwao' || id === 'setsuna' ? .14 : .057)
+    const pitch = Math.atan2(camera.position.y - root.current.position.y - style.height*1.72, Math.max(range,1.4))
+    head.current.rotation.z = (id === 'haruki' ? .105 : -.041) * (welcome + .7*salute)
+    head.current.rotation.x = (1-attentive)*(id === 'haruki' ? .37 : .115) - MathUtils.clamp(pitch,-.19,.26)*attentive + bow*.56 + breath*.013
+    torso.current.rotation.x = bending * (1-attentive) + breath*.008 + bow
+    torso.current.rotation.z = breath*.012
+    torso.current.position.y = .932 + breath*.005
+
+    // Shoulder and forearm move independently. Objects follow the palm, with the
+    // lantern suspended vertically and the water jug tipping from its handle.
+    const left = gift ? -.32 - .29*attentive : id === 'iwao' ? -.15 : -.04 - .05*beat
+    const flexL = gift ? -.92 - .14*beat - .13*salute : id === 'iwao' ? -.69 : -.18 - .19*welcome
+    sleeveL.current.rotation.set(left,gift ? .17 : .055,gift ? -.13 : -.115,'YXZ')
+    bendElbow(armL.current, wristL.current, flexL)
+    if (offered.current) {
+      offered.current.rotation.x = -left - flexL - .10 + (id === 'chosen' ? (beat-.5)*.15 : .045*breath)
+      offered.current.rotation.y = id === 'lara' ? (beat-.5)*.34 : 0
     }
-    sleeveR.current.rotation.z = gardening ? .24 : .085
+    const right = gardening ? -.39 - .22*beat : id === 'tsumugi' ? -.38 : id === 'setsuna' ? -.28 : -.055
+    const flexR = id === 'haruki' ? -.93 - salute*.7 : id === 'mizuki' ? -.92 + .14*beat
+      : id === 'tsumugi' ? -.97 - .51*beat : id === 'setsuna' ? -1.02 - .24*beat
+      : id === 'chosen' ? -.59 - .37*attentive : id === 'ranmaru' ? -.26 - .76*salute
+      : -.11 - .14*beat - .29*salute
+    const reach = id === 'tsumugi' ? -.38*(1-beat) : id === 'setsuna' ? -.24 : id === 'mizuki' ? -.31 : -.04
+    sleeveR.current.rotation.set(right,reach,gardening ? .18 : .105,'YXZ')
+    bendElbow(armR.current,wristR.current,flexR)
+    if (stitch && offered.current && wristR.current) {
+      stitch.line.visible = range < 9
+      if (stitch.line.visible) stitch.stretch(torso.current,offered.current,wristR.current,t)
+    }
+    if (jug.current) {
+      const pour = choices.saucer === 1 ? .15 : .31 + .54*beat
+      jug.current.rotation.set(-right-flexR+pour-.17, -.5, .24)
+    }
     if (scarves.current) scarves.current.rotation.z = reduced ? 0 : (.14*gustStrength(t)+stormIntensity.value*.25)*Math.sin(t*2.5+phase)
     shapes.material.uniforms.night.value = skyLight.night
+    shapes.material.uniforms.lantern.value = flame ? skyLight.lamps*(.63+beat*.19) : 0
     const surface = face.current?.material
     if (surface instanceof MeshBasicMaterial) {
       surface.map = !reduced && (t + phase) % 4.28 < .125 ? shapes.shut : shapes.open
       surface.color.setRGB(1,1,1).lerp(faceColor,skyLight.night*.78)
     }
   })
-  return <group ref={root} name={'Retsu · ' + id} position={[x,duneSurfaceHeight(x,z,segments),z]} rotation-y={yaw} scale={style.height}>
-    <mesh position-y={.026} rotation-x={-Math.PI/2} scale={[.42,.29,1]}>
-      <circleGeometry args={[1,24]} /><meshBasicMaterial color="#382621" transparent opacity={.39} depthWrite={false}/>
-    </mesh>
-    <mesh geometry={shapes.legs} material={shapes.material} castShadow />
-    <group ref={torso} position-y={.932}>
-      <mesh geometry={shapes.body} material={shapes.material} castShadow />
-      <mesh geometry={shapes.weapon} material={shapes.material} position={[-.115,.275,-.254]} rotation={[.13,0,-.58]} />
-      <group ref={head} position={[0,.801,.015]}>
-        <mesh geometry={shapes.head} material={shapes.material} castShadow />
-        <mesh ref={face} geometry={shapes.face}><meshBasicMaterial map={shapes.open} toneMapped={false} /></mesh>
-      </group>
-      {shapes.train && <mesh ref={scarves} position={[0,.539,-.165]} geometry={shapes.train} material={shapes.material} />}
-      <group ref={sleeveL} position={[-shoulder,.468,0]} rotation-z={-.12}>
-        <mesh geometry={shapes.left} material={shapes.material} castShadow />
-        {gift && <mesh ref={offered} geometry={gift} material={shapes.material} position={[-.012,-.612,.157]}>
-          {flame && <sprite position={[0,-.167,.084]} scale={[.37,.39,1]}>
-            <spriteMaterial map={flame} color="#ffca76" toneMapped={false} opacity={.93} depthWrite={false} />
-          </sprite>}
-        </mesh>}
-      </group>
-      <group ref={sleeveR} position={[shoulder,.468,0]}>
-        <mesh geometry={shapes.right} material={shapes.material} castShadow />
-        {id === 'mizuki' && <group position={[.046,-.606,.155]} rotation-x={.76}>
-          <mesh position={[.044,-.088,0]}><sphereGeometry args={[.132,16,12]} /><meshStandardMaterial color="#51988b" roughness={.33} metalness={.38} /></mesh>
-          {[-.122,-.11,-.05].map(y => <mesh key={y} position={[.044,y,0]} rotation-x={Math.PI/2}>
-            <torusGeometry args={[.13,.005,5,20]} /><meshStandardMaterial color="#e3be75" />
-          </mesh>)}
-          <mesh position-y={.026}><torusGeometry args={[.069,.012,6,16]} /><meshStandardMaterial color="#e3be75" /></mesh>
-          <mesh position={[.061,-.019,.104]} rotation-x={1.1}><cylinderGeometry args={[.028,.051,.165,10]} /><meshStandardMaterial color="#b99660" /></mesh>
-        </group>}
+  return <group ref={root} name={'Retsu · ' + id} position-y={duneSurfaceHeight(x,z,segments)}>
+    <FootShadow x={x} z={z} segments={segments} scale={style.height} />
+    <group ref={facing} position={[x,0,z]} rotation-y={yaw} scale={style.height}>
+      <mesh geometry={shapes.legs} material={shapes.material} castShadow />
+      <group ref={torso} position-y={.932}>
+        <mesh geometry={shapes.body} material={shapes.material} castShadow />
+        <mesh geometry={shapes.weapon} material={shapes.material} position={[-.115,.275,-.254]} rotation={[.13,0,-.58]} />
+        <group ref={head} position={[0,.801,.015]}>
+          <mesh geometry={shapes.head} material={shapes.material} castShadow />
+          <mesh ref={face} geometry={shapes.face}><meshBasicMaterial map={shapes.open} toneMapped={false} /></mesh>
+        </group>
+        {shapes.train && <mesh ref={scarves} position={[0,.539,-.165]} geometry={shapes.train} material={shapes.material} />}
+        <group ref={sleeveL} position={[-shoulder,.468,0]}>
+          <mesh ref={armL} args={[shapes.left, shapes.material]} castShadow />
+          <group ref={wristL} position={[0,elbowY,elbowZ]}>
+            {gift && <mesh ref={offered} geometry={gift} material={shapes.material} position={[-.01,-.601-elbowY,.164-elbowZ]}>
+              {flame && <sprite position={[0,-.167,.084]} scale={[.37,.39,1]}>
+                <spriteMaterial map={flame} color="#ffca76" toneMapped={false} opacity={.93} depthWrite={false} />
+              </sprite>}
+            </mesh>}
+          </group>
+        </group>
+        <group ref={sleeveR} position={[shoulder,.468,0]}>
+          <mesh ref={armR} args={[shapes.right, shapes.material]} castShadow />
+          <group ref={wristR} position={[0,elbowY,elbowZ]}>
+            {shapes.jug && <mesh ref={jug} geometry={shapes.jug} material={shapes.material} position={[.022,-.597-elbowY,.148-elbowZ]} />}
+          </group>
+        </group>
+        {stitch && <primitive object={stitch.line} />}
       </group>
     </group>
   </group>
