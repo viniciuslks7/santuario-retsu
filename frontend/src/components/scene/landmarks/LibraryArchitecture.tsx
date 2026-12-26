@@ -6,6 +6,7 @@ import { useExperienceSettings } from '../../../store/useExperienceSettings'
 import { BRONZE, StoneInstances } from '../WorldDetails'
 import { SceneryInstances, type SceneryPiece } from '../SceneryInstances'
 import { makeRoofSlope, mergeLandmarkParts, WINDOW_GLOW } from './pagodaGeometry'
+import { islandCliffs } from './islandCliffs'
 
 const FORT_TRIM = '#3a2e22'
 
@@ -150,13 +151,13 @@ export function LibraryIsland() {
   const model = useMemo(() => {
     const ledges = [
       [-.9, 15.6, 12.8, .12, .25, '#5d5341'],
-      [-3.2, 15.15, 11.7, -.14, .12, '#443b33'],
-      [-6.5, 12.94, 10.17, .2, -.22, '#534638'],
-      [-8.1, 11.81, 9.28, -.31, -.55, '#392f29'],
-      [-11.4, 9.1, 7.63, .7, -.58, '#4c3c30'],
-      [-13.0, 7.2, 5.67, .64, .17, '#3d332b'],
-      [-16.45, 4.18, 3.75, -.5, -.18, '#504339'],
-      [-19.1, .63, .53, -.23, -.63, '#42352c'],
+      [-3.2, 15.15, 11.7, -.14, .12, '#434347'],
+      [-6.5, 12.94, 10.17, .2, -.22, '#51524b'],
+      [-8.1, 11.81, 9.28, -.31, -.55, '#393338'],
+      [-11.4, 9.1, 7.63, .7, -.58, '#504949'],
+      [-13.0, 7.2, 5.67, .64, .17, '#3d3e41'],
+      [-16.45, 4.18, 3.75, -.5, -.18, '#4e5054'],
+      [-19.1, .63, .53, -.23, -.63, '#3d474a'],
     ] as const
     const positions: number[] = [], colors: number[] = [], uv: number[] = [], indices: number[] = []
     const sides = 15, rowSize = sides + 1
@@ -186,30 +187,24 @@ export function LibraryIsland() {
     rock.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
     rock.setIndex(indices)
     rock.computeVertexNormals()
-    const fragments = Array.from({ length: 3 }, (_, index) => {
-      const angle = index * Math.PI * 2 / 3
-      const orbit = 19 + index * 2
-      return new THREE.DodecahedronGeometry(1.1).rotateY(angle * 2).rotateX(angle)
-        .translate(Math.cos(angle) * orbit, 8 + index * 4, Math.sin(angle) * orbit)
-    })
-    return { rock, orbit: mergeLandmarkParts(fragments) }
+    return { rock, ...islandCliffs() }
   }, [])
   useEffect(() => () => {
     model.rock.dispose()
-    model.orbit.dispose()
+    model.foundation.dispose()
+    model.inlays.dispose()
   }, [model])
 
   return <>
     <mesh geometry={model.rock} castShadow receiveShadow>
       <meshStandardMaterial vertexColors bumpMap={stone} bumpScale={.17} roughness={.97} flatShading
-        emissive="#52443b" emissiveIntensity={.36} side={THREE.DoubleSide} />
+        emissive="#425259" emissiveIntensity={.36} side={THREE.DoubleSide} />
     </mesh>
-    <mesh position-y={1} castShadow receiveShadow>
-      <boxGeometry args={[30, 4, 24]} />
-      <meshStandardMaterial color="#51483d" bumpMap={stone} bumpScale={.14} roughness={.88} emissive="#4f4439" emissiveIntensity={.19} />
+    <mesh geometry={model.foundation} castShadow receiveShadow>
+      <meshStandardMaterial vertexColors roughness={.92} flatShading emissive="#405759" emissiveIntensity={.21} />
     </mesh>
-    <mesh geometry={model.orbit}>
-      <meshStandardMaterial color="#2a221b" roughness={.95} emissive="#d4a017" emissiveIntensity={.12} flatShading />
+    <mesh geometry={model.inlays}>
+      <meshBasicMaterial vertexColors toneMapped={false} />
     </mesh>
   </>
 }
