@@ -1,37 +1,54 @@
 import { BufferGeometry, Float32BufferAttribute, Line, LineBasicMaterial, TorusGeometry, Vector3, type Object3D } from 'three'
+import type { Choices } from '../../../store/usePathChoices'
 import { elbowY, elbowZ } from './arm'
-import { Parts, type Point } from '../paintedParts'
+import { Relic } from './relic'
 
-// The glazed body, woven handle, inlaid waves and fluted spout share one draw call.
-export function gardenJug() {
-  const jug = new Parts()
-  const jade = '#277976', gold = '#ecb866', pale = '#9acdb2'
+// The tints and bands are baked on the jug. The hand and the handle keep the
+// same pivot as Mizuki tips it towards the saucer.
+export function gardenJug(choices: Choices = {}) {
+  const jug = new Relic()
+  const jade = '#257777', gold = '#ecb866', pale = '#a9e2c6'
   const tau = Math.PI*2
-  const rings = [
-    [-.297,.01],[-.295,.072],[-.27,.079],[-.238,.124],[-.186,.154],
-    [-.136,.154],[-.092,.125],[-.074,.079],[-.057,.068],[-.05,.069],[-.05,.005],
-  ]
-  jug.surface(jade,24,rings.length-1,true,(u,v) => {
-    const [y,r] = rings[Math.round(v*(rings.length-1))]
-    return [r*Math.sin(tau*u),y,r*Math.cos(tau*u)]
-  },(u,v)=>.76 + .37*v + .17*Math.cos(tau*u*12))
-  for (const [r,y] of [[.073,-.288],[.155,-.182],[.155,-.141],[.072,-.056]]) {
-    jug.add(new TorusGeometry(r,.005,5,24), gold,[0,y,0],[Math.PI/2,0,0])
+  jug.turn(jade,24,[
+    [-.297,.004],[-.295,.072],[-.27,.079],[-.238,.124],[-.186,.154],
+    [-.136,.154],[-.092,.125],[-.074,.079],[-.057,.068],[-.05,.069],[-.05,.004],
+  ],.17)
+  for (const [r,y] of [[.076,-.293],[.156,-.186],[.156,-.145],[.073,-.059]]) {
+    jug.turn(gold,24,[[y,r],[y+.009,r]])
   }
   for (const sign of [-1,1]) {
-    jug.surface(sign>0 ? gold : pale,56,1,true,(u,v) => [
-      .156*Math.sin(tau*u),-.164 + .004*v + sign*.012*Math.sin(tau*u*8),.156*Math.cos(tau*u),
+    jug.surface(sign>0 ? gold : pale,48,1,true,(u,v) => [
+      .158*Math.sin(tau*u),-.164 + .005*v + sign*.012*Math.sin(tau*u*8),.158*Math.cos(tau*u),
     ])
   }
-  jug.add(new TorusGeometry(.096,.012,7,18,Math.PI),gold,[0,-.047,0])
+  // Two swallows on a watered saucer, or a line of tracks in the sand.
+  if (choices.saucer!==undefined) {
+    for (const a of [.56,1.18]) {
+      jug.surface(pale,8,1,false,(u,v)=>{
+        const angle=a+(u-.5)*.55
+        const h=choices.saucer===0 ? Math.abs(Math.sin(tau*u))*.014 : Math.abs(u-.5)*.031
+        const y=-.229+h+v*.009
+        const radius=.127+(y+.238)*.592
+        return [radius*Math.sin(angle),y,radius*Math.cos(angle)]
+      })
+    }
+  }
+  jug.add(new TorusGeometry(.096,.012,5,12,Math.PI),gold,[0,-.047,0])
   for (const s of [-1,1]) {
     jug.limb(gold,[s*.096,-.108,0],[s*.096,-.047,0],.015,.012)
-    jug.ball(gold,[s*.096,-.064,0],[.021,.02,.021])
+    jug.limb('#6d4131',[s*.096,-.081,0],[s*.096,-.063,0],.018,.019)
   }
-  const neck: Point=[0,-.117,.103], lip: Point = [0,-.056,.229]
-  jug.limb(jade,neck,[0,-.095,.187],.052,.024)
-  jug.limb(gold,[0,-.095,.18],lip,.027,.032)
-  jug.limb('#193234',lip,[0,-.053,.232],.023,.023)
+  if (choices.wick===0) {
+    for (const x of [.075,.101,.127]) jug.limb('#f6bc64',[x,-.106,.078],[x,-.077,.078],.011,.006)
+    jug.sweep('#5d3b27',[.092,-.06,.016],[.126,-.066,.03],[.101,-.092,.078],.008,.006,.7)
+    jug.limb('#5d3b27',[.076,-.092,.078],[.124,-.092,.078],.005,.005)
+  } else if (choices.wick===1) {
+    for (const x of [.085,.104]) jug.limb('#e2bd79',[x,-.078,-.13],[x,.012,.124],.007,.006)
+    jug.limb('#7c4729',[.096,-.043,-.03],[.096,-.032,0],.023,.021)
+  }
+  jug.limb(jade,[0,-.117,.103],[0,-.095,.187],.052,.024)
+  jug.limb(gold,[0,-.095,.18],[0,-.056,.229],.025,.034)
+  jug.limb('#163742',[0,-.056,.229],[0,-.053,.232],.026,.026)
   return jug.merge()
 }
 
